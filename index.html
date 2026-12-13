@@ -7,11 +7,13 @@
 <title>星布谷地造岛图鉴 · 全部布局</title>
 <meta name="description" content="双瀑天门与沐雪季四座星球。直接进入交互布置，读地形高度、量格与高差、分层看图、摆放和导出。">
 <link rel="icon" href="assets/ui/mark.svg" type="image/svg+xml">
-<link rel="stylesheet" href="styles.css?v=atlas2">
-<link rel="stylesheet" href="snow/snow.css?v=atlas2">
-<script src="relief.js?v=atlas2" defer></script>
-<script src="snow/snow.js?v=atlas2" defer></script>
-<script src="app.js?v=atlas2" defer></script>
+<link rel="stylesheet" href="styles.css?v=island3">
+<link rel="stylesheet" href="snow/snow.css?v=island3">
+<script src="relief.js?v=island3" defer></script>
+<script src="snow/snow.js?v=island3" defer></script>
+<script src="anchors.js?v=island3" defer></script>
+<script src="oblique.js?v=island3" defer></script>
+<script src="app.js?v=island3" defer></script>
 </head>
 <body>
 <svg style="display:none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -96,10 +98,11 @@
 <main id="planner" hidden>
  <div id="maproom">
   <div id="stage" tabindex="0" aria-label="交互布置图。拖动地图平移，用滚轮或双指缩放，点击选格。键盘方向键也可选格。">
-   <div id="tiles"></div><div class="point" id="selection"></div><div class="point from" id="measureFrom" hidden></div><div class="hoverpoint" hidden></div>
+   <div id="tiles"></div><canvas id="isometric" hidden aria-hidden="true"></canvas><div class="point" id="selection"></div><div class="point from" id="measureFrom" hidden></div><div class="hoverpoint" hidden></div>
   </div>
   <div class="top-tools">
    <label class="choose"><svg><use href="#pin"/></svg><select id="zone" aria-label="选择分区"></select><svg class="expand"><use href="#chev"/></svg></label>
+   <button id="perspective" type="button" aria-label="切换立体斜视" aria-pressed="false" title="切换立体斜视"><svg viewBox="0 0 24 24"><path d="M12 2 22 7.5v9L12 22 2 16.5v-9ZM2 7.5 12 13l10-5.5M12 13v9"/></svg><b>3D</b><span>斜视</span></button>
    <button id="heightBtn" type="button" aria-pressed="false" title="切换地形高度分色"><svg><use href="#hill"/></svg>高度</button>
    <button id="legendOpen"><svg><use href="#info"/></svg>图例</button>
    <button id="saveMap" title="导出可见图层、摆设和标记" aria-label="导出全岛 PNG"><svg><use href="#download"/></svg><span>导出布置图</span></button>
@@ -108,8 +111,15 @@
    <button id="plus" aria-label="放大" title="放大">+</button><output id="percent">100%</output>
    <button id="minus" aria-label="缩小" title="缩小">−</button><button id="fit" title="全岛视图" aria-label="恢复全岛视图"><svg><use href="#icon-fit"/></svg></button>
   </div>
+  <div id="orbit" role="group" aria-label="立体视角" hidden>
+   <button id="turnLeft" title="向左转 30°" aria-label="向左转 30 度"><svg viewBox="0 0 24 24"><path d="M3 11a9 7 0 1 1 4 7M3 5v6h6"/></svg></button>
+   <button id="north" title="恢复正北朝上" aria-label="恢复正北朝上"><svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="14"/><path d="M16 3 21 17 16 15 11 17Z" fill="#ed6c39"/><path d="M16 29 11 17 16 15 21 17Z" fill="#24776d"/></svg></button>
+   <button id="turnRight" title="向右转 30°" aria-label="向右转 30 度"><svg viewBox="0 0 24 24"><path d="M21 11a9 7 0 1 0-4 7m4-13v6h-6"/></svg></button>
+   <label for="pitch">俯角</label><input type="range" aria-label="俯视角度" id="pitch" min="22" max="68" value="39"><output for="pitch" id="angle">39°</output>
+  </div>
   <div id="heightKey" hidden></div>
   <div class="map-note" aria-live="polite"><div class="spotInfo"><svg><use href="#hill"/></svg><b id="terrainLabel"></b><span id="cell"></span></div><div id="readout"></div></div>
+  <p id="viewError" role="status" hidden></p>
   <p id="loading" hidden>正在加载地图…</p>
  </div>
  <aside id="tools" aria-label="布置工具">
@@ -124,7 +134,7 @@
     </div>
     <h2>显示图层</h2>
     <div id="layers"></div>
-    <p class="quiet">悬停或点格读高度。点「高度」查看地形分色，放大可读层数。进入「测距」比较两格高差。</p>
+    <p class="quiet">点「3D」斜看地形，拖动平移，用下方罗盘和滑杆调整视角。悬停或点格读高度，进入「测距」比较高差。</p>
    </section>
    <section class="tools-pane" data-pane="place" hidden>
     <h2>添加摆设</h2>
@@ -156,6 +166,7 @@
 </main>
 <dialog id="legend" aria-labelledby="legend-title">
  <div class="modal-head"><h2 id="legend-title">布置图例</h2><button aria-label="关闭图例" class="dismiss"><svg><use href="#close"/></svg></button></div>
+ <h3>立体斜视</h3><p>点击 3D 切换视角。用左右箭头旋转，点罗盘回到正北，拖动滑杆调整俯角。鼠标右键拖动也能转动视角。模型简化了建筑和树木，点格按地表定位。开启「高度」可单看地形。双瀑天门的水位参照两岸台地示意。</p>
  <h3>地形高度</h3><p id="elevationHint"></p><div class="swatches" id="reliefLegend"></div>
  <div id="gateGuide"><h3>双瀑天门原图</h3>
  <div class="swatches"><span style="--sw:#e7eec6">平地</span><span style="--sw:#bdd994">一层</span><span style="--sw:#8aba76">二层</span><span style="--sw:#5f9761">三层</span><span style="--sw:#427552">四层</span><span style="--sw:#80d3d9">水面</span><span style="--sw:#e8b464">主路</span><span style="--sw:#f7dba1">小径</span><span style="--sw:#d19353">木桥</span></div>
