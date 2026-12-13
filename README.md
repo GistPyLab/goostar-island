@@ -1,5 +1,7 @@
 # 星布谷地 · 双瀑天门
 
+[全岛布局预览](https://gistpylab.github.io/goostar-island/)　·　[进入交互布置](https://gistpylab.github.io/goostar-island/#plan)　·　[从双瀑天门出发](https://gistpylab.github.io/goostar-island/#plan/1)　·　[下载施工图册](https://gistpylab.github.io/goostar-island/assets/guide.pdf)
+
 以西南角的两级双瀑为入口，从林间石路、照秋池和主桥进村，围绕湖岸、梯田、住宅和南岸花田安排一条环岛路线。整套方案包含 13 个分区、9 个地面视角和 10 页施工图册。
 
 ![全岛预览](assets/island/overview.webp)
@@ -21,7 +23,7 @@
 
 纯静态 HTML、CSS、JavaScript。图片、图标和 PDF 均在仓库内，页面没有外部脚本、分析服务或在线接口。可直接打开 index.html 预览，建议通过静态站点使用完整的本地存储和导出功能。
 
-GitHub Pages 使用 main 分支根目录，无需构建。请保留 assets 目录结构和 .nojekyll。站内路径为相对路径，支持部署至项目子目录。
+源码在 `main` 分支，GitHub Pages 从 `gh-pages` 分支的根目录发布。更新时先在 `main` 验证页面，再将同一提交快进到 `gh-pages`，无需额外构建。请保留 assets 目录结构和 .nojekyll。站内路径为相对路径，支持部署至项目子目录。
 
 - 首页使用 `#home`，地图使用 `#plan`，分区链接为 `#plan/1` 至 `#plan/13`。
 - `app.js` 中 zones 定义分区和放大倍率，scenes 定义氛围图与模型视角的对应关系。
