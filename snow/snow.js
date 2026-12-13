@@ -43,14 +43,14 @@
   ['站在玩偶摊之间，略微俯拍地面','两侧花田留出空隙，避免挡住熊耳','玩偶街 → 东街小屋 → 熊耳湖'],
   ['从内湾向西，月亮椅和对岸灯影同框','先点亮两个月尖，再补上内外弧灯线','车站 → 南岸夜市 → 星台 → 住宅街']
  ];
- const viewer=$('#light'), space=$('#space'), paper=$('#canvas');
+ const viewer=$('#winter'), space=$('#space'), paper=$('#canvas');
  const select=(els,predicate)=>Math.max(0,els.findIndex(predicate));
  const clamp=(val,a,b)=>Math.max(a,Math.min(val,b));
  let current=0, mode=0,zoom=1, dx=0, dy=0, fitW,fitH;
  const refs=['near','sky','map','grid'];
  function imageFor(n,view){
   const code=places[n].dataset.which;
-  const src=['art/'+code+'.webp','art/sky.webp','plans/'+code+'.webp','plans/'+code+'.svg'][view];
+  const src=['snow/art/'+code+'.webp','snow/art/sky.webp','snow/plans/'+code+'.webp','snow/plans/'+code+'.svg'][view];
   const img=new Image();
   img.className=view===1?'quadrant':refs[view];
   if(view===1){img.style.setProperty('--xx',n%2);img.style.setProperty('--yy',Math.floor(n/2))}
@@ -63,36 +63,24 @@
   current=(n+4)%4; mode=(m+4)%4;
   const item=notes[current], code=places[current].dataset.which, title=places[current].textContent;
   const key=refs[mode], [heading,description]=item[key];
-  document.body.dataset.place=code;
-  document.title=title+' · 沐雪季 · 星布谷地造岛图鉴';
   places.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===current)));
   views.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===mode)));
-  $('#number').textContent='0'+(current+1);
-  $('#category').textContent=item.style;
-  $('#place').textContent=title;
   $('#subject').textContent=heading;
   $('#words').textContent=description;
-  $('#where').textContent=[item.spot+' · '+item.anchor,item.spot+' · '+item.size,'禾夏 · 169 × 140 格 · 北向朝上',item.measure][mode];
-  $('#objects').textContent=[item.pieces,item.count,'自宅、6 栋友邻屋、商店与万象馆',item.gridHint][mode];
-  $('#camera').textContent=tips[current][mode]||'粗线间隔 5 格，坐标向右、向下递增';
-  $('#shot use').setAttribute('href',['#view','#sky','#map','#grid'][mode]);
-  $('#get').href='plans/'+code+'.json';
+  $('#detail').textContent=[item.spot+' · '+item.pieces,item.size+' · '+item.count,'禾夏 · 169 × 140 格 · 北向朝上',item.measure+' · '+item.gridHint][mode];
+  $('#get').href='snow/plans/'+code+'.json';
   $('#get').download='沐雪季-'+title+'.json';
-  $('#get').setAttribute('aria-label','下载'+title+'的谷地工坊 JSON 图纸');
-  const img=imageFor(current,mode);
-  $('#frame').replaceChildren(img);
-  $('#open').setAttribute('aria-label','放大查看'+img.alt);
-  $('#bigTitle').textContent=title+' · '+views[mode].textContent;
-  if(viewer.open) present();
+  $('#openPlan').href='#plan/'+code+(mode===2?'':'/1');
+  $('#bigTitle').textContent=title;
+  if(!viewer.open)viewer.showModal();
+  present();
  }
- function fromHash(){
-  const [place,view]=location.hash.slice(1).split('/');
-  show(select(places,b=>b.dataset.which===place),select(views,b=>b.dataset.mode===view));
- }
- function browse(n,m){
-  show(n,m);
-  history.replaceState(null,'','#'+places[current].dataset.which+'/'+refs[mode]);
- }
+ const browse=show;
+ document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-winter]');
+  if(b)show(select(places,p=>p.dataset.which===b.dataset.winter),0);
+ });
+ $('#openPlan').onclick=()=>viewer.close();
  places.forEach((b,i)=>b.onclick=()=>browse(i,mode));
  views.forEach((b,i)=>b.onclick=()=>browse(current,i));
  function transform(){
@@ -120,10 +108,8 @@
   paper.replaceChildren(imageFor(current,mode));
   dx=dy=0;zoom=1;resize();
  }
- $('#open').onclick=()=>{viewer.showModal();present()};
- $('#exit').onclick=()=>viewer.close();
- $('#prev').onclick=()=>browse(current,mode-1);
- $('#next').onclick=()=>browse(current,mode+1);
+ $('#wPrev').onclick=()=>browse(current,mode-1);
+ $('#wNext').onclick=()=>browse(current,mode+1);
  $('#more').onclick=()=>zoomTo(zoom*1.5);
  $('#less').onclick=()=>zoomTo(zoom/1.5);
  $('#scale').onclick=()=>zoomTo(1);
@@ -161,8 +147,8 @@
  viewer.onclose=()=>{contacts.clear();pinch=0;paper.replaceChildren()};
  space.addEventListener('wheel',e=>{e.preventDefault();zoomTo(zoom*Math.exp(-e.deltaY*.0025),...loc(e))},{passive:false});
  addEventListener('resize',resize);
- addEventListener('hashchange',fromHash);
- addEventListener('keydown',e=>{
+
+ viewer.addEventListener('keydown',e=>{
   if(e.altKey||e.metaKey||e.ctrlKey||e.shiftKey)return;
   if(viewer.open){
    if(e.key==='+'||e.key==='=')zoomTo(zoom*1.5);
@@ -172,11 +158,10 @@
   if(!['ArrowLeft','ArrowRight'].includes(e.key))return;
   const step=e.key==='ArrowLeft'?-1:1;
   e.preventDefault();
-  if(viewer.open||views.includes(e.target)){
-   browse(current,mode+step);if(!viewer.open)views[mode].focus();
+  if(places.includes(e.target)){
+   browse(current+step,mode);places[current].focus();
   }else{
-   browse(current+step,mode);if(places.includes(e.target))places[current].focus();
+   browse(current,mode+step);if(views.includes(e.target))views[mode].focus();
   }
  });
- fromHash();
 })();
