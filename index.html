@@ -7,16 +7,18 @@
 <title>星布谷地造岛图鉴 · 全部布局</title>
 <meta name="description" content="双瀑天门与沐雪季四座星球。直接进入交互布置，读地形高度、量格与高差、分层看图、摆放和导出。">
 <link rel="icon" href="assets/ui/mark.svg" type="image/svg+xml">
-<link rel="stylesheet" href="styles.css?v=island3">
+<link rel="stylesheet" href="styles.css?v=landmark1">
 <link rel="stylesheet" href="snow/snow.css?v=island3">
 <script src="relief.js?v=island3" defer></script>
 <script src="snow/snow.js?v=island3" defer></script>
 <script src="anchors.js?v=island3" defer></script>
 <script src="oblique.js?v=island3" defer></script>
-<script src="app.js?v=island3" defer></script>
+<script src="locator.js?v=landmark1" defer></script>
+<script src="app.js?v=landmark1" defer></script>
 </head>
 <body>
 <svg style="display:none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+ <symbol id="sight" viewBox="0 0 24 24"><path d="M12 2v4m0 12v4M2 12h4m12 0h4"/><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></symbol>
  <symbol id="map" viewBox="0 0 24 24"><path d="M2.5 5.8 9 3l6 2.8L21.5 3v15L15 21l-6-3-6.5 3zM9 3v15m6-12.2V21"/></symbol>
  <symbol id="view" viewBox="0 0 24 24"><rect x="2.5" y="3.8" width="19" height="16.3" rx="3"/><path d="m3 17 5.1-5.5 3.9 4 3.2-3.3 6.2 6.4"/><circle cx="15.4" cy="8.7" r="1.5"/></symbol>
  <symbol id="camera" viewBox="0 0 24 24"><path d="M3.7 6.8h3.6l2-3h5.4l2 3h3.6q2 0 2 2V18q0 2-2 2H3.7q-2 0-2-2V8.8q0-2 2-2Z"/><circle cx="12" cy="13" r="4"/></symbol>
@@ -98,7 +100,7 @@
 <main id="planner" hidden>
  <div id="maproom">
   <div id="stage" tabindex="0" aria-label="交互布置图。拖动地图平移，用滚轮或双指缩放，点击选格。键盘方向键也可选格。">
-   <div id="tiles"></div><canvas id="isometric" hidden aria-hidden="true"></canvas><div class="point" id="selection"></div><div class="point from" id="measureFrom" hidden></div><div class="hoverpoint" hidden></div>
+   <div id="tiles"></div><canvas id="isometric" hidden aria-hidden="true"></canvas><canvas id="guideLine" hidden aria-hidden="true"></canvas><div class="point" id="selection"></div><div class="point from" id="measureFrom" hidden></div><div class="hoverpoint" hidden></div>
   </div>
   <div class="top-tools">
    <label class="choose"><svg><use href="#pin"/></svg><select id="zone" aria-label="选择分区"></select><svg class="expand"><use href="#chev"/></svg></label>
@@ -124,9 +126,10 @@
  </div>
  <aside id="tools" aria-label="布置工具">
   <div class="toolhead"><span><svg><use href="#icon-layers"/></svg>布置工具</span><button id="reset" title="重置视图和图层，保留摆设与标记">重置</button></div>
-  <div class="quick"><button data-tab="layers" class="on"><svg><use href="#icon-layers"/></svg>图层</button><button data-tab="place"><svg><use href="#hill"/></svg>摆放</button><button data-tab="measure"><svg><use href="#ruler"/></svg>测距</button><button data-tab="notes"><svg><use href="#flag"/></svg>标记</button></div>
+  <div class="quick"><button data-tab="layers" class="on"><svg><use href="#icon-layers"/></svg>图层</button><button data-tab="start"><svg><use href="#sight"/></svg>找起点</button><button data-tab="place"><svg><use href="#hill"/></svg>摆放</button><button data-tab="measure"><svg><use href="#ruler"/></svg>测距</button><button data-tab="notes"><svg><use href="#flag"/></svg>标记</button></div>
   <div class="panes">
    <section class="tools-pane" data-pane="layers">
+    <button id="startHere"><svg><use href="#sight"/></svg><span>从地标找第一格<small id="guideTeaser"></small></span><svg><use href="#chev"/></svg></button>
     <h2>施工阶段</h2>
     <div id="steps" class="steps">
      <button data-step="1">水系高地</button><button data-step="2">道路桥梯</button>
@@ -135,6 +138,29 @@
     <h2>显示图层</h2>
     <div id="layers"></div>
     <p class="quiet">点「3D」斜看地形，拖动平移，用下方罗盘和滑杆调整视角。悬停或点格读高度，进入「测距」比较高差。</p>
+   </section>
+   <section class="tools-pane" data-pane="start" hidden>
+    <div class="guide-source">
+     <label for="landmark"><i></i>从</label>
+     <select id="landmark" aria-label="选择起算地标"></select>
+     <button id="seeBase">看地标</button>
+    </div>
+    <div id="guideBody">
+     <div class="guide-to"><i></i>到<b id="destination"></b><button id="seeGoal">看落点</button></div>
+     <div id="legs" aria-live="polite"></div>
+     <div class="guide-tools"><button id="seeRoute"><svg><use href="#icon-fit"/></svg>看全程</button><button id="swapAxes">先南北</button><button id="useGoal">从此格接着量</button></div>
+     <div class="counter" id="countBox">
+      <div><strong id="nextCount" role="status"></strong><button id="restartCount">重数</button></div>
+      <div id="segments"></div>
+      <div><button id="prevCount">退一步</button><button id="addCount"></button></div>
+     </div>
+    </div>
+    <div id="choosing" hidden><strong>点地图，选一个游戏里能认出的格子</strong><p>例如已铺的路角、栅栏端点或一朵花。目标格会保持不变。</p><button id="cancelBase">取消选点</button></div>
+    <button id="restoreCount" class="secondary" hidden>接着上次的进度</button>
+    <p id="baseTip" class="quiet"></p>
+    <p class="quiet" id="howCount">点地图换落点。地标格算 0，隔壁第一格算 1。每 5 格放一个临时记号，转向后重数。虚线量平面距离，遇水也照数。</p>
+    <button id="zoneTarget" class="secondary">回到分区起点</button>
+    <p id="guideStorage" class="quiet" hidden>浏览器未能保存进度，本次仍可数格。</p>
    </section>
    <section class="tools-pane" data-pane="place" hidden>
     <h2>添加摆设</h2>
@@ -166,6 +192,7 @@
 </main>
 <dialog id="legend" aria-labelledby="legend-title">
  <div class="modal-head"><h2 id="legend-title">布置图例</h2><button aria-label="关闭图例" class="dismiss"><svg><use href="#close"/></svg></button></div>
+ <h3>从地标找起点</h3><p>选好分区，点「找起点」，在游戏中对准图示地标。地标本身不计入格数，每隔 5 格有一个圆点，转向后重新数。3D 中方向随地图北向判断，可点罗盘转正。图纸和实际地形不同时，选「自定地标」对准已铺的同一格。此工具不读取游戏位置。</p>
  <h3>立体斜视</h3><p>点击 3D 切换视角。用左右箭头旋转，点罗盘回到正北，拖动滑杆调整俯角。鼠标右键拖动也能转动视角。模型简化了建筑和树木，点格按地表定位。开启「高度」可单看地形。双瀑天门的水位参照两岸台地示意。</p>
  <h3>地形高度</h3><p id="elevationHint"></p><div class="swatches" id="reliefLegend"></div>
  <div id="gateGuide"><h3>双瀑天门原图</h3>

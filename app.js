@@ -80,7 +80,7 @@ const selector=$('#project'), sceneCanvas=$('#isometric');
 let viewer=null, spatial=false, frameID=0, orbitDrag=null, loaded=false;
 for(const [id,plan] of Object.entries(plans)) selector.add(new Option(plan.title,id));
 const planURL=(id=key,zone=0)=>'#plan'+(id==='gate'?'':'/'+id)+(zone?'/'+zone:'')+(spatial?'/3d':'');
-selector.onchange=()=>{location.hash=planURL(selector.value);};
+selector.onchange=()=>{location.hash=planURL(selector.value)+(guiding()?'/start':'');};
 let locationKey, rendering=0, reliefOn=false, reliefCanvas, numbers;
 let pins = [], pinEls = [], initialized = false, activePane = 'layers';
 let cur, origin, ref = 0, waiting = false;
@@ -112,7 +112,7 @@ function rise(p){
 }
 const pointText=p=>(snow?'格坐标 ':'相对 A ')+coord(p);
 function readout(p) {
-  const line = waiting ? '点击地图选起点' : '距 '+baseName()+'　'+rel(p)+' 格'+(activePane==='measure'?'　'+rise(p):'');
+  const line = guiding() ? guideText : waiting ? '点击地图选起点' : '距 '+baseName()+'　'+rel(p)+' 格'+(activePane==='measure'?'　'+rise(p):'');
   const info=terrainAt(p);
   if($('#terrainLabel').textContent!==info.label)$('#terrainLabel').textContent=info.label;
   if($('#cell').textContent!==coord(p))$('#cell').textContent=coord(p);
@@ -139,23 +139,218 @@ function chooseBase(n) {
   all('[data-base]').forEach(el=>toggle(el,+el.dataset.base===n));
   describe(); draw();
 }
+// Build from a recognisable landmark. Keep progress separate from measurements and notes.
+let manualCell=false, source=null, choosing=false, vertical=false, progress=0;
+let guideLegs=[], sections=[], guideText='', lastRun=null, choices=[];
+const guiding=()=>activePane==='start';
+const gridGuide=$('#guideLine');
+const guideKey=()=>'goostar.island.guide.v1.'+key;
+const zoneId=()=>Number(zoneSelect.value)||0;
+const suggested=()=>zoneId()<=1?A.slice():zones[zoneId()].slice(1,3);
+const targetName=()=>zoneId()<=1?(snow?zones[1][0]:'双瀑天门 A 点'):zones[zoneId()][0];
+const guideLink=()=>planURL(key,zoneId())+(guiding()?'/start':'');
+function clearGuide(){
+  source=null;manualCell=false;vertical=false;progress=0;choosing=false;lastRun=null;
+  gridGuide.hidden=true;
+  $('#guideStorage').hidden=true;
+  try{
+    const data=JSON.parse(localStorage.getItem(guideKey()));
+    if(data&&valid(data.from)&&valid(data.to)&&Number.isInteger(data.zone)&&zones[data.zone]&&Number.isInteger(data.step))
+      lastRun=data;
+  }catch{}
+}
+function landmarks(){
+  const items=[
+    {id:'plaza',p:B,name:snow?'友邻广场中心 B':'友邻门前第 4 格 B',hint:snow?'对准友邻中心正门的中线，取平台正中 B 格。':'对准图中 C 楼正门，从门槛南沿向南数第 4 格就是 B。将这格当作 0。若广场不同，请在下拉框自定地标。'}
+  ];
+  if(snow){
+    items.push(
+      {id:'north',p:[89,63],name:'平台北沿外一格',hint:'对准友邻中心正门中线，在建筑背后找平台北沿，紧贴外侧的第一格平地算 0。'},
+      {id:'south',p:[89,91],name:'平台南沿外一格',hint:'正对友邻中心大门，找平台南沿中点。台阶外紧贴平台的第一格平地算 0。'},
+      {id:'pier',p:[34,122],name:'车站栈桥上岸处',hint:'从西南车站沿栈桥中线向北，对准木板北端紧接的第一格陆地。'}
+    );
+  }else{
+    items.push({id:'shore',p:[20,127],name:'南岸石路尽头（已铺）',hint:'沿双瀑中线到最南端，取石路与沙滩交界的最后一格草地。先在游戏中核对这条路。'});
+  }
+  items.push({id:'main',p:A,name:snow?'主景 A 点（已建）':'天门 A 点（已建）',hint:'已定好主景后，可从图上的 A 格接着向周围量。'});
+  pins.forEach(({name,p},i)=>items.push({id:'pin'+i,p,name:'标记 · '+name,hint:'先在游戏里找到「'+name+'」对应的同一格。'}));
+  return items;
+}
+function customSource(p){
+  return {id:'mine',p:p.slice(),name:'我的地标',hint:'在游戏中用临时地砖或花标出同一格，从它旁边开始数。'};
+}
+function showSources(){
+  choices=landmarks();
+  if(!source||source.auto){
+    let id='plaza';
+    if(snow)id=cur[0]<55&&cur[1]>90?'pier':cur[1]<77?'north':'south';
+    if(buildLocator.same(choices.find(o=>o.id===id).p,cur))id=snow?'plaza':'shore';
+    source={...choices.find(o=>o.id===id),auto:true};
+  }
+  // A deleted or renumbered pin must never silently move the user's reference.
+  const match=choices.find(o=>o.id===source.id&&buildLocator.same(o.p,source.p));
+  if(!match){
+    source=customSource(source.p);choices.push(source);
+  }else if(!source.auto)source=match;
+  const list=$('#landmark');
+  list.replaceChildren(...choices.map(o=>new Option(o.name,o.id)));
+  list.add(new Option('自定地标 · 点图选格','pick'));
+  list.value=choosing?'pick':source.id;
+  $('#baseTip').textContent=source.hint;
+}
+function suggestGuide(){
+  $('#guideTeaser').textContent='数到'+(manualCell?'所选格':targetName())+'，每 5 格做记号';
+}
+function guideMode(on){
+  choosing=false;
+  gridGuide.hidden=!on;stage.classList.remove('choosing');
+  $('#maproom').classList.toggle('guiding',on);
+  if(on){
+    if(!manualCell)cur=suggested();
+    if(progress&&source)source.auto=false;
+    showSources();
+    refreshGuide();
+    frameGuide();
+  }else suggestGuide();
+}
+function refreshGuide(){
+  if(!guiding()||!source)return;
+  stage.classList.toggle('choosing',choosing);
+  $('#guideBody').hidden=choosing;$('#choosing').hidden=!choosing;
+  $('#seeBase').disabled=choosing;
+  $('#destination').textContent=buildLocator.same(cur,suggested())?targetName():'地图选中格';
+  $('#zoneTarget').hidden=choosing||buildLocator.same(cur,suggested());
+  guideLegs=buildLocator.legs(source.p,cur,vertical);
+  sections=buildLocator.split(guideLegs);
+  progress=clamp(progress,0,sections.length);
+  guideText=choosing?'点选起算地标':guideLegs.map(l=>l.name+' '+l.count+' 格').join(' → ')||'这里就是起点';
+  $('#swapAxes').disabled=guideLegs.length<2;
+  $('#swapAxes').textContent=vertical?'先东西':'先南北';
+  $('#useGoal').disabled=!sections.length;
+  $('#legs').replaceChildren();
+  for(const leg of guideLegs){
+    const box=document.createElement('div'), count=Math.floor(leg.count/5), rest=leg.count%5;
+    const detail=[count?count+' 组 × 5 格':'',rest?rest+' 格':''].filter(Boolean).join(' + ');
+    const heading=document.createElement('strong'), hint=document.createElement('span');
+    heading.textContent=(spatial?'':leg.dir+' ')+'向'+leg.name+' '+leg.count+' 格';
+    hint.textContent=detail;
+    box.append(heading,hint);$('#legs').append(box);
+  }
+  if(!sections.length){
+    const help=document.createElement('div');help.textContent='已对齐地标，点地图选下一格';$('#legs').append(help);
+  }
+  $('#countBox').hidden=!sections.length;
+  const next=sections[progress];
+  $('#addCount').title=next?'在游戏里完成这段后点击，进度会保存在当前浏览器。':'本次定位已完成';
+  $('#nextCount').textContent=next?(progress+1)+' / '+sections.length+'　向'+next.name+'数 '+next.size+' 格':'已到落点';
+  $('#addCount').textContent=next?'已数 '+next.size+' 格':'已完成';
+  $('#addCount').disabled=!next;$('#prevCount').disabled=$('#restartCount').disabled=!progress;
+  $('#segments').replaceChildren(...sections.map((item,i)=>{
+    const el=document.createElement('i');
+    if(i&&item.index!==sections[i-1].index)el.classList.add('turn');
+    if(i<=progress)el.classList.add(i===progress?'current':'done');
+    return el;
+  }));
+  $('#restoreCount').hidden=choosing||!lastRun||(
+     buildLocator.same(lastRun.from,source.p)&&buildLocator.same(lastRun.to,cur)&&
+     progress===lastRun.step&&vertical===lastRun.vertical&&zoneId()===lastRun.zone);
+  if(lastRun)$('#restoreCount').textContent='接着上次 · '+zones[lastRun.zone||1][0]+' · 已数 '+lastRun.step+' 段';
+  readout(cur);
+}
+function paintGuide(){
+  if(!guiding()||!source||!cw||!ch)return;
+  const dpr=Math.min(2,window.devicePixelRatio||1);
+  const w=Math.round(cw*dpr),h=Math.round(ch*dpr);
+  if(gridGuide.width!==w||gridGuide.height!==h){gridGuide.width=w;gridGuide.height=h}
+  const g=gridGuide.getContext('2d');
+  g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,cw,ch);
+  if(!choosing)buildLocator.paint(g,forward,source.p,cur,guideLegs,sections,progress,scale,spatial);
+}
+function frameGuide(spot,landmarkView=false){
+  if(!cw||!ch||!source)return;
+  // Fit projected cell centres, including any high ground in the middle of the line.
+  const context=landmarkView?({north:[89,76],south:[89,78],pier:[34,135],plaza:[B[0],B[1]-5]})[source.id]:null;
+  const pts=spot?(context?[spot,context]:[spot]):[source.p,cur,...guideLegs.flatMap(l=>l.points)];
+  const coords=pts.map(p=>spatial?viewer.project(p):[p[0]+margin,p[1]+margin]);
+  const xs=coords.map(p=>p[0]),ys=coords.map(p=>p[1]);
+  const left=Math.min(...xs),top=Math.min(...ys),right=Math.max(...xs),bottom=Math.max(...ys);
+  const insetX=cw<580?62:80,topPad=reliefOn?145:108;
+  const bottomPad=spatial&&cw<745?166:115;
+  const roomW=Math.max(90,cw-2*insetX),roomH=Math.max(54,ch-topPad-bottomPad);
+  const fit=fitScale();
+  zoom=clamp(Math.min(context?Math.min(25,(cw-20)/24):spot?32:22,roomW/Math.max(1,right-left),roomH/Math.max(1,bottom-top))/fit,1,12);
+  scale=zoom*fit;
+  ox=(cw-(left+right)*scale)/2;
+  oy=clamp((ch+topPad-bottomPad)/2,ch*.32,ch*.68)-(top+bottom)*scale/2;
+  hideHover();draw();
+}
+function changeSource(item){
+  choosing=false;progress=0;source=item;
+  showSources();refreshGuide();frameGuide();
+}
+function advance(step){
+  progress=clamp(step,0,sections.length);
+  lastRun={zone:zoneId(),id:source.id,from:source.p.slice(),to:cur.slice(),step:progress,vertical};
+  try{localStorage.setItem(guideKey(),JSON.stringify(lastRun));$('#guideStorage').hidden=true}
+  catch{$('#guideStorage').hidden=false}
+  refreshGuide();
+  const p=progress?sections[progress-1].point:source.p;
+  const [x,y]=forward(p);
+  if(x<26||x>cw-46||y<70||y>ch-75)frameGuide(p);else draw();
+}
+$('#landmark').onchange=e=>{
+  if(e.target.value==='pick'){
+    choosing=true;refreshGuide();draw();
+  }else changeSource(choices.find(o=>o.id===e.target.value));
+};
+$('#cancelBase').onclick=()=>{choosing=false;showSources();refreshGuide();draw()};
+$('#seeBase').onclick=()=>frameGuide(source.p,true);
+$('#seeGoal').onclick=()=>frameGuide(cur);
+$('#seeRoute').onclick=()=>frameGuide();
+$('#swapAxes').onclick=()=>{vertical=!vertical;progress=0;refreshGuide();frameGuide()};
+$('#useGoal').onclick=()=>{manualCell=true;changeSource(customSource(cur));stage.focus({preventScroll:true})};
+$('#addCount').onclick=()=>advance(progress+1);
+$('#prevCount').onclick=()=>advance(progress-1);
+$('#restartCount').onclick=()=>advance(0);
+$('#zoneTarget').onclick=()=>{
+  manualCell=false;cur=suggested();progress=0;
+  showSources();refreshGuide();describe();frameGuide();
+};
+$('#restoreCount').onclick=()=>{
+  const saved=lastRun;
+  changeZone(saved.zone);
+  cur=saved.to.slice();manualCell=true;vertical=!!saved.vertical;
+  source=landmarks().find(o=>o.id===saved.id&&buildLocator.same(o.p,saved.from))||customSource(saved.from);
+  progress=saved.step;
+  showSources();refreshGuide();describe();frameGuide();
+  $('.panes').scrollTop=0;
+};
+
 function selectPoint(p) {
   if (!valid(p)) return;
+  if(guiding()&&choosing){changeSource(customSource(p));return}
+  manualCell=true;
+  if(!buildLocator.same(cur,p)) progress=0;
   cur = p.slice();
+  if(guiding())refreshGuide();else suggestGuide();
   if (waiting) {origin=cur.slice(); waiting=false;}
   describe(); draw();
 }
-function switchPane(pane) {
+function switchPane(pane, sync=false) {
+  const wasGuide=guiding();
   activePane=pane;
   pick(-1);
   all('[data-tab]').forEach(b=>toggle(b,b.dataset.tab===pane));
   all('[data-pane]').forEach(el=>el.hidden=el.dataset.pane!==pane);
   if (pane!=='measure' && waiting) chooseBase(0);
+  if(wasGuide!==guiding())guideMode(guiding());
+  if(sync&&wasGuide!==guiding())history.replaceState(null,'',guideLink());
   $('.panes').scrollTop=0;
   describe();
   draw();
 }
-all('[data-tab]').forEach(el=>el.onclick=()=>switchPane(el.dataset.tab));
+all('[data-tab]').forEach(el=>el.onclick=()=>switchPane(el.dataset.tab,true));
+$('#startHere').onclick=()=>switchPane('start',true);
 all('[data-base]').forEach(el=>el.onclick=()=>chooseBase(+el.dataset.base));
 
 // A single projection is shared by every layer, the cursor and the local markers.
@@ -195,6 +390,7 @@ function draw() {
   }
   if (numbers) numbers.hidden=!reliefOn||scale<14;
   position($('#selection'),cur);
+  paintGuide();
   const from=$('#measureFrom');
   from.hidden=activePane!=='measure' || waiting || (origin[0]===cur[0] && origin[1]===cur[1]);
   if (!from.hidden) position(from,origin);
@@ -210,7 +406,7 @@ function modelState(){
 function viewFallback(err){
   console.warn('3D',err);
   switchView(false);
-  if(location.hash.endsWith('/3d'))history.replaceState(null,'',location.hash.slice(0,-3));
+  if(location.hash.includes('/3d'))history.replaceState(null,'',location.hash.replace('/3d',''));
   $('#viewError').textContent='当前设备暂时无法显示 3D，已切回俯视图。';
   $('#viewError').hidden=false;
   setTimeout(()=>$('#viewError').hidden=true,6000);
@@ -255,7 +451,8 @@ function switchView(on,sync=false){
   $('#saveMap').title=on?'导出当前立体视角':'导出可见图层、摆设和标记';
   $('#saveMap').setAttribute('aria-label',on?'导出当前斜视图 PNG':'导出全岛 PNG');
   $('.nav-plan').href=planURL();
-  if(sync)history.replaceState(null,'',planURL(key,+zoneSelect.value));
+  if(sync)history.replaceState(null,'',guideLink());
+  if(guiding()&&source){refreshGuide();frameGuide();return}
   if(!cw||!ch)return;
   hideHover();align(pivot);draw();
 }
@@ -271,6 +468,7 @@ function resize() {
   if (!initialized || !stage.clientWidth || !stage.clientHeight) return;
   const center = cw && ch ? inverse(mid()) : zones[0].slice(1,3);
   cw=stage.clientWidth; ch=stage.clientHeight;
+  if(guiding()&&source&&!choosing){frameGuide();return}
   align(center); draw();
 }
 function hideHover() { $('.hoverpoint').hidden=true; readout(cur); }
@@ -281,12 +479,18 @@ function jump(i) {
   const scene=snow?-1:scenes.findIndex(a=>a[0]===i);
   $('#zoneInfo').innerHTML='<h3>'+icon('pin')+names[i]+'</h3><p>'+area[4]+'</p>'+
      (snow?'<button data-winter="'+key+'">'+icon('camera')+'查看渲染和格图</button>':scene>=0?'<button data-gallery="'+scene+'">'+icon('camera')+'查看地面视角</button>':'');
+  manualCell=false;progress=0;choosing=false;
   if (i) cur=area.slice(1,3);
+  suggestGuide();
+  if(guiding()){
+    cur=suggested();showSources();refreshGuide();describe();frameGuide();return;
+  }
   focusPoint(area.slice(1,3),area[3]);
   describe();
 }
 function changeZoom(factor,screen=mid(),fixed=inverse(screen)) {
   zoom=clamp(zoom*factor,1,12);
+  if(zoom===1&&guiding()){align(zones[0].slice(1,3));hideHover();draw();return}
   if(zoom===1) {if(zoneSelect.value!=='0') changeZone(0); else jump(0); return;}
   align(fixed,screen); hideHover(); draw();
 }
@@ -294,10 +498,11 @@ $('#plus').onclick=()=>changeZoom(1.5);
 $('#minus').onclick=()=>changeZoom(1/1.5);
 $('#locateBase').onclick=()=>focusPoint(origin,Math.max(zoom,3.5));
 function changeZone(i) {
-  history.replaceState(null,'',planURL(key,i));
   jump(i);
+  history.replaceState(null,'',guideLink());
+  if(guiding())$('.panes').scrollTop=0;
 }
-$('#fit').onclick=()=>changeZone(0);
+$('#fit').onclick=()=>guiding()?focusPoint(zones[0].slice(1,3),1):changeZone(0);
 zoneSelect.onchange=()=>changeZone(+zoneSelect.value);
 new ResizeObserver(resize).observe(stage);
 
@@ -366,6 +571,7 @@ function setHeight(on){
   if(on&&!reliefCanvas)makeRelief();
   if(reliefCanvas) reliefCanvas.hidden=!on;
   toggle($('#heightBtn'),on);$('#heightKey').hidden=!on;
+  if(guiding()&&source&&!choosing){frameGuide();return}
   draw();
 }
 $('#heightBtn').onclick=()=>setHeight(!reliefOn);
@@ -377,7 +583,7 @@ function loadMap(id) {
   relief=islandRelief[key].split(',').map(s=>s[0].repeat(+s.slice(1))).join('');
   if(relief.length!==cols*rows)throw Error('地形尺寸与底图不符');
   A=snow?zones[1].slice(1,3):[20,105];B=snow?[89,77]:[75,80];
-  coordsReset();
+  coordsReset();clearGuide();
   names=zones.map(([s],i)=>(i?two(i)+'　':'')+s);
   zoneSelect.replaceChildren();
   names.forEach((s,i)=>zoneSelect.add(new Option(s,i)));
@@ -435,7 +641,7 @@ function coordsReset(){
 all('[data-step]').forEach(b=>b.onclick=()=>setStep(+b.dataset.step));
 $('#reset').onclick=()=>{
   if(spatial)rotate(22,39);
-  cur=A.slice(); setHeight(false);setStep(4); switchPane('layers'); chooseBase(0); changeZone(0);
+  source=null;cur=A.slice(); setHeight(false);setStep(4); switchPane('layers'); chooseBase(0); changeZone(0);
 };
 
 // Pointer events support dragging, a tap to select and two-finger zoom.
@@ -518,7 +724,8 @@ stage.onkeydown=e=>{
     selectPoint(p);
     const [x,y]=forward(p);
     if(x<24||y<64||x>cw-50||y>ch-52) focusPoint(p,zoom);
-  } else if(e.key==='Enter') put(cur);
+  } else if(e.key==='Escape'&&guiding()&&choosing)$('#cancelBase').click();
+  else if(e.key==='Enter') put(cur);
   else if(e.key==='Escape') pick(-1);
   else if(e.key==='+'||e.key==='=') changeZoom(1.5);
   else if(e.key==='-') changeZoom(1/1.5);
@@ -629,7 +836,8 @@ async function exportScene(){
     g.fillStyle='#fff9e7';g.fillRect(x-w/2,y-30,w,23);g.fillStyle='#194b44';g.textAlign='center';g.fillText(pin.name,x,y-18,w-10);
     g.beginPath();g.arc(x,y,4,0,Math.PI*2);g.fill();
   }
-  const name=plans[key].title+'-立体斜视图.png';
+  if(guiding()&&!choosing)g.drawImage(gridGuide,0,0,cw,ch);
+  const name=plans[key].title+(guiding()&&!choosing?'-找起点':'')+'-立体斜视图.png';
   const blob=await new Promise(r=>c.toBlob(r,'image/png'));if(!blob)throw Error();
   const link=document.createElement('a');link.href=URL.createObjectURL(blob);link.download=name;
   document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(link.href),30000);
@@ -641,11 +849,13 @@ $('#saveMap').onclick=async()=>{
   try {
     if(spatial){await exportScene();return;}
     const height=mapHeight*18,width=mapWidth*18,title=plans[key].title,offset=margin;
+    const line=guiding()&&!choosing?{base:source.p,goal:cur,legs:guideLegs,parts:sections,step:progress,
+      hint:source.name+'  →  '+$('#destination').textContent+'     '+guideText+'    ·    起算格不计数，每 5 格一个记号，转向后重数。'}:null;
     const visible=Array.from(tiles.children).filter(el=>!el.hidden&&!el.classList.contains('addition'));
     const extras=all('#tiles .addition'),markers=pins.map(t=>({...t,coords:coord(t.p),h:terrainAt(t.p).label}));
     await Promise.all([...visible,...extras].filter(im=>im.decode).map(im=>im.decode()));
     const canvas=document.createElement('canvas');
-    canvas.width=width;canvas.height=height+(markers.length?Math.ceil(markers.length/3)*62+54:0);
+    canvas.width=width;canvas.height=height+(line?84:0)+(markers.length?Math.ceil(markers.length/3)*62+54:0);
     const ctx=canvas.getContext('2d');
     ctx.fillStyle='#a8dade';ctx.fillRect(0,0,width,height);
     for(const im of visible){ctx.globalAlpha=im.classList.contains('relief') ? .89 : 1;ctx.drawImage(im,0,0)}
@@ -664,10 +874,17 @@ $('#saveMap').onclick=async()=>{
       ctx.fillStyle='#164f50';ctx.textAlign='left';
       ctx.fillText((i+1)+'   '+name+'  '+coords+'  '+h,62+(width/3)*(i%3),height+56+62*Math.floor(i/3),width/3-86);
     });
+    if(line){
+      ctx.save();ctx.scale(2,2);
+      const locate=p=>p.map(v=>(v+offset)*9);
+      buildLocator.paint(ctx,locate,line.base,line.goal,line.legs,line.parts,line.step,9,false);
+      ctx.restore();ctx.fillStyle='#165951';ctx.textAlign='left';
+      ctx.fillText(line.hint,52,canvas.height-43,width-104);
+    }
     const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
     if(!blob) throw Error();
     const link=document.createElement('a');
-    link.href=URL.createObjectURL(blob); link.download=title+'-我的全岛布置图.png';
+    link.href=URL.createObjectURL(blob); link.download=title+(line?'-找起点':'-我的全岛布置图')+'.png';
     document.body.append(link); link.click(); link.remove();
     setTimeout(()=>URL.revokeObjectURL(link.href),30000);
   } catch {
@@ -773,7 +990,7 @@ all('dialog').forEach(dialog=>{
 });
 
 function route() {
-  const match=location.hash.match(/^#plan(?:\/(gate|plum|crystal|bear|moon))?(?:\/(\d+))?(\/3d)?$/);
+  const match=location.hash.match(/^#plan(?:\/(gate|plum|crystal|bear|moon))?(?:\/(\d+))?(\/3d)?(\/start)?$/);
   const plan=!!match,id=plan?(match[1]||'gate'):(key||'gate');
   all('dialog[open]').forEach(el=>el.close());
   document.body.classList.toggle('planning',plan);
@@ -804,8 +1021,10 @@ function route() {
       loadMap(id);
     }
     else pick(-1);
+    if(guiding()&&!match[4])switchPane('layers');
     switchView(!!match[3]);
     resize();const zone=Number(match[2])||0;jump(zones[zone]?zone:0);
+    if(match[4]&&!guiding())switchPane('start');
   }
 }
 for(const link of [$('#goTo'),$('#openPlan'),$('.nav-plan')]){
