@@ -10,7 +10,7 @@ const two = i => String(i).padStart(2, '0');
 const [stage, tiles, zoneSelect] = [$('#stage'), $('#tiles'), $('#zone')];
 
 // Model coordinates. North is up. Only the displayed coordinates are relative to the gate.
-let A, B, margin, cols, rows, mapWidth, mapHeight, zones, names, key, snow, relief;
+let A, B, margin, cols, rows, mapWidth, mapHeight, zones, names, key, snow, whale, relief;
 const gateZones = [
   ['全岛总图',72,64,1,'从西南的天门出发，沿溪过主桥到广场。北行游湖、看梯田，东行回自宅，沿南岸看花。'],
   ['双瀑天门',20,115,3.2,'从南岸朝北看。沿石路两边种金叶树，低灯靠树干。两道水帘之间，留出正对红枫的视线。'],
@@ -39,6 +39,7 @@ const layers = [
 ];
 const plans={
  gate:{title:'双瀑天门',zones:gateZones},
+ whale:{title:'等鲸眨眼',zones:WhalePlan.zones},
  plum:{title:'梅隐雪泉乡',zones:[
   ['全岛总图',84,69,1,'从西南的车站出发，北行到花池，向东连着住宅和钓鱼湖。'],
   ['五瓣花池',57,45,2.25,'五座池子各有 17 格直径，南侧两池间留两格花径通往茶席。'],
@@ -132,7 +133,7 @@ function chooseBase(n) {
   ref=n; waiting=n===2;
   if (!waiting) origin = (n ? B : A).slice();
   $('#baseHelp').textContent = [
-    snow?'A 是本图主景定位点 '+coord(A)+'。点选另一格查看距离和地形高差。':'A 在天门最后一排金树外的第一格，取石路正中。点击地图，查看相对距离。',
+    whale?'A 在双瀑之间石路的中线上，向东 14 格、向北 25 格到中机位。':snow?'A 是本图主景定位点 '+coord(A)+'。点选另一格查看距离和地形高差。':'A 在天门最后一排金树外的第一格，取石路正中。点击地图，查看相对距离。',
     snow?'B 在友邻中心 '+coord(B)+'，广场在禾夏图纸上为 1 层。':'B 为友邻广场的中心。点击地图，查看相对广场的距离。',
     '依次点选起点和终点。再按一次「自选」可更换起点。'
   ][ref];
@@ -147,7 +148,7 @@ const gridGuide=$('#guideLine');
 const guideKey=()=>'goostar.island.guide.v1.'+key;
 const zoneId=()=>Number(zoneSelect.value)||0;
 const suggested=()=>zoneId()<=1?A.slice():zones[zoneId()].slice(1,3);
-const targetName=()=>zoneId()<=1?(snow?zones[1][0]:'双瀑天门 A 点'):zones[zoneId()][0];
+const targetName=()=>zoneId()<=1?(whale?'双瀑入口 A 点':snow?zones[1][0]:'双瀑天门 A 点'):zones[zoneId()][0];
 const guideLink=()=>planURL(key,zoneId())+(guiding()?'/start':'');
 function clearGuide(){
   source=null;manualCell=false;vertical=false;progress=0;choosing=false;lastRun=null;
@@ -173,6 +174,7 @@ function landmarks(){
     items.push({id:'shore',p:[20,127],name:'南岸石路尽头（已铺）',hint:'沿双瀑中线到最南端，取石路与沙滩交界的最后一格草地。先在游戏中核对这条路。'});
   }
   items.push({id:'main',p:A,name:snow?'主景 A 点（已建）':'天门 A 点（已建）',hint:'已定好主景后，可从图上的 A 格接着向周围量。'});
+  if(whale)items.push(...WhalePlan.references);
   pins.forEach(({name,p},i)=>items.push({id:'pin'+i,p,name:'标记 · '+name,hint:'先在游戏里找到「'+name+'」对应的同一格。'}));
   return items;
 }
@@ -182,7 +184,7 @@ function customSource(p){
 function showSources(){
   choices=landmarks();
   if(!source||source.auto){
-    let id='plaza';
+    let id=whale?WhalePlan.defaultBase(cur):'plaza';
     if(snow)id=cur[0]<55&&cur[1]>90?'pier':cur[1]<77?'north':'south';
     if(buildLocator.same(choices.find(o=>o.id===id).p,cur))id=snow?'plaza':'shore';
     source={...choices.find(o=>o.id===id),auto:true};
@@ -196,7 +198,8 @@ function showSources(){
   list.replaceChildren(...choices.map(o=>new Option(o.name,o.id)));
   list.add(new Option('自定地标 · 点图选格','pick'));
   list.value=choosing?'pick':source.id;
-  $('#baseTip').textContent=source.hint;
+  $('#baseTip').textContent=whale&&zoneId()===2&&source.id==='main'?
+    '已有双瀑时，可先北后东绕开落水。还没定 A 点，可直接选友邻门前第 4 格 B。':source.hint;
 }
 function suggestGuide(){
   $('#guideTeaser').textContent='数到'+(manualCell?'所选格':targetName())+'，每 5 格做记号';
@@ -218,6 +221,10 @@ function refreshGuide(){
   stage.classList.toggle('choosing',choosing);
   $('#guideBody').hidden=choosing;$('#choosing').hidden=!choosing;
   $('#seeBase').disabled=choosing;
+  if(whale){
+    const current=buildLocator.same(cur,suggested())?Math.max(1,zoneId()):0;
+    all('[data-whale-zone]').forEach(b=>toggle(b,+b.dataset.whaleZone===current));
+  }
   $('#destination').textContent=buildLocator.same(cur,suggested())?targetName():'地图选中格';
   $('#zoneTarget').hidden=choosing||buildLocator.same(cur,suggested());
   guideLegs=buildLocator.legs(source.p,cur,vertical);
@@ -476,9 +483,9 @@ function focusPoint(p,z) {zoom=z; align(p); hideHover(); draw();}
 function jump(i) {
   const area=zones[i];
   zoneSelect.value=String(i);
-  const scene=snow?-1:scenes.findIndex(a=>a[0]===i);
+  const scene=snow||whale?-1:scenes.findIndex(a=>a[0]===i);
   $('#zoneInfo').innerHTML='<h3>'+icon('pin')+names[i]+'</h3><p>'+area[4]+'</p>'+
-     (snow?'<button data-winter="'+key+'">'+icon('camera')+'查看渲染和格图</button>':scene>=0?'<button data-gallery="'+scene+'">'+icon('camera')+'查看地面视角</button>':'');
+     (snow||whale?'<button data-winter="'+key+'">'+icon('camera')+'查看渲染和格图</button>':scene>=0?'<button data-gallery="'+scene+'">'+icon('camera')+'查看地面视角</button>':'');
   manualCell=false;progress=0;choosing=false;
   if (i) cur=area.slice(1,3);
   suggestGuide();
@@ -504,6 +511,13 @@ function changeZone(i) {
 }
 $('#fit').onclick=()=>guiding()?focusPoint(zones[0].slice(1,3),1):changeZone(0);
 zoneSelect.onchange=()=>changeZone(+zoneSelect.value);
+all('[data-whale-zone]').forEach(b=>b.onclick=()=>{
+  if(!whale)return;
+  const index=Number(b.dataset.whaleZone);
+  if(!choosing&&index===zoneId()&&buildLocator.same(cur,suggested())&&source?.auto){frameGuide();return}
+  source=null;vertical=false;
+  changeZone(index);
+});
 new ResizeObserver(resize).observe(stage);
 
 function matchStep() {
@@ -577,25 +591,25 @@ function setHeight(on){
 $('#heightBtn').onclick=()=>setHeight(!reliefOn);
 function loadMap(id) {
   const token=++rendering;loaded=false;orbitDrag=null;
-  key=id;snow=key!=='gate';
+  key=id;whale=key==='whale';snow=key!=='gate'&&!whale;
   zones=plans[key].zones;
-  [cols,rows,margin,mapWidth,mapHeight]=snow?[169,140,.5,169,140]:[144,128,8,160,144];
-  relief=islandRelief[key].split(',').map(s=>s[0].repeat(+s.slice(1))).join('');
+  [cols,rows,margin,mapWidth,mapHeight]=whale?[WhalePlan.width,WhalePlan.height,.5,WhalePlan.width,WhalePlan.height]:snow?[169,140,.5,169,140]:[144,128,8,160,144];
+  relief=whale?WhalePlan.model().raw:islandRelief[key].split(',').map(s=>s[0].repeat(+s.slice(1))).join('');
   if(relief.length!==cols*rows)throw Error('地形尺寸与底图不符');
-  A=snow?zones[1].slice(1,3):[20,105];B=snow?[89,77]:[75,80];
+  A=whale?WhalePlan.A:snow?zones[1].slice(1,3):[20,105];B=whale?WhalePlan.B:snow?[89,77]:[75,80];
   coordsReset();clearGuide();
   names=zones.map(([s],i)=>(i?two(i)+'　':'')+s);
   zoneSelect.replaceChildren();
   names.forEach((s,i)=>zoneSelect.add(new Option(s,i)));
-  locationKey='goostar.island.notes.v1'+(snow?'.'+key:'');
-  storeKey='goostar.island.objects.v1'+(snow?'.'+key:'');
+  locationKey='goostar.island.notes.v1'+(key==='gate'?'':'.'+key);
+  storeKey='goostar.island.objects.v1'+(key==='gate'?'':'.'+key);
   pins=[];things=[];undos=[];writable=true;$('#note').value='';$('#pinStatus').textContent='';
   contacts.clear();tap=null;stage.classList.remove('dragging');
-  $('#gateGuide').hidden=snow;$('#winterGuide').hidden=!snow;
+  $('#gateGuide').hidden=snow||whale;$('#whaleGuide').hidden=!whale;$('#whaleSteps').hidden=!whale;$('#winterGuide').hidden=!snow;
   $('[data-base="0"]').textContent=snow?'A 主景':'A 天门';
   $('[data-step="2"]').textContent=snow?'道路铺装':'道路桥梯';
   $('#measureHint').textContent=snow?'格坐标与图纸一致。向右为东，向下为南，左上角是 (0, 0)。':'坐标相对 A，向东、向北为正。B 在 A 以东 55 格、以北 25 格。';
-  $('#elevationHint').textContent=snow?'直接读取禾夏图纸的地形层。平地为 0 层，友邻中心平台为 1 层。水面层数不代表水深。':'按原始地形底图色阶识别，友邻广场为 0 层。水面和瀑布未标高。';
+  $('#elevationHint').textContent=whale?'鲸湖规划为 144 × 128 格，陆地分 0 至 4 层。水面和瀑布未标高。':snow?'直接读取禾夏图纸的地形层。平地为 0 层，友邻中心平台为 1 层。水面层数不代表水深。':'按原始地形底图色阶识别，友邻广场为 0 层。水面和瀑布未标高。';
   $('#elevationHint').textContent+=' 建筑和桥梁下显示原地形，高度以规划层为单位。';
   const chips=brief=>Object.keys(heightColor).filter(t=>relief.includes(t)&&(!brief||!['X','B'].includes(t)))
     .map(t=>'<span style="--sw:'+heightColor[t]+'">'+(isNaN(+t)?levelTitle[t]:t+' 层')+'</span>').join('');
@@ -613,8 +627,8 @@ function loadMap(id) {
   }};
   mapImages=layers.map(([name,color],i)=>{
     const isGrid=snow&&i===6;
-    const img=isGrid?drawGrid():new Image();
-    if(isGrid)done();
+    const img=whale?WhalePlan.layer(i,board()):isGrid?drawGrid():new Image();
+    if(whale||isGrid)done();
     else{
       img.alt='';img.draggable=false;img.onload=done;
       img.onerror=()=>{if(token!==rendering)return;failed=true;$('#loading').textContent='图层加载失败，请刷新重试';};
@@ -624,7 +638,7 @@ function loadMap(id) {
     if(i){
       const label=document.createElement('label');
       label.style.setProperty('--sw',color);
-      label.textContent=snow&&i===1?'道路铺装':name;
+      label.textContent=whale&&i===5?'灯椅与机位视线':snow&&i===1?'道路铺装':name;
       const input=document.createElement('input');
       input.type='checkbox';input.value=i;input.checked=true;
       input.onchange=()=>{img.hidden=!input.checked;matchStep();};
@@ -990,7 +1004,7 @@ all('dialog').forEach(dialog=>{
 });
 
 function route() {
-  const match=location.hash.match(/^#plan(?:\/(gate|plum|crystal|bear|moon))?(?:\/(\d+))?(\/3d)?(\/start)?$/);
+  const match=location.hash.match(/^#plan(?:\/(gate|plum|crystal|bear|moon|whale))?(?:\/(\d+))?(\/3d)?(\/start)?$/);
   const plan=!!match,id=plan?(match[1]||'gate'):(key||'gate');
   all('dialog[open]').forEach(el=>el.close());
   document.body.classList.toggle('planning',plan);
@@ -1008,6 +1022,12 @@ function route() {
   dl.download=winter?'沐雪季-整岛规划与主景格图.pdf':'双瀑天门-全岛布置与九景参考.pdf';
   dl.querySelector('span').textContent=plan?'下载图册':'双瀑图册';
   dl.setAttribute('aria-label',winter?'下载沐雪季图册':'下载双瀑天门图册');
+  dl.title='下载施工图册 PDF';
+  if(plan&&id==='whale'){
+    dl.href='assets/whale/plan.webp';dl.download='等鲸眨眼-全岛布局与机位.webp';
+    dl.querySelector('span').textContent='下载布局图';
+    dl.title='下载全岛布局与机位图';dl.setAttribute('aria-label',dl.title);
+  }
   document.title=plan?plans[id].title+' · 交互布置':'星布谷地造岛图鉴 · 全部布局';
   ['home','plan'].forEach(k=>{
     const nav=$('.nav-'+k),active=plan===(k==='plan');
@@ -1032,7 +1052,7 @@ for(const link of [$('#goTo'),$('#openPlan'),$('.nav-plan')]){
     if(e.ctrlKey||e.metaKey)return;
     if(spatial&&!$('#planner').hidden&&!link.hash.endsWith('/3d')){
       e.preventDefault();
-      const target=link.hash+'/3d';
+      const target=link.hash.endsWith('/start')?link.hash.slice(0,-6)+'/3d/start':link.hash+'/3d';
       if(location.hash===target)route();else location.hash=target;
     }else if(location.hash===link.hash){
       e.preventDefault();route();

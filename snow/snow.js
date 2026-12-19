@@ -35,13 +35,22 @@
    map:['沿南岸的灯火回家','从车站旁的夜市顺着灯线走，向西绕进月湾，向东经过友邻中心和果园。东侧留一片安静的钓鱼湖。'],
    grid:['用两个圆挖出月牙','大圆半径 31 格，小圆圆心向右移 15 格，半径 29 格。只挖大圆内、小圆外的部分。星台留在陆地上。'],
    gridHint:'蓝色为水，黄色为星台，白点标圆心',count:'水面 1,079 格 · 星台铺装 251 格',measure:'圆心 (54, 52) 和 (69, 52)'
+  },
+  {
+   spot:'南岸候船亭',size:'全岛 144 × 128 格',pieces:'蓝木隔板、两只空花箱和远处的红树',
+   near:['等鲸眨眼 · 候船亭','对着湖心向右横移。树冠先从左花箱里长出来，经过中间时藏在隔板后面，最后落进右花箱。先在游戏里试拍，按树冠调整隔板高度。'],
+   sky:['独树洲是鲸鱼的眼睛','湖岸从西侧的圆头收向东侧的双尾。北岸的两股溪水像鲸的呼吸，独树洲只留一棵红树。'],
+   map:['从双瀑天门沿岸入岛','从 A 走到候船亭，向东经过早市和友邻中心。南面留给菜地和果园，沿东岸绕过船湾和静湾，通往山上的十户人家。'],
+   grid:['先用三条视线定鲸眼','从 A 向东 14 格、向北 25 格定中机位。向北 8 格放隔板，再向北 24 格种树。两侧机位距中心各 4 格，花箱距隔板各 3 格。'],
+   gridHint:'每 5 格一条粗线，数字相对 A',count:'双瀑入口 · 鲸湖 · 十户山居',measure:'北向朝上'
   }
  ];
  const tips=[
   ['从南侧两池之间向北拍，让花径对准茶席','花池外围留一圈空地，方便绕行','车站 → 早市 → 梅园 → 松竹小院'],
   ['从南岸朝北，镜头贴近水面','每个枝尖先放一组矿石，留出水道轮廓','萤石小屋 → 环道 → 西湖杉林'],
   ['站在玩偶摊之间，略微俯拍地面','两侧花田留出空隙，避免挡住熊耳','玩偶街 → 东街小屋 → 熊耳湖'],
-  ['从内湾向西，月亮椅和对岸灯影同框','先点亮两个月尖，再补上内外弧灯线','车站 → 南岸夜市 → 星台 → 住宅街']
+  ['从内湾向西，月亮椅和对岸灯影同框','先点亮两个月尖，再补上内外弧灯线','车站 → 南岸夜市 → 星台 → 住宅街'],
+  ['从左机位向右平移，平视试拍','湖心留一棵红树，树后保持开阔','双瀑天门 → 候船亭 → 早市 → 友邻中心']
  ];
  const viewer=$('#winter'), space=$('#space'), paper=$('#canvas');
  const select=(els,predicate)=>Math.max(0,els.findIndex(predicate));
@@ -50,27 +59,31 @@
  const refs=['near','sky','map','grid'];
  function imageFor(n,view){
   const code=places[n].dataset.which;
-  const src=['snow/art/'+code+'.webp','snow/art/sky.webp','snow/plans/'+code+'.webp','snow/plans/'+code+'.svg'][view];
+  const whale=code==='whale';
+  if(whale&&view===3)return WhalePlan.preview();
+  const src=whale?'assets/whale/'+['near','sky','plan'][view]+'.webp':['snow/art/'+code+'.webp','snow/art/sky.webp','snow/plans/'+code+'.webp','snow/plans/'+code+'.svg'][view];
   const img=new Image();
-  img.className=view===1?'quadrant':refs[view];
-  if(view===1){img.style.setProperty('--xx',n%2);img.style.setProperty('--yy',Math.floor(n/2))}
+  img.className=view===1?(whale?'whaleSky':'quadrant'):refs[view];
+  if(!whale&&view===1){img.style.setProperty('--xx',n%2);img.style.setProperty('--yy',Math.floor(n/2))}
   img.alt=places[n].textContent+' · '+views[view].textContent+' · '+notes[n][refs[view]][0];
   img.draggable=false;
   img.src=src;
   return img;
  }
  function show(n,m){
-  current=(n+4)%4; mode=(m+4)%4;
+  current=(n+places.length)%places.length; mode=(m+views.length)%views.length;
   const item=notes[current], code=places[current].dataset.which, title=places[current].textContent;
+  const whale=code==='whale';
   const key=refs[mode], [heading,description]=item[key];
   places.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===current)));
   views.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===mode)));
   $('#subject').textContent=heading;
   $('#words').textContent=description;
-  $('#detail').textContent=[item.spot+' · '+item.pieces,item.size+' · '+item.count,'禾夏 · 169 × 140 格 · 北向朝上',item.measure+' · '+item.gridHint][mode];
-  $('#get').href='snow/plans/'+code+'.json';
-  $('#get').download='沐雪季-'+title+'.json';
-  $('#openPlan').href='#plan/'+code+(mode===2?'':'/1');
+  $('#detail').textContent=[item.spot+' · '+item.pieces,item.size+' · '+item.count,whale?'双瀑天门改造 · 144 × 128 格 · 北向朝上':'禾夏 · 169 × 140 格 · 北向朝上',item.measure+' · '+item.gridHint][mode];
+  $('#get').href=whale?'assets/whale/plan.webp':'snow/plans/'+code+'.json';
+  $('#get').download=whale?'等鲸眨眼-全岛布局与机位.webp':'沐雪季-'+title+'.json';
+  $('#get span').textContent=whale?'布局与机位图':'JSON 图纸';
+  $('#openPlan').href='#plan/'+code+(whale?['/2','','','/2/start'][mode]:mode===2?'':'/1');
   $('#bigTitle').textContent=title;
   if(!viewer.open)viewer.showModal();
   present();
@@ -94,7 +107,7 @@
  }
  function resize(){
   if(!viewer.open)return;
-  const ratio=mode<2?1.5:mode===2?169/140:[70.5/65.5,70.5/75.5,65.5/55.5,65.5/80.5][current];
+  const ratio=places[current].dataset.which==='whale'?[1.5,1.5,2880/2172,WhalePlan.width/WhalePlan.height][mode]:mode<2?1.5:mode===2?169/140:[70.5/65.5,70.5/75.5,65.5/55.5,65.5/80.5][current];
   fitW=Math.min(space.clientWidth,space.clientHeight*ratio);fitH=fitW/ratio;
   paper.style.width=fitW+'px';paper.style.height=fitH+'px';
   transform();

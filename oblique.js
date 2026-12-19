@@ -8,6 +8,7 @@ const mix=(a,b,k)=>a.map((v,i)=>v+(b[i]-v)*k);
 const noise=(x,y)=>{const s=Math.sin(x*15.47+y*73.71)*3581.317;return s-Math.floor(s)};
 const water=t=>t==='F'||t==='W';
 const palettes={
+ whale:['#edf5f4','#d2e7ed','#a7cbd8','#89b8cd','#6893ad','#207b99','#f2dbb5','#7795a5'],
  gate:['#b6da79','#a9d370','#9cc968','#8bbb65','#74ac5e','#48b9cc','#f8db9c','#b37d52'],
  plum:['#f8f6ea','#e1efef','#d2e7ec','#c3dfe7','#ade1e7','#5dc2c5','#f3dec0','#7193a4'],
  crystal:['#e4f4fb','#d9eafa','#c0e1f8','#b1dcf1','#a4d4ee','#22bde1','#bdd6e4','#6897ba'],
@@ -25,7 +26,7 @@ class Terrain {
     if(t==='X')return sea;
     if(t==='B')return -.38;
     if(!water(t))return +t*layerHeight;
-    let h=0;
+    let h=key==='whale'?WhalePlan.model().levels[i]:0;
     if(!this.snow){
       if(x<34&&y>=108)h=y<115?4:y<119?2:0;
       if(x>=60&&x<82&&y<=25)h=y<23?2:1;
@@ -186,11 +187,30 @@ function scenery(b,land,name,[x,y,w,d,paint]){
    box(x,y,base+T+.2,2*s+.06,.22,.21,snow?frost:paint);
    box(x+s*.52,y-r*.36,base+.15,.71,.8,T+.5,'#ae5940');
    box(x+s*.52,y-r*.36,base+T+.6,.88,.95,.22,snow?frost:dark);
+ }else if(name==='screen'){
+   for(const i of [-1,1])box(x+i*1.14,y,z,.22,.45,3.2,dark);
+   for(let i=0;i<7;i++)box(x,y,z+.14+i*.41,2.16,.33,.385,i%2?'#205777':'#296884');
+   box(x,y,z+3.07,2.65,.64,.19,frost);
+ }else if(name==='planter'){
+   box(x,y,z,2.28,1.02,1.05,wood);
+   box(x,y,z+1.04,2.48,1.22,.2,'#da995b');
+   box(x,y,z+1.24,2.08,.82,.04,dark);
+   for(const i of [-1,1])box(x+i*.88,y,z,.19,1.15,1.06,dark);
+ }else if(name==='jetty'){
+   for(let i=0;i<12;i++)box(x,y+i-5.5,-.08,3,.95,.31,i%2?'#ce9559':'#e6ad73');
+   for(const i of [-1,1])for(let j=0;j<4;j++)box(x+i*1.37,y-5.5+j*3.5,-.63,.28,.31,1.34,wood);
+ }else if(name==='boat'){
+   for(let i=-3;i<=3;i++){
+     const span=2.34-i*i*.17;
+     box(x,y+i*.64,z-.12,span,.65,.47,'#345976');
+     box(x,y+i*.64,z+.35,span,.65,.13,frost);
+     box(x,y+i*.64,z+.48,span-.44,.65,.04,i===0?wood:'#c7dcdc');
+   }
  }else if(name==='bridge'){
    const cross=w>d,len=Math.max(w,d),span=Math.min(w,d);
    const plank=(a,f,h,u,v,t,c)=>box(x+(cross?a:f),y+(cross?f:a),h,cross?u:v,cross?v:u,t,c);
    for(let i=0;i<14;i++){
-     const k=(i+.5)/14,H=.14+Math.sin(k*Math.PI)*.42,pos=(k-.5)*len;
+     const k=(i+.5)/14,H=(typeof paint==='number'?paint*layerHeight:0)+.14+Math.sin(k*Math.PI)*.42,pos=(k-.5)*len;
      plank(pos,0,H-.3,len/14-.03,span,.3,i%2?'#c58046':'#dd9c58');
      for(const s of [-1,1]){
        plank(pos,span*.45*s,H+.72,len/14+.015,.14,.17,wood);
@@ -404,11 +424,12 @@ return class IslandView extends Lens{
   const land=this.land=new Terrain(key,raw,w,h);
   this.upload(0,terrainMesh(land));
   const groups=Array.from({length:6},()=>new Batch());
-  for(const [name,anchors] of Object.entries(islandAnchors[key])){
-    const group=name==='bridge'?1:['house','pavilion','stall','wheel'].includes(name)?3:['ice','lamp','moon'].includes(name)?5:4;
+  for(const [name,anchors] of Object.entries(key==='whale'?WhalePlan.model().anchors:islandAnchors[key])){
+    const prop=['ice','lamp','moon'].includes(name)||(key==='whale'&&['bench','planter','screen','boat','flowers'].includes(name));
+    const group=['bridge','jetty'].includes(name)?1:['house','pavilion','stall','wheel'].includes(name)?3:prop?5:4;
     for(const entry of anchors)scenery(groups[group],land,name,entry);
   }
-  if(land.snow){
+  if(land.snow&&key!=='whale'){
     const b=groups[3];
     b.box(89,77,layerHeight-.29,20.8,26.7,.34,'#dbbfa2');
     b.box(89,77,layerHeight+.05,18.7,24.4,.055,land.night?'#aac2df':'#f3e4cd');

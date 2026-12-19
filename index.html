@@ -5,16 +5,17 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#65c7d4">
 <title>星布谷地造岛图鉴 · 全部布局</title>
-<meta name="description" content="双瀑天门与沐雪季四座星球。直接进入交互布置，读地形高度、量格与高差、分层看图、摆放和导出。">
+<meta name="description" content="双瀑天门、等鲸眨眼等六套规划。直接进入交互布置，读地形高度、量格与高差、分层看图、摆放和导出。">
 <link rel="icon" href="assets/ui/mark.svg" type="image/svg+xml">
-<link rel="stylesheet" href="styles.css?v=landmark1">
-<link rel="stylesheet" href="snow/snow.css?v=island3">
+<link rel="stylesheet" href="styles.css?v=whale1">
+<link rel="stylesheet" href="snow/snow.css?v=whale1">
 <script src="relief.js?v=island3" defer></script>
-<script src="snow/snow.js?v=island3" defer></script>
+<script src="whale.js?v=whale1" defer></script>
+<script src="snow/snow.js?v=whale1" defer></script>
 <script src="anchors.js?v=island3" defer></script>
-<script src="oblique.js?v=island3" defer></script>
+<script src="oblique.js?v=whale1" defer></script>
 <script src="locator.js?v=landmark1" defer></script>
-<script src="app.js?v=landmark1" defer></script>
+<script src="app.js?v=whale1" defer></script>
 </head>
 <body>
 <svg style="display:none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -63,7 +64,18 @@
    <div class="wideActions"><a href="#plan" class="action"><svg><use href="#map"/></svg>进入交互布置</a><button data-gallery="0"><svg><use href="#camera"/></svg>九景图鉴</button></div>
   </article>
   <section class="winterSet" aria-labelledby="winterTitle">
-    <h2 id="winterTitle"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1v22M9 3l3 3 3-3M9 21l3-3 3 3M2.5 6.5l19 11m-19 0 19-11M3 10l4-1-1-4m12 14-1-4 4-1M3 14l4 1-1 4M18 5l-1 4 4 1"/></svg>沐雪季<a href="snow/plans/snow-guide.pdf" download="沐雪季-整岛规划与主景格图.pdf"><svg><use href="#book"/></svg>沐雪季图册</a></h2>
+    <h2 id="winterTitle"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1v22M9 3l3 3 3-3M9 21l3-3 3 3M2.5 6.5l19 11m-19 0 19-11M3 10l4-1-1-4m12 14-1-4 4-1M3 14l4 1-1 4M18 5l-1 4 4 1"/></svg>沐雪季<a href="snow/plans/snow-guide.pdf" download="沐雪季-整岛规划与主景格图.pdf"><svg><use href="#book"/></svg>四岛图册</a></h2>
+    <article class="whaleCard">
+     <a class="whaleMain" href="#plan/whale" aria-label="等鲸眨眼，进入交互布置">
+      <img src="assets/whale/sky.webp" alt="雪岛上鲸鱼形的湖，湖心的红树是鲸眼" width="1536" height="1024" fetchpriority="high">
+      <div><h3>等鲸眨眼</h3><p>一棵红树，两只空花箱</p><span>进入交互布置<svg><use href="#chev"/></svg></span></div>
+     </a>
+     <div class="whaleShortcuts">
+      <a href="#plan/whale/3d"><svg><use href="#hill"/></svg>3D 斜视</a>
+      <a href="#plan/whale/2/start" title="从双瀑天门 A 点找到候船亭"><svg><use href="#flag"/></svg>找起点</a>
+     </div>
+     <button data-winter="whale" aria-label="等鲸眨眼渲染图与图纸"><svg><use href="#camera"/></svg>看图</button>
+    </article>
     <div class="seasonGrid">
      <article class="postcard">
       <a href="#plan/plum" aria-label="梅隐雪泉乡，进入交互布置">
@@ -140,6 +152,10 @@
     <p class="quiet">点「3D」斜看地形，拖动平移，用下方罗盘和滑杆调整视角。悬停或点格读高度，进入「测距」比较高差。</p>
    </section>
    <section class="tools-pane" data-pane="start" hidden>
+    <div id="whaleSteps" role="group" aria-label="按施工顺序定位" hidden>
+     <button data-whale-zone="1">入口 A</button><button data-whale-zone="2">中机位</button>
+     <button data-whale-zone="3">隔板</button><button data-whale-zone="4">鲸眼</button>
+    </div>
     <div class="guide-source">
      <label for="landmark"><i></i>从</label>
      <select id="landmark" aria-label="选择起算地标"></select>
@@ -202,6 +218,7 @@
  <p>树冠内的小圆点标树干，金色菱形标灯，浅色条纹标上行台阶。</p>
  <h3>如何量格</h3>
  <p>横向向东、纵向向北为正。每 5 个小格加粗一次。全岛草地按 144 × 128 个规划单位分配，房屋、桥梁及台阶以游戏内实际占地为准。</p></div>
+ <div id="whaleGuide" hidden><h3>等鲸眨眼 · 144 × 128 格</h3><p>北向朝上。双瀑之间的石路中点 A 为原点。友邻中心正门外第 4 格是 B。沿东、北方向数格为正。</p><h3>候船亭的三条视线</h3><p>在「找起点」中依次选中机位、隔板和鲸眼。三条虚线从左、中、右机位经过花箱或隔板，指向同一棵树。先在游戏中平视试拍，再定树冠和隔板高度。</p></div>
  <div id="winterGuide" hidden><h3>禾夏底图</h3><p>169 × 140 格，左上角为 (0, 0)，向右为 X，向下为 Y。图纸按地形格定位，路面和家具在物件格上向右、向下偏半格。</p><h3>如何量格</h3><p>A 为主景定位点，B 为友邻中心。棕色方畦是菜地预留位置。点「测距」可自选起点，再点终点查看方向和高差。</p></div>
 </dialog>
 <dialog id="gallery" aria-labelledby="galleryTitle">
@@ -230,8 +247,9 @@
    <button data-which="crystal" aria-pressed="false"><img src="snow/art/crystal-small.webp" alt=""><span>六芒萤雪谷</span></button>
    <button data-which="bear" aria-pressed="false"><img src="snow/art/bear-small.webp" alt=""><span>抱抱熊拼布镇</span></button>
    <button data-which="moon" aria-pressed="false"><img src="snow/art/moon-small.webp" alt=""><span>弦月灯港</span></button>
+   <button data-which="whale" aria-pressed="false"><img src="assets/whale/sky.webp" alt=""><span>等鲸眨眼</span></button>
   </div>
- <div class="wLinks"><span>概念渲染仅供参考，尺寸请对照格图。</span><a id="get"><svg><use href="#download"/></svg>JSON 图纸</a><a href="snow/plans/snow-guide.pdf" download="沐雪季-整岛规划与主景格图.pdf">冬季图册</a></div>
+ <div class="wLinks"><span>概念渲染仅供参考，尺寸请对照格图。</span><a id="get"><svg><use href="#download"/></svg><span>JSON 图纸</span></a><a href="snow/plans/snow-guide.pdf" download="沐雪季-整岛规划与主景格图.pdf">四岛图册</a></div>
 </dialog>
 <noscript>请开启 JavaScript 使用交互布置图。<a href="assets/guide.pdf">也可以下载完整布置图册。</a></noscript>
 </body></html>

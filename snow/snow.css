@@ -7,19 +7,19 @@
 #winter .views button[aria-pressed=true]{background:#15766b;color:white}
 #space{position:relative;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;background:#e2ebe4;border-radius:15px;height:clamp(220px,52vh,680px);margin-top:.85em}
 #canvas{position:absolute;overflow:hidden;left:50%;top:50%;transform-origin:center}
-#canvas img{pointer-events:none;width:100%;height:100%;object-fit:cover}
+#canvas canvas,#canvas img{pointer-events:none;width:100%;height:100%;object-fit:cover}
 #canvas .quadrant{position:absolute;width:201.6%;height:201.8%;max-width:none;object-fit:fill;left:calc(-.4% - var(--xx) * 100.8%);top:calc(-.45% - var(--yy) * 100.9%)}
 #canvas .map,#canvas .grid{object-fit:contain;background:#f7f7f2}
 #winter .lightFoot{margin:6px auto 10px}
 #winter .lightFoot button{height:34px;width:38px;border-radius:50%;background:#e6f2ea}
 #winter .lightFoot button:hover{background:#fae5a9}
 #winter #scale{width:72px;border-radius:22px;font-size:14px;font-variant-numeric:tabular-nums}
-#winter .places{margin:1em 0 .5em;display:grid;grid-template-columns:repeat(4,1fr)}
+#winter .places{margin:1em 0 .5em;display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
 .places button{gap:.5em;justify-content:flex-start;background:#e6efe7;border-radius:12px;overflow:hidden;min-width:0;font-size:clamp(12px,1.05vw,16px)}
 .places img{width:40%;max-height:62px;object-fit:cover;aspect-ratio:1.65}
 .places button[aria-pressed=true]{background:#176f60;color:white}
 #winter .wLinks{font-size:13px;gap:1em;justify-content:flex-end;flex-wrap:wrap}
-.wLinks span{margin-right:auto;color:#557269}
+.wLinks>span{margin-right:auto;color:#557269}
 #winter .wLinks a{color:#127868}
 #detail{font-size:13px;margin-top:.25em;color:#256e61}
 @media(max-width:790px){
@@ -27,11 +27,13 @@
  #winter .modal-head{flex-wrap:wrap;gap:7px}
  #winter .views{order:3;width:100%;gap:3px}
  #winter .views button{padding:.55em 0;font-size:clamp(12px,3vw,14px);flex:1}
- #winter .places{gap:7px}
- .places button{flex-direction:column;gap:0;font-size:clamp(10px,2.82vw,14px);border-radius:9px}
+ #winter .places{gap:4px}
+ .places button{flex-direction:column;gap:0;font-size:clamp(9px,2.6vw,14px);border-radius:9px}
  .places img{width:100%;max-height:73px}.places span{margin:.46em 0}
  #space{height:min(60vw,40vh);margin-top:10px}#winter .wLinks{gap:.42em 1em;justify-content:start}
- #winter .wLinks span{width:100%;font-size:12px}
+ #winter .wLinks>span{width:100%;font-size:12px}
  #winter .view-info p{margin:.4em 0}
  #winter .secondary{margin-top:.2em}#winter .lightFoot{gap:8px}
 }
+@media(min-width:791px) and (max-width:1000px){.places img{width:32%}}
+@media(max-width:359px){.places span{white-space:normal;text-align:center}}
