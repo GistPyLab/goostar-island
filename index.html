@@ -7,15 +7,16 @@
 <title>星布谷地造岛图鉴 · 全部布局</title>
 <meta name="description" content="双瀑天门、等鲸眨眼等六套规划。直接进入交互布置，读地形高度、量格与高差、分层看图、摆放和导出。">
 <link rel="icon" href="assets/ui/mark.svg" type="image/svg+xml">
-<link rel="stylesheet" href="styles.css?v=whale1">
+<link rel="stylesheet" href="styles.css?v=pier1">
 <link rel="stylesheet" href="snow/snow.css?v=whale1">
 <script src="relief.js?v=island3" defer></script>
 <script src="whale.js?v=whale1" defer></script>
 <script src="snow/snow.js?v=whale1" defer></script>
 <script src="anchors.js?v=island3" defer></script>
-<script src="oblique.js?v=whale1" defer></script>
+<script src="oblique.js?v=pier1" defer></script>
 <script src="locator.js?v=landmark1" defer></script>
-<script src="app.js?v=whale1" defer></script>
+<script src="pier.js?v=pier1" defer></script>
+<script src="app.js?v=pier1" defer></script>
 </head>
 <body>
 <svg style="display:none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -117,6 +118,7 @@
   <div class="top-tools">
    <label class="choose"><svg><use href="#pin"/></svg><select id="zone" aria-label="选择分区"></select><svg class="expand"><use href="#chev"/></svg></label>
    <button id="perspective" type="button" aria-label="切换立体斜视" aria-pressed="false" title="切换立体斜视"><svg viewBox="0 0 24 24"><path d="M12 2 22 7.5v9L12 22 2 16.5v-9ZM2 7.5 12 13l10-5.5M12 13v9"/></svg><b>3D</b><span>斜视</span></button>
+   <button id="pierOpen" type="button" title="在候船亭左右移动，预览鲸鱼眨眼" aria-label="候船亭平视" aria-haspopup="dialog" hidden><svg><use href="#camera"/></svg><b><span>候船亭</span>平视</b></button>
    <button id="heightBtn" type="button" aria-pressed="false" title="切换地形高度分色"><svg><use href="#hill"/></svg>高度</button>
    <button id="legendOpen"><svg><use href="#info"/></svg>图例</button>
    <button id="saveMap" title="导出可见图层、摆设和标记" aria-label="导出全岛 PNG"><svg><use href="#download"/></svg><span>导出布置图</span></button>
@@ -220,6 +222,35 @@
  <p>横向向东、纵向向北为正。每 5 个小格加粗一次。全岛草地按 144 × 128 个规划单位分配，房屋、桥梁及台阶以游戏内实际占地为准。</p></div>
  <div id="whaleGuide" hidden><h3>等鲸眨眼 · 144 × 128 格</h3><p>北向朝上。双瀑之间的石路中点 A 为原点。友邻中心正门外第 4 格是 B。沿东、北方向数格为正。</p><h3>候船亭的三条视线</h3><p>在「找起点」中依次选中机位、隔板和鲸眼。三条虚线从左、中、右机位经过花箱或隔板，指向同一棵树。先在游戏中平视试拍，再定树冠和隔板高度。</p></div>
  <div id="winterGuide" hidden><h3>禾夏底图</h3><p>169 × 140 格，左上角为 (0, 0)，向右为 X，向下为 Y。图纸按地形格定位，路面和家具在物件格上向右、向下偏半格。</p><h3>如何量格</h3><p>A 为主景定位点，B 为友邻中心。棕色方畦是菜地预留位置。点「测距」可自选起点，再点终点查看方向和高差。</p></div>
+</dialog>
+<dialog id="pier" aria-labelledby="pierTitle">
+ <header class="pier-head">
+  <h2 id="pierTitle"><svg><use href="#camera"/></svg>候船亭平视</h2>
+  <span>等鲸眨眼</span>
+  <button id="pierSave" title="保存当前平视画面" aria-label="保存平视图"><svg><use href="#download"/></svg><span>保存画面</span></button>
+  <button class="dismiss" aria-label="退出平视，返回布置" title="返回布置"><svg><use href="#close"/></svg></button>
+ </header>
+ <div id="pierFrame" tabindex="-1" autofocus role="group" aria-label="候船亭三维透视预览，左右拖动可移动机位">
+  <output id="pierPosition" for="pierSlide" aria-live="off"></output>
+  <button id="pierReveal" aria-pressed="false">移开隔板</button>
+ </div>
+ <div class="pier-controls">
+  <button id="pierPlay" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M7 5 19 12 7 19Z"/></svg><span>自动往返</span></button>
+  <div class="pier-rail">
+   <input type="range" id="pierSlide" min="-4" max="4" step=".05" value="-4" aria-label="左右移动机位">
+   <div><button data-stop="-4">左机位</button><button data-stop="0">中机位</button><button data-stop="4">右机位</button></div>
+  </div>
+  <div class="pier-height">
+   <label for="pierHeight">镜头高度 <output for="pierHeight" id="pierH"></output></label>
+   <input type="range" id="pierHeight" aria-label="镜头高度（格）" min="1.05" max="2.35" step=".05" value="1.45">
+   <button id="pierReset" title="恢复默认高度" aria-label="恢复默认镜头高度"><svg viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 3 8M3 5v6h6"/></svg></button>
+  </div>
+ </div>
+ <footer class="pier-foot">
+  <p>左右拖动画面<span>或按 ← →</span>，看同一棵树换花箱。</p>
+  <label hidden><input type="checkbox" id="pierThings" checked>显示我的摆设</label>
+  <p>模型模拟视差，实际遮挡请在游戏内核对。</p>
+ </footer>
 </dialog>
 <dialog id="gallery" aria-labelledby="galleryTitle">
  <div class="modal-head"><h2 id="galleryTitle"><svg><use href="#camera"/></svg>九景图鉴</h2><div class="g-options"><button id="concept" class="on">氛围图</button><button id="model">模型视角</button></div><button class="dismiss" aria-label="关闭图鉴"><svg><use href="#close"/></svg></button></div>

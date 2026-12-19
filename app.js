@@ -413,7 +413,7 @@ function modelState(){
 function viewFallback(err){
   console.warn('3D',err);
   switchView(false);
-  if(location.hash.includes('/3d'))history.replaceState(null,'',location.hash.replace('/3d',''));
+  if(/\/(3d|eye)\b/.test(location.hash))history.replaceState(null,'',location.hash.replace('/3d','').replace(/\/eye$/,''));
   $('#viewError').textContent='当前设备暂时无法显示 3D，已切回俯视图。';
   $('#viewError').hidden=false;
   setTimeout(()=>$('#viewError').hidden=true,6000);
@@ -422,7 +422,7 @@ function repaint(){
   if(!spatial||frameID||!loaded)return;
   frameID=requestAnimationFrame(()=>{
     frameID=0;
-    if(spatial&&loaded&&!$('#planner').hidden){
+    if(spatial&&loaded&&!pier.open&&!$('#planner').hidden){
       try{viewer.render(modelState())}catch(err){viewFallback(err)}
     }
   });
@@ -605,7 +605,7 @@ function loadMap(id) {
   storeKey='goostar.island.objects.v1'+(key==='gate'?'':'.'+key);
   pins=[];things=[];undos=[];writable=true;$('#note').value='';$('#pinStatus').textContent='';
   contacts.clear();tap=null;stage.classList.remove('dragging');
-  $('#gateGuide').hidden=snow||whale;$('#whaleGuide').hidden=!whale;$('#whaleSteps').hidden=!whale;$('#winterGuide').hidden=!snow;
+  $('#gateGuide').hidden=snow||whale;$('#whaleGuide').hidden=!whale;$('#whaleSteps').hidden=!whale;$('#pierOpen').hidden=!whale;$('#winterGuide').hidden=!snow;
   $('[data-base="0"]').textContent=snow?'A 主景':'A 天门';
   $('[data-step="2"]').textContent=snow?'道路铺装':'道路桥梯';
   $('#measureHint').textContent=snow?'格坐标与图纸一致。向右为东，向下为南，左上角是 (0, 0)。':'坐标相对 A，向东、向北为正。B 在 A 以东 55 格、以北 25 格。';
@@ -995,17 +995,39 @@ document.addEventListener('click',e=>{
 });
 $('#legendOpen').onclick=()=>$('#legend').showModal();
 all('dialog').forEach(dialog=>{
-  dialog.querySelector('.dismiss').onclick=()=>dialog.close();
+  const close=()=>dialog.id==='pier'?pier.close():dialog.close();
+  dialog.querySelector('.dismiss').onclick=close;
   dialog.onclick=e=>{
     if(e.target!==dialog) return;
     const r=dialog.getBoundingClientRect();
-    if(e.clientX<r.left||e.clientY<r.top||e.clientX>r.right||e.clientY>r.bottom) dialog.close();
+    if(e.clientX<r.left||e.clientY<r.top||e.clientX>r.right||e.clientY>r.bottom) close();
   };
 });
 
+const pier=createPierCamera(sceneCanvas,({width,height,eye,removeScreen,showExtras},output)=>{
+  viewer.render({...modelState(),width,height,eye,removeScreen,things:showExtras?things:[],relief:null,numbers:null},output);
+},error=>{
+  sceneCanvas.hidden=!spatial;
+  if(error)viewFallback(error);else repaint();
+});
+function openPier(){
+  if(!whale||pier.open)return;
+  try{
+    if(!viewer)viewer=new IslandView(sceneCanvas);
+    if(viewer.gl.isContextLost())throw Error('WebGL context lost');
+    viewer.build(key,relief,cols,rows);
+    pier.openAt(zoneId()===8?4:-4,things.length>0);
+  }catch(err){
+    if(location.hash.endsWith('/eye'))history.replaceState(null,'',location.hash.slice(0,-4));
+    viewFallback(err);
+  }
+}
+$('#pierOpen').onclick=openPier;
 function route() {
-  const match=location.hash.match(/^#plan(?:\/(gate|plum|crystal|bear|moon|whale))?(?:\/(\d+))?(\/3d)?(\/start)?$/);
+  const preview=location.hash.startsWith('#plan/whale/')&&location.hash.endsWith('/eye');
+  const match=(preview?location.hash.slice(0,-4):location.hash).match(/^#plan(?:\/(gate|plum|crystal|bear|moon|whale))?(?:\/(\d+))?(\/3d)?(\/start)?$/);
   const plan=!!match,id=plan?(match[1]||'gate'):(key||'gate');
+  pier.close();
   all('dialog[open]').forEach(el=>el.close());
   document.body.classList.toggle('planning',plan);
   $('#cover').hidden=plan;$('#planner').hidden=!plan;
@@ -1045,6 +1067,7 @@ function route() {
     switchView(!!match[3]);
     resize();const zone=Number(match[2])||0;jump(zones[zone]?zone:0);
     if(match[4]&&!guiding())switchPane('start');
+    if(preview&&whale&&(!match[3]||spatial))openPier();
   }
 }
 for(const link of [$('#goTo'),$('#openPlan'),$('.nav-plan')]){

@@ -1,0 +1,153 @@
+'use strict';
+// The planner and the pier share a canvas, renderer, meshes and user-placed objects.
+// Only the lens and camera position change. No visibility keyframes are used for the tree.
+function createPierCamera(canvas,render,restore){
+ const $=s=>document.querySelector(s);
+ const dialog=$('#pier'),frame=$('#pierFrame'),slide=$('#pierSlide'),height=$('#pierHeight');
+ const play=$('#pierPlay'),reveal=$('#pierReveal'),extras=$('#pierThings'),save=$('#pierSave');
+ const stops=Array.from(dialog.querySelectorAll('[data-stop]'));
+ const [cx,cy]=WhalePlan.zones[2].slice(1,3);
+ const reduce=matchMedia('(prefers-reduced-motion: reduce)');
+ const clamp=x=>Math.max(-4,Math.min(4,x));
+ const smooth=t=>t*t*(3-2*t);
+ let x=-4,remove=false,drag=null,raf=0,motion=null,queued=false,returnTo=null,hash='',failure=null;
+ function camera(){
+   return {width:frame.clientWidth,height:frame.clientHeight,eye:[cx+x,cy,+height.value],
+     removeScreen:remove,showExtras:extras.checked};
+ }
+ function labels(){
+   const side=Math.abs(x)<.025?'中机位':(x<0?'向西 ':'向东 ')+Math.abs(Number(x.toFixed(2)))+' 格';
+   slide.value=x;
+   slide.setAttribute('aria-valuetext',side);
+   $('#pierPosition').textContent=side;
+   $('#pierH').textContent=Number(height.value).toFixed(2)+' 格';
+   stops.forEach(b=>b.setAttribute('aria-pressed',String(Math.abs(x-(+b.dataset.stop))<.025)));
+   reveal.setAttribute('aria-pressed',String(remove));
+   reveal.textContent=remove?'放回隔板':'移开隔板';
+ }
+ function schedule(){
+   if(!raf&&dialog.open&&!document.hidden)raf=requestAnimationFrame(tick);
+ }
+ function update(){
+   queued=true;
+   schedule();
+ }
+ function run(value){
+   motion=value;
+   const auto=motion?.auto===true;
+   play.setAttribute('aria-pressed',String(auto));
+   play.querySelector('span').textContent=auto?'暂停往返':'自动往返';
+   play.querySelector('path').setAttribute('d',auto?'M6 5H9V19H6ZM15 5H18V19H15Z':'M7 5 19 12 7 19Z');
+   if(motion)schedule();
+ }
+ function manual(pos){
+   run(null);x=clamp(pos);update();
+ }
+ function tick(now){
+   raf=0;
+   if(!dialog.open||document.hidden)return;
+   if(motion){
+     const m=motion;
+     if(m.start===null)m.start=now;
+     const t=Math.max(0,Math.min(1,(now-m.start)/m.duration));
+     const next=m.from+(m.to-m.from)*smooth(t);
+     if(next!==x){x=next;queued=true}
+     if(t===1){
+       x=m.to;
+       if(m.auto){
+         const dir=x===4?-1:x===-4?1:m.dir;
+         motion={from:x,to:x+4*dir,dir,start:now+(x===0?720:1000),duration:2050,auto:true};
+       }else run(null);
+     }
+   }
+   if(queued){
+     queued=false;labels();
+     try{render(camera(),false)}catch(err){failure=err;close();return}
+   }
+   if(motion)schedule();
+ }
+ function select(p){
+   if(reduce.matches||Math.abs(x-p)<.025){manual(p);return}
+   run({from:x,to:p,start:null,duration:260+105*Math.abs(p-x)});
+ }
+ play.onclick=()=>{
+   if(motion?.auto){run(null);return}
+   const dir=x>=4?-1:1,to=x<0||x>=4?0:4;
+   run({from:x,to,dir,start:null,duration:Math.max(210,Math.abs(to-x)*515),auto:true});
+ };
+ stops.forEach(b=>b.onclick=()=>select(+b.dataset.stop));
+ slide.oninput=()=>manual(+slide.value);
+ slide.onpointerdown=()=>run(null);
+ height.oninput=update;
+ $('#pierReset').onclick=()=>{height.value=height.defaultValue;update()};
+ extras.onchange=update;
+ reveal.onclick=()=>{remove=!remove;update()};
+ frame.onpointerdown=e=>{
+   if(e.button!==0||drag||e.target.closest('button'))return;
+   run(null);
+   drag={id:e.pointerId,start:e.clientX,x};
+   frame.setPointerCapture(e.pointerId);frame.classList.add('moving');
+ };
+ frame.onpointermove=e=>{
+   if(drag?.id===e.pointerId)manual(drag.x+10*(e.clientX-drag.start)/frame.clientWidth);
+ };
+ frame.onlostpointercapture=frame.onpointercancel=frame.onpointerup=e=>{
+   if(drag?.id!==e.pointerId)return;
+   drag=null;frame.classList.remove('moving');
+ };
+ document.addEventListener('keydown',e=>{
+   if(!dialog.open||e.target===height||e.ctrlKey||e.metaKey||e.altKey)return;
+   const step=e.shiftKey?1:.2;
+   const pos={ArrowLeft:x-step,ArrowRight:x+step,Home:-4,End:4}[e.key];
+   if(pos!==undefined){e.preventDefault();manual(Math.round(pos*100)/100)}
+ });
+ save.onclick=async()=>{
+   run(null);save.disabled=true;
+   try{
+     render(camera(),true);
+     const label=$('#pierPosition').textContent;
+     const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
+     if(!blob)throw Error('snapshot');
+     const a=document.createElement('a');
+     a.href=URL.createObjectURL(blob);a.download='等鲸眨眼-候船亭-'+label+'.png';
+     dialog.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+   }catch{
+     save.title='导出未完成，请重试';save.querySelector('span').textContent='重新保存';
+   }finally{save.disabled=false;if(dialog.open&&document.activeElement===document.body)save.focus({preventScroll:true});update()}
+ };
+ new ResizeObserver(update).observe(frame);
+ document.addEventListener('visibilitychange',()=>{
+   if(!dialog.open)return;
+   if(document.hidden){run(null);cancelAnimationFrame(raf);raf=0}
+   else update();
+ });
+ function finish(){
+   if(!returnTo||dialog.open)return;
+   run(null);drag=null;frame.classList.remove('moving');
+   cancelAnimationFrame(raf);raf=0;
+   returnTo.parentNode.replaceChild(canvas,returnTo);returnTo=null;
+   if(location.hash===hash)history.replaceState(null,'',hash.slice(0,-4));
+   restore(failure);failure=null;
+ }
+ function close(){
+   if(dialog.open)dialog.close();
+   finish();
+ }
+ dialog.addEventListener('cancel',e=>{e.preventDefault();close()});
+ dialog.addEventListener('close',finish);
+ return {
+   get open(){return dialog.open},
+   close,
+   openAt(offset,hasExtras){
+     if(dialog.open)return;
+     x=clamp(offset);remove=false;
+     extras.parentElement.hidden=!hasExtras;extras.checked=true;
+     height.value=height.defaultValue;
+     hash=location.hash.endsWith('/eye')?location.hash:location.hash+'/eye';
+     if(location.hash!==hash)history.replaceState(null,'',hash);
+     returnTo=document.createComment('map canvas');canvas.replaceWith(returnTo);
+     frame.prepend(canvas);canvas.hidden=false;
+     labels();dialog.showModal();update();
+   }
+ };
+}

@@ -153,6 +153,58 @@ function terrainMesh(land){
  }
  return b;
 }
+// Finish the single island maple with clustered leaves inside the same crown footprint.
+function maple(b,x,y,z,w){
+ const r=w*.51;
+ const branch=(a,d,r0,r1)=>{
+   const P=(p,t,r)=>[p[0]+Math.cos(t)*r,p[1]+Math.sin(t)*r,p[2]];
+   for(let j=0;j<7;j++){
+     const u=j*2*Math.PI/7,v=(j+1)*2*Math.PI/7;
+     b.quad(P(a,u,r0),P(a,v,r0),P(d,v,r1),P(d,u,r1),tone(rgb('#774131'),.9+.16*Math.cos(u+1)));
+   }
+ };
+ branch([x,y,z-.08],[x,y,z+2.4],.39,.26);
+ branch([x,y,z+2.36],[x+.1,y,z+6.4],.29,.085);
+ const leaves=(a,d,h,s,n)=>{
+   const clr=rgb(['#f74623','#f4562c','#d52d20','#ff6833','#ee3620'][n%5]);
+   b.ring(a,d,h-.84*s,.31*s,s,.66*s,tone(clr,.83),9,n);
+   b.ring(a,d,h-.18*s,s,.86*s,.57*s,clr,9,n);
+   b.ring(a,d,h+.39*s,.86*s,.35*s,.39*s,tone(clr,1.09),9,n);
+   if(n%4!==1)b.ring(a,d,h+.58*s,.68*s,.32*s,.3*s,'#fff8f3',8,n);
+ };
+ for(let j=0;j<10;j++){
+   const a=2*Math.PI*j/10+.22,u=Math.cos(a)*r,v=Math.sin(a)*r;
+   const k=z+1.9+noise(x,j)*1.24,elbow=[x+u*.39,y+v*.39,k+.8];
+   branch([x,y,k],elbow,.19,.115);
+   branch(elbow,[x+u*.87,y+v*.87,k+1.9],.133,.045);
+   leaves(x+u*.84,y+v*.84,k+2.05,1.03+.21*noise(j,y),j);
+   leaves(x+u*.52,y+v*.52,z+5.69+.58*noise(j,22),1.21,j+3);
+   leaves(x+u*.94,y+v*.94,k+2.83,.61,j+2);
+ }
+ leaves(x,y,z+5.28,1.85,3);
+ for(let j=0;j<5;j++)leaves(x+Math.cos(j*1.26)*.96,y+Math.sin(j*1.26)*.96,z+6.85,1.07,j);
+ leaves(x,y,z+7.54,.86,4);
+}
+// Distant scenery belongs to the sky, outside the editable island.
+function pierSky(){
+ const b=new Batch();
+ b.quad([-280,-46,-12],[350,-46,-12],[350,-46,239],[-280,-46,239],rgb('#91c4e8'),6);
+ for(let j=0;j<2;j++){
+   const line=[];
+   for(let i=-80;i<=80;i++){
+     const x=34+i*3.4,y=-29+j*19+noise(i,20+j)*3;
+     const z=4+(1-j)*7+5*Math.sin(i*.44+j*8)+2.6*Math.cos(i*.18)+5.5*noise(i+19,j+5);
+     line.push([x,y,z]);
+   }
+   for(let i=1;i<line.length;i++){
+     const a=line[i-1],d=line[i],low=p=>[p[0]-1,p[1]+1,p[2]*.77-1.5*noise(p[0],j)];
+     const aa=low(a),dd=low(d),lit=a[2]<d[2];
+     b.quad(a,d,dd,aa,rgb(lit?'#fff0df':'#d0ddf4'));
+     b.quad(aa,dd,[d[0],d[1]+4,-2],[a[0],a[1]+4,-2],rgb(lit?'#a9c3dd':'#8baccd'));
+   }
+ }
+ return b;
+}
 function scenery(b,land,name,[x,y,w,d,paint]){
  const z=land.at(x,y),rnd=noise(x,y),{snow,night}=land;
  const frost=night?'#b4d1fc':'#fffefa',wood='#9a5935',dark='#6b412e';
@@ -188,14 +240,38 @@ function scenery(b,land,name,[x,y,w,d,paint]){
    box(x+s*.52,y-r*.36,base+.15,.71,.8,T+.5,'#ae5940');
    box(x+s*.52,y-r*.36,base+T+.6,.88,.95,.22,snow?frost:dark);
  }else if(name==='screen'){
-   for(const i of [-1,1])box(x+i*1.14,y,z,.22,.45,3.2,dark);
-   for(let i=0;i<7;i++)box(x,y,z+.14+i*.41,2.16,.33,.385,i%2?'#205777':'#296884');
+   // A continuous backing behind the slats keeps the distant crown out of the seams.
+   box(x,y,z,2.24,.28,3.12,'#123950');
+   for(let i=-4;i<=4;i++)box(x+i*.23,y+.126,z+.05,.223,.105,3.06,
+      ['#226584','#235b78','#23607b'][Math.abs(i)%3],-2);
+   for(const i of [-1,1]){
+     box(x+i*1.14,y,z,.22,.45,3.2,dark,-2);
+     box(x+i*1.14,y+.23,z+.04,.16,.05,3.08,'#9c6943',-2);
+     for(const h of [.24,2.85])box(x+i*1.14,y+.275,z+h,.092,.07,.092,'#efba67');
+   }
+   box(x,y,z+3,2.6,.53,.11,wood);
    box(x,y,z+3.07,2.65,.64,.19,frost);
+   for(let j=0;j<12;j++)ring(x-1.21+j*.22,y+.1,z+3.18,.24,.09,.09+.07*noise(j,2),frost,7);
+   for(const i of [-1,1])ring(x+i*1.14,y,z+3.19,.27,.14,.24,frost);
  }else if(name==='planter'){
-   box(x,y,z,2.28,1.02,1.05,wood);
-   box(x,y,z+1.04,2.48,1.22,.2,'#da995b');
-   box(x,y,z+1.24,2.08,.82,.04,dark);
-   for(const i of [-1,1])box(x+i*.88,y,z,.19,1.15,1.06,dark);
+   box(x,y,z,2.28,1.02,1.05,'#613b32');
+   for(let j=0;j<10;j++)box(x+(j-4.5)*.218,y+.512,z+.12,.21,.046,.95,
+       ['#b66c3d','#b97449','#c8824e'][j%3],-2);
+   for(const h of [.065,.945])box(x,y,z+h,2.32,1.13,.123,'#a8633c',-2);
+   for(const i of [-1,1]){
+     box(x+i*1.05,y,z,.18,1.19,1.11,'#895031',-2);
+     for(const h of [.15,.88]){
+       box(x+i*1.05,y+.6,z+h,.104,.06,.104,'#3a4549');
+       box(x+i*1.05,y+.635,z+h+.024,.066,.02,.066,'#d7ae71');
+     }
+   }
+   box(x,y,z+1.04,2.48,1.22,.16,'#e29d62');
+   box(x,y,z+1.2,2.09,.86,.04,dark);
+   for(const i of [-1,1]){
+     box(x+i*1.14,y,z+1.2,.23,1.25,.095,frost);
+     box(x,y+i*.53,z+1.2,2.43,.2,.09,frost);
+     for(let j=0;j<12;j++)ring(x-1.1+j*.2,y+i*.52,z+1.25,.148,.079,.065+.034*noise(j,x),frost);
+   }
  }else if(name==='jetty'){
    for(let i=0;i<12;i++)box(x,y+i-5.5,-.08,3,.95,.31,i%2?'#ce9559':'#e6ad73');
    for(const i of [-1,1])for(let j=0;j<4;j++)box(x+i*1.37,y-5.5+j*3.5,-.63,.28,.31,1.34,wood);
@@ -232,6 +308,18 @@ function scenery(b,land,name,[x,y,w,d,paint]){
    box(x,y,z,4.4*s,2.4*s,1.12,wood);
    for(const i of [-1,1])box(x+i*1.94*s,y,z,.18,.18,2.65,dark);
    for(let i=-2;i<=2;i++)box(x+i*s,y,z+2.3,s,2.96*s,.6,i%2?'#fff0c6':'#df6843');
+ }else if(name==='maple'&&land.key==='whale'){
+   maple(b,x,y,z,w);
+ }else if(name==='lamp'&&land.key==='whale'&&y===72){
+   ring(x,y,z,.54,.42,.35,'#62717a',8);
+   ring(x,y,z+.35,.44,.33,.12,frost);
+   ring(x,y,z+.47,.26,.26,.38,dark);
+   box(x,y,z+.84,.83,.83,.14,wood);
+   box(x,y,z+.98,.62,.62,.81,'#ffda83',-1);
+   for(const i of [-1,1])for(const j of [-1,1])box(x+.33*i,y+.33*j,z+.96,.065,.065,.86,dark);
+   ring(x,y,z+1.79,.74,.18,.38,'#455361',4,Math.PI/4);
+   ring(x,y,z+1.88,.73,.21,.39,frost,4,Math.PI/4);
+   ring(x,y,z+2.27,.15,.11,.13,'#be8c54');
  }else if(name==='lamp'){
    box(x,y,z,.2,.2,1.58,dark);
    box(x,y,z+1.55,.72,.72,.84,'#ffda57',-1);
@@ -286,6 +374,7 @@ attribute vec3 position;
 attribute vec3 tint;
 attribute float material;
 uniform vec4 lens;
+uniform vec3 eye;
 uniform vec4 frame;
 uniform float scale;
 uniform bool shadowPass;
@@ -298,6 +387,13 @@ void main(){
   lightUV=(position.xy+position.z*vec2(.72,-.48)+vec2(18.,26.))/212.;
   if(shadowPass){
     gl_Position=vec4(lightUV*2.-1.,.78-position.z/16.,1.);
+  }else if(eye.y>0.){
+    // Facing the partition, with zero pitch. Camera and scenery use the same cell units.
+    vec3 v=position-eye;
+    float depth=dot(v.xy,vec2(lens.y,-lens.x));
+    float near=.6, far=310.;
+    gl_Position=vec4(dot(v.xy,lens.xy)*lens.z,v.z*lens.w-.05*depth,
+       ((far+near)*depth-2.*far*near)/(far-near),depth);
   }else{
     vec2 p=vec2(dot(lens.xy,vec2(position.x,-position.y)),dot(lens.yx,position.xy));
     float depth=p.y*lens.w+position.z*lens.z;
@@ -312,12 +408,23 @@ varying vec3 color;
 varying vec2 lightUV;
 varying float surface;
 uniform vec2 gridSize;
+uniform vec3 eye;
 uniform bool shadowPass,night,heightMap;
 uniform float scale,spacing,grid;
 uniform sampler2D ground,shade;
 float hash(vec2 p){return fract(sin(dot(mod(p,171.),vec2(47.14,7.45)))*4253.68);}
 void main(){
   if(shadowPass){gl_FragColor=vec4((xyz.z+4.)/32.,0.,0.,1.);return;}
+  if(surface>5.5){
+    vec3 ray=normalize(xyz-eye);
+    float h=max(ray.z,0.);
+    vec3 dusk=mix(vec3(1.,.851,.706),vec3(.63,.793,.969),smoothstep(.015,.227,h));
+    dusk=mix(dusk,vec3(.25,.54,.822),smoothstep(.16,.52,h));
+    float clouds=sin(ray.x*20.+ray.z*55.)+.48*sin(ray.z*99.-ray.x*28.)+.35*sin(ray.z*141.+ray.x*48.);
+    dusk=mix(dusk,vec3(1.,.953,.901),.26*smoothstep(.52,1.72,clouds));
+    gl_FragColor=vec4(dusk,1.);
+    return;
+  }
   vec3 col=color;
   vec2 p=xyz.xy+.5;
   float light=1.;
@@ -365,6 +472,26 @@ void main(){
     if(night&&surface<.5)col*=vec3(.73,.8,1.);
     if(heightMap&&surface>.5&&surface<2.5)col=mix(col,texture2D(ground,p/gridSize).rgb,.24);
   }
+  if(eye.y>0.){
+    float distanceToEye=distance(xyz,eye);
+    if(surface< -1.5){
+      // The grain follows the vertical boards, including the recessed planter faces.
+      float grain=sin(xyz.x*164.+sin(xyz.z*3.+xyz.x*14.)*1.1);
+      col*=.95+.04*grain+.047*hash(floor(xyz.xz*vec2(177.,11.)));
+    }
+    if(surface>.5&&surface<1.5){
+      float soft=sin(p.x*3.+cos(p.y*3.))*.5+.5;
+      col*=mix(vec3(.90,.935,1.),vec3(1.,.999,.993),soft*.4+.6*hash(floor(p*16.)));
+    }
+    if(surface>1.5&&surface<2.5){
+      float glint=sin(p.y*17.+sin(p.x*4.)+.6*sin(p.x*9.+p.y*4.));
+      col=mix(col,vec3(.37,.82,.94),.26+.15*glint);
+    }
+    if(surface>=-.5 || surface< -1.5){
+      col=mix(col*vec3(.89,.94,1.),col*vec3(1.07,1.015,.983),light);
+      col=mix(col,vec3(.759,.87,.97),smoothstep(30.,118.,distanceToEye)*.67);
+    }
+  }
   gl_FragColor=vec4(col,1.);
 }`;
 function program(gl){
@@ -387,7 +514,7 @@ return class IslandView extends Lens{
   this.canvas=canvas;
   this.attrs=['position','tint','material'].map(k=>gl.getAttribLocation(p,k));
   this.uniform={};
-  for(const k of ['frame','lens','scale','gridSize','spacing','grid','night','shadowPass','heightMap','ground','shade'])
+  for(const k of ['frame','eye','lens','scale','gridSize','spacing','grid','night','shadowPass','heightMap','ground','shade'])
    this.uniform[k]=gl.getUniformLocation(p,k);
   gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);
   for(const a of this.attrs)gl.enableVertexAttribArray(a);
@@ -423,10 +550,11 @@ return class IslandView extends Lens{
   if(this.land?.key===key)return;
   const land=this.land=new Terrain(key,raw,w,h);
   this.upload(0,terrainMesh(land));
-  const groups=Array.from({length:6},()=>new Batch());
+  if(key==='whale'&&!this.groups[7])this.upload(7,pierSky());
+  const groups=Array.from({length:9},()=>new Batch());
   for(const [name,anchors] of Object.entries(key==='whale'?WhalePlan.model().anchors:islandAnchors[key])){
     const prop=['ice','lamp','moon'].includes(name)||(key==='whale'&&['bench','planter','screen','boat','flowers'].includes(name));
-    const group=['bridge','jetty'].includes(name)?1:['house','pavilion','stall','wheel'].includes(name)?3:prop?5:4;
+    const group=name==='screen'?8:['bridge','jetty'].includes(name)?1:['house','pavilion','stall','wheel'].includes(name)?3:prop?5:4;
     for(const entry of anchors)scenery(groups[group],land,name,entry);
   }
   if(land.snow&&key!=='whale'){
@@ -439,6 +567,7 @@ return class IslandView extends Lens{
     for(let k=0;k<15;k++)b.box(34,124+k,.1,5.65,.91,.08,'#cf9864');
   }
   for(const k of [1,3,4,5])this.upload(k,groups[k]);
+  if(key==='whale')this.upload(8,groups[8]);
   this.decor=null;this.lastInk='';
  }
  updateObjects(things){
@@ -486,20 +615,33 @@ return class IslandView extends Lens{
   const {width,height,ox,oy,scale,images,things,relief,numbers,margin}=state;
   const g=this.gl,u=this.uniform,c=this.canvas;
   if(!height||!width||g.isContextLost())return;
-  const flags=images.map(el=>!el.hidden);
-  const layers=relief?[0]:[0,1,3,4,5,6].filter(i=>i===0||i===6||flags[i]);
+  const eye=state.eye;
+  // A clean preview shows the finished build with no route decals, map grid or height tint.
+  const flags=eye?[true,true,true,true,true,false,false]:images.map(el=>!el.hidden);
+  const layers=eye?[0,1,3,4,5,6,7]:relief?[0]:[0,1,3,4,5,6].filter(i=>i===0||i===6||flags[i]);
+  if(this.land.key==='whale'&&!relief&&(eye?!state.removeScreen:flags[5]))layers.push(8);
   const resolution=Math.min(output?2:Math.max(1,window.devicePixelRatio||1),output?4096/Math.max(width,height):2400/Math.max(width,height),this.size*2/Math.max(width,height));
   const w=Math.round(width*resolution),h=Math.round(height*resolution);
   if(c.width!==w||c.height!==h){c.width=w;c.height=h}
   this.updateObjects(things);
   this.ink(images,flags,relief,numbers,margin);
   if(!this.lastInk)return;
-  g.uniform4f(u.lens,this.c,this.s,this.u,this.v);
+  if(eye){
+    const [x,y,z]=eye, [tx,ty]=WhalePlan.model().anchors.screen[0];
+    const yaw=Math.atan2(tx-x,y-ty);
+    const tanX=Math.max(.635,.296*width/height);
+    g.uniform3f(u.eye,x,y,z);
+    g.uniform4f(u.lens,Math.cos(yaw),Math.sin(yaw),1/tanX,width/(height*tanX));
+  }else{
+    g.uniform3f(u.eye,0,0,0);
+    g.uniform4f(u.lens,this.c,this.s,this.u,this.v);
+  }
   g.uniform4f(u.frame,ox,oy,width,height);
   g.uniform1f(u.scale,scale);g.uniform2f(u.gridSize,this.land.w,this.land.h);
   g.uniform1f(u.grid,flags[6]?1:0);g.uniform1i(u.night,this.land.night);g.uniform1i(u.heightMap,!!relief);
-  const paint=()=>{
+  const paint=(shadows=false)=>{
     for(const i of layers){
+      if(i===7&&shadows)continue;
       const {buf,count}=this.groups[i];if(!count)continue;
       g.bindBuffer(g.ARRAY_BUFFER,buf);
       this.attrs.forEach((a,j)=>g.vertexAttribPointer(a,j===2?1:3,g.FLOAT,false,28,j*12));
@@ -511,7 +653,7 @@ return class IslandView extends Lens{
     g.bindTexture(g.TEXTURE_2D,this.texture);
     g.bindFramebuffer(g.FRAMEBUFFER,this.fbo);g.viewport(0,0,this.size,this.size);
     g.clearColor(0,0,0,1);g.clear(g.COLOR_BUFFER_BIT|g.DEPTH_BUFFER_BIT);
-    g.uniform1i(u.shadowPass,true);paint();
+    g.uniform1i(u.shadowPass,true);paint(true);
     g.bindFramebuffer(g.FRAMEBUFFER,null);this.lit=layers.join();
   }
   g.bindTexture(g.TEXTURE_2D,this.shadow);
