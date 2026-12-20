@@ -1,10 +1,22 @@
 # 星布谷地 · 星球布局
 
-[全部布局](https://gistpylab.github.io/goostar-island/)　·　[花市后街](https://gistpylab.github.io/goostar-island/#plan/market)　·　[等鲸眨眼](https://gistpylab.github.io/goostar-island/#plan/whale)　·　[双瀑天门](https://gistpylab.github.io/goostar-island/#plan)　·　[梅隐雪泉乡](https://gistpylab.github.io/goostar-island/#plan/plum)　·　[六芒萤雪谷](https://gistpylab.github.io/goostar-island/#plan/crystal)　·　[抱抱熊拼布镇](https://gistpylab.github.io/goostar-island/#plan/bear)　·　[弦月灯港](https://gistpylab.github.io/goostar-island/#plan/moon)
+[全部布局](https://gistpylab.github.io/goostar-island/)　·　[花市后街 · 塔法](https://gistpylab.github.io/goostar-island/#plan/tafa)　·　[花市后街原版](https://gistpylab.github.io/goostar-island/#plan/market)　·　[等鲸眨眼](https://gistpylab.github.io/goostar-island/#plan/whale)　·　[双瀑天门](https://gistpylab.github.io/goostar-island/#plan)　·　[梅隐雪泉乡](https://gistpylab.github.io/goostar-island/#plan/plum)　·　[六芒萤雪谷](https://gistpylab.github.io/goostar-island/#plan/crystal)　·　[抱抱熊拼布镇](https://gistpylab.github.io/goostar-island/#plan/bear)　·　[弦月灯港](https://gistpylab.github.io/goostar-island/#plan/moon)
+
+## 花市后街 · 塔法
+
+[交互布置](https://gistpylab.github.io/goostar-island/#plan/tafa)　·　[定位晒谷场](https://gistpylab.github.io/goostar-island/#plan/tafa/1/start)　·　[检查花市桥](https://gistpylab.github.io/goostar-island/#plan/tafa/6/build)　·　[斜看花街](https://gistpylab.github.io/goostar-island/#plan/tafa/5/3d)　·　[平视](https://gistpylab.github.io/goostar-island/#plan/tafa/5/eye)
+
+- 先在平台南沿正中找外侧第一格平地。偶数宽取偏东一格，当作 A 点。车站上岸处是备用地标 B。A 向南 2 格到晒谷场，再向东 12 格到灶前、9 格到田口。家门、田口、灶前和回巷构成 42 格矩形环路。
+- 原河道上保留 5 格水的花市桥与下游 3 格水的归田板桥。两处斜坡均上升一层。点「施工」查看冲突、自动寻找桥坡位置或更换户型与朝向。地图上的彩框用于预览，点确认才会写入。点选已有设施后可移动或移除。
+- 「施工 → 菜园」按西北角第一株定位，四畦和田埂一起平移，复核 15 × 13 格。工程量按当前图和初始模板的净差统计，垫高与削低按格层计，挖水与填水按格计。橙框表示改动。图层里的「水系高地」可单独看地形。
+- 施工记录、物件、标记和定位进度分别保存在当前浏览器。塔法与禾夏的存储互相独立。禾夏为同一布局的对照，切换后查看标红位置。原版和其他六套方案仍在原路径，保留原图与旧版工具。
+- 地形来自社区初始模板，未读取玩家存档。网格包含外围海岸。预设收菜路线按路口中心测量，建筑移位后要自行复量。家园与商店等按社区参考占地，友邻用 5 × 6、6 × 6 两种示例建筑包。高度图简化切角。净跨、坡面和重叠按整格初筛，仍需在游戏中试放。区域负荷只估算已知桥坡和房屋。
+- 地形与物件数据参考 [PetitMaker](https://github.com/Stry233/PetitMaker/tree/b334d02681a93476af30f55582883b2c6470b141) 的塔法、禾夏模板、物件目录与规则。Copyright 2026 PetitMaker contributors · [FSL-1.1-ALv2](https://github.com/Stry233/PetitMaker/blob/b334d02681a93476af30f55582883b2c6470b141/LICENSE)。本项目的 `terrain.js` 保存转换后的地形。另见 [建造指南](https://gamewith.ai/petitplanet/zh-hans/articles/planet-building-guide) 和 [搬家与建筑包](https://gamewith.ai/petitplanet/zh-hans/articles/house-location-and-moving)。
+- 运行 `node tests/terrace.test.cjs` 可检查预设、坡道、双排桥位、菜园移动、工程量与存储隔离。
 
 ## 看图和布置
 
-- 首页点岛屿或主题卡片直接打开对应的交互地图。顶部可以切换七套布局，地图左上角可以选分区。「全部布局」返回首页。
+- 首页点岛屿或主题卡片直接打开对应的交互地图。顶部可以切换八套布局，另有禾夏对照视图，地图左上角可以选分区。「全部布局」返回首页。
 - 双瀑天门有 13 个分区，点旗帜可从西南入口出发。「九景图鉴」可切换氛围图、模型视角和地图定位。[下载双瀑图册](assets/guide.pdf)
 - 花市后街从首页直接进入 144 × 128 格交互图。点「动线图」可切换全岛、回家做饭、带客逛市、串门访邻、花市后圃、原湖岸对比与街景，右上角回到对应分区。[3D 斜视](https://gistpylab.github.io/goostar-island/#plan/market/3d)　·　[找晒谷场](https://gistpylab.github.io/goostar-island/#plan/market/1/start)　·　[全岛图](assets/market/plan.webp)
 - 等鲸眨眼沿用双瀑天门的 A、B 点和 144 × 128 格尺寸，包含全岛与 17 处定位。[3D 斜视](https://gistpylab.github.io/goostar-island/#plan/whale/3d)　·　[找候船亭](https://gistpylab.github.io/goostar-island/#plan/whale/2/start)　·　[全岛布局与机位图](assets/whale/plan.webp)
@@ -32,7 +44,7 @@
 
 [双瀑天门全岛斜视](https://gistpylab.github.io/goostar-island/#plan/3d)　·　[双瀑入口](https://gistpylab.github.io/goostar-island/#plan/1/3d)　·　[梅隐雪泉乡的东北雪峰](https://gistpylab.github.io/goostar-island/#plan/plum/6/3d)
 
-- 七张地图共用「3D 斜视」和「2D 俯视」切换键，两种视角共用图层、物件和标记。斜视时可以切换分区或星球。
+- 各地图共用「3D 斜视」和「2D 俯视」切换键，两种视角共用图层、物件和标记。斜视时可以切换分区或星球。
 - 拖动地图平移，双指或滚轮缩放。点下方左右箭头每次旋转 30°，点击罗盘让北方朝上。用滑杆在 22° 至 68° 之间调节俯角。电脑还可按住鼠标右键拖动调整视角。
 - 选格以地表为准。点击「高度」可隐藏遮挡物并分层着色，放大查看台地层数。「导出斜视图」保存当前取景范围和标记。需要整岛施工图时切回俯视导出。
 - 斜视采用正交投影，台阶高度为方便辨认做了夸张处理。双瀑天门的溪流和两级瀑布根据相邻台地示意水位，测量仍保留未标高状态。树木、房屋、桥等采用简化模型，部分铺装和装饰保留原图层。请以俯视格图核对占地。
@@ -50,7 +62,7 @@
 
 ## 读地形与测高差
 
-- 悬停或点格，地图左下角显示地形、层数和坐标。「高度」以颜色区分 0 至 4 层和水域，放大后在台地上叠加数字。建筑和桥梁处显示下方地形。
+- 悬停或点格，地图左下角显示地形、层数和坐标。「高度」按图纸区分不同高度和水域，塔法版支持 0 至 8 层，放大后在台地上叠加数字。建筑和桥梁处显示下方地形。
 - 「测距」默认从 A 点开始，可改选 B 或「自选」。自选时先点起点，再点终点。高差取终点层数减起点层数。沙滩、海域等未标高的格子不参与计算。
 - 双瀑天门按原地形底图的图例逐格识别。以天门为 A，向东、向北为正。广场 B 在 A 以东 55 格、以北 25 格。水面和瀑布没有标高。
 - 沐雪季原有四岛使用禾夏图纸的地形记录。左上角为 (0, 0)，向右、向下递增。A 在主景，B 在友邻中心的 1 层平台。水面层数不代表水深。

@@ -7,7 +7,8 @@ const tone=(c,f)=>c.map(v=>v*f);
 const mix=(a,b,k)=>a.map((v,i)=>v+(b[i]-v)*k);
 const noise=(x,y)=>{const s=Math.sin(x*15.47+y*73.71)*3581.317;return s-Math.floor(s)};
 const water=t=>t==='F'||t==='W';
-const palettes={
+const season=['#f3e8c8','#dbe7bf','#c2dcb8','#a4cbb2','#8fb8a8','#339bae','#f6dcae','#a08a69','#74a69a','#608f8c','#517c82','#42717b'];
+const palettes={tafa:season,hexia:season,
  market:['#e2eace','#cddfbe','#aac9af','#8ab89b','#739282','#358d98','#f3dfb9','#9d8c65'],
  whale:['#edf5f4','#d2e7ed','#a7cbd8','#89b8cd','#6893ad','#207b99','#f2dbb5','#7795a5'],
  gate:['#b6da79','#a9d370','#9cc968','#8bbb65','#74ac5e','#48b9cc','#f8db9c','#b37d52'],
@@ -126,7 +127,7 @@ function terrainMesh(land){
  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
   const i=y*w+x,t=raw[i],z=land.z[i];if(t==='X')continue;
   const wet=water(t),sand=t==='B';
-  const col=colors[wet?5:sand?6:+t];
+  const col=colors[wet?5:sand?6:+t>4?+t+3:+t];
   let intensity=1+(noise(x,y)-.5)*.024;
   for(const [dx,dy] of [[1,0],[0,1],[-1,0],[0,-1]]){
     const j=land.index(x+dx,y+dy);
@@ -206,7 +207,15 @@ function pierSky(){
  }
  return b;
 }
-function scenery(b,land,name,[x,y,w,d,paint]){
+function scenery(b,land,name,[x,y,w,d,paint,label,rot]){
+ if(name==='house'&&rot){
+   const offset=b.data.length;
+   scenery(b,land,name,[x,y,rot%2?d:w,rot%2?w:d,paint]);
+   for(let i=offset;i<b.data.length;i+=7)for(let j=0;j<rot;j++){
+    const dx=b.data[i]-x;b.data[i]=x-(b.data[i+1]-y);b.data[i+1]=y+dx;
+   }
+   return;
+ }
  const z=land.at(x,y),rnd=noise(x,y),{snow,night}=land;
  const frost=night?'#b4d1fc':'#fffefa',wood='#9a5935',dark='#6b412e';
  const box=(...args)=>b.box(...args),ring=(...args)=>b.ring(...args);
@@ -283,6 +292,12 @@ function scenery(b,land,name,[x,y,w,d,paint]){
      box(x,y+i*.64,z+.35,span,.65,.13,frost);
      box(x,y+i*.64,z+.48,span-.44,.65,.04,i===0?wood:'#c7dcdc');
    }
+ }else if(name==='ramp'){
+   const [dx,dy]=[[0,1],[-1,0],[0,-1],[1,0]][paint],low=land.at(x,y);
+   for(let i=0;i<10;i++){
+     const a=(i+.5)*.3-1.5;
+     box(x+dx*a,y+dy*a,low-.08,dx?.31:w,dy?.31:d,.12+layerHeight*(i+1)/10,i%2?'#cd9259':'#e2b375');
+   }
  }else if(name==='bridge'){
    const cross=w>d,len=Math.max(w,d),span=Math.min(w,d);
    const plank=(a,f,h,u,v,t,c)=>box(x+(cross?a:f),y+(cross?f:a),h,cross?u:v,cross?v:u,t,c);
@@ -322,11 +337,11 @@ function scenery(b,land,name,[x,y,w,d,paint]){
    const s=snow?.72:1;
    box(x,y,z,4.4*s,2.4*s,1.12,wood);
    for(const i of [-1,1])box(x+i*1.94*s,y,z,.18,.18,2.65,dark);
-   for(let i=-2;i<=2;i++)box(x+i*s,y,z+2.3,s,2.96*s,.6,i%2?'#fff0c6':land.key==='market'?'#70935d':'#df6843');
-   if(land.key==='market'){
+   for(let i=-2;i<=2;i++)box(x+i*s,y,z+2.3,s,2.96*s,.6,i%2?'#fff0c6':land.plan?.gaze?(x<70?'#cc6254':x<75?'#528264':'#cf8e35'):land.key==='market'?'#70935d':'#df6843');
+   if(land.key==='market'||land.plan?.gaze){
      for(let j=-2;j<=2;j++){
-       ring(x+j*.59,y-.32,z+1.1,.24,.34,.58,'#477347',7);
-       ring(x+j*.59,y-.32,z+1.6,.36,.19,.33,['#c74655','#f89f45','#fdf5dd','#e06796','#a373be'][j+2],7);
+       ring(x+j*.59,y+(land.plan?.gaze?.68:-.32),z+1.1,.24,.34,.58,'#477347',7);
+       ring(x+j*.59,y+(land.plan?.gaze?.68:-.32),z+1.6,.36,.19,.33,['#c74655','#f89f45','#fdf5dd','#e06796','#a373be'][j+2],7);
      }
    }
  }else if(name==='maple'&&land.plan){
@@ -359,6 +374,8 @@ function scenery(b,land,name,[x,y,w,d,paint]){
  }else if(name==='bench'){
    box(x,y,z+.62,3.35,1.2,.23,wood);box(x,y-.54,z+.71,3.35,.22,1,dark);
    for(const i of [-1,1])box(x+i,y,z,.26,.93,.66,dark);
+ }else if(name==='flowers'&&land.plan?.gaze){
+   ring(x,y,z,.54,.44,.35,'#609946');for(let i=0;i<5;i++)ring(x+.35*Math.sin(i*1.26),y+.35*Math.cos(i*1.26),z+.35,.24,.17,.23,['#ff7777','#ffca36','#ffaf91','#fff9e9','#e85a72'][i],6);
  }else if(name==='flowers'){
    ring(x,y,z,.86,.65,.48,'#55924f');for(let i=0;i<4;i++)ring(x+.51*Math.sin(i*1.57),y+.51*Math.cos(i*1.57),z+.4,.39,.27,.41,i%2?'#ff7091':'#ffcb42',6);
  }else{
@@ -568,15 +585,22 @@ return class IslandView extends Lens{
   this.lit=null;
  }
  build(key,raw,w,h){
-  if(this.land?.key===key)return;
+  if(this.land?.key===key&&this.land.plan===islandPlans[key]?.model())return;
   const land=this.land=new Terrain(key,raw,w,h);
   this.upload(0,terrainMesh(land));
   if(land.plan&&!this.groups[7])this.upload(7,pierSky());
   const groups=Array.from({length:9},()=>new Batch());
   for(const [name,anchors] of Object.entries(land.plan?.anchors??islandAnchors[key])){
     const prop=['ice','lamp','moon'].includes(name)||(land.plan&&['bench','planter','screen','boat','flowers'].includes(name));
-    const group=name==='seedling'?2:name==='screen'?8:['bridge','jetty'].includes(name)?1:['house','pavilion','stall','wheel','stove'].includes(name)?3:prop?5:4;
+    const group=name==='seedling'?2:name==='screen'?8:['bridge','ramp','jetty'].includes(name)?1:['house','pavilion','stall','wheel','stove'].includes(name)?3:prop?5:4;
     for(const entry of anchors)scenery(groups[group],land,name,entry);
+  }
+  if(land.plan?.gaze){
+    const b=groups[3];
+    b.box(88.5,77,layerHeight-.2,20,27,.255,'#f3d7ad');
+    b.box(34,131,-1.68,5.7,15.6,1.78,'#996746');
+    b.box(34,136,-1.68,16,6.1,1.82,'#af754d');
+    for(let k=0;k<15;k++)b.box(34,124+k,.1,5.65,.91,.08,'#cf9864');
   }
   if(land.snow&&!land.plan){
     const b=groups[3];
@@ -648,10 +672,10 @@ return class IslandView extends Lens{
   this.ink(images,flags,relief,numbers,margin);
   if(!this.lastInk)return;
   if(eye){
-    const [x,y,z]=eye, [tx,ty]=this.land.plan.anchors.screen[0];
+    const [x,y,z]=eye, [tx,ty]=this.land.plan.gaze||this.land.plan.anchors.screen[0];
     const yaw=Math.atan2(tx-x,y-ty);
     const tanX=Math.max(.635,.296*width/height);
-    g.uniform3f(u.eye,x,y,z);
+    g.uniform3f(u.eye,x,y,z+(this.land.plan.gaze?Math.max(0,this.land.at(x,y)):0));
     g.uniform4f(u.lens,Math.cos(yaw),Math.sin(yaw),1/tanX,width/(height*tanX));
   }else{
     g.uniform3f(u.eye,0,0,0);

@@ -678,3 +678,76 @@ noscript{display:block;background:#fffbe9;padding:1rem;text-align:center}
  #marketBook .modal-head h2 svg,#marketBook .modal-head a span{display:none}
  #marketBook .modal-head a{font-size:13px}
 }
+/* Terrace plan and live construction tools */
+.newMarket{position:relative;background:var(--milk);border:4px solid var(--milk);border-radius:20px;box-shadow:0 6px 0 #23738430;overflow:hidden;margin-bottom:clamp(12px,1.5vw,24px)}
+.terraCard{display:grid;grid-template-columns:52% 1fr;gap:0;align-items:stretch}
+.terraCard img{width:100%;height:100%;object-fit:cover;border-radius:15px;position:absolute;inset:0 auto 0 0;width:51%}
+.terraCard div{grid-column:2;padding:.65em 6% 3em;font-size:clamp(12px,1vw,18px)}
+.terraCard small{display:inline-block;color:#915423;border-radius:12px;background:#ffebaa;font-size:.88em;padding:.25em .75em}
+.terraCard h3{font-size:1.53em;margin-top:.23em;line-height:1.25}
+.terraCard p{font-size:1em;color:var(--sub);font-weight:500;margin:.18em 0}
+.terraCard b{display:inline-flex;align-items:center;color:#187868;gap:4px;margin:.2em 0}
+.terraCard:hover img{filter:brightness(1.07)}
+.terraLinks{position:absolute;bottom:7px;left:54%;right:2%;display:flex;gap:.36em}
+.terraLinks a{flex:1;gap:.15em;padding:.52em .18em;font-size:clamp(12px,.94vw,17px);border-radius:2em;background:#d8efe9}
+.terraLinks a:last-child{background:#ffe28c;color:#78451a}
+.terraLinks a:hover{background:#c0e7db}
+@media(max-width:1150px){.terraLinks svg{display:none}}
+@media(min-width:791px) and (max-width:1070px),(max-width:550px){
+ .terraCard{grid-template-columns:49% 1fr}.terraCard img{height:calc(100% - 39px);width:49%}.terraCard div{padding:.42em 5% 3.8em}.terraCard h3{font-size:1.29em}
+ .terraLinks{bottom:1px;left:1%;right:1%;gap:.46em}.terraLinks a{font-size:12px;padding:.54em 0}.terraLinks a svg{display:inline-block}
+}
+@media(max-width:790px){.newMarket{order:-1}.winterSet .newMarket{margin-bottom:16px}}
+@media(max-width:370px){.terraCard p{font-size:.9em}.terraCard h3{font-size:1.17em}}
+@media(min-width:1100px) and (min-aspect-ratio:3/2){
+ .newMarket{margin-bottom:1.65vh}.featured .whaleMain img{aspect-ratio:2.32}.seasonGrid .postcard img{aspect-ratio:2.24}
+}
+#planner.terra .quick svg{display:none}
+#planner.terra .quick button{padding:0;font-size:.86em}
+#terraTools,#oldInfo{margin-top:.72em}
+#oldInfo{line-height:1.68}#oldInfo a,[data-pane=build] details a{color:#127361;text-decoration:underline;text-underline-offset:3px}
+.landPick,.buildPair,.terraActions,.buildModes,#workCounts{display:flex;align-items:center;gap:.4em;margin:.56em 0}
+.landPick span{font-size:.9em;font-weight:650;margin-right:.5em}
+.landPick a,.terraActions button,.buildModes button,.buildPair button,#restoreBuild{flex:1;border-radius:10px;background:#e1efe7;color:#205e55;font-size:.88em;min-height:34px;padding:.52em .3em;line-height:1.2}
+.landPick .on,.buildModes [aria-pressed=true],.terraActions .on{color:white;background:#147663}
+#terraTools a:hover,.terraActions button:not(:disabled):hover,.buildModes button:hover,.buildPair button:not(:disabled):hover{color:#184b42;background:#d9ebcb}
+#buildNow{background:#ffdf88;width:100%;min-height:42px;font-size:.9em;color:#664417;gap:.46em;border-radius:12px}
+#buildNow:hover{background:#ffe7ad}
+.terraActions #confirmBuild{background:#ffdb7e;flex:1.55;color:#754419}
+#terraTools .quiet{margin:.62em 0 .85em}
+#buildMarks{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
+#planner.terra #heightKey{flex-wrap:wrap;max-width:78%;row-gap:4px;justify-content:center}
+[data-pane=build]{padding-top:.5em}
+.buildPair{justify-content:space-between;gap:5px}
+.buildPair select{min-width:0;border:1px solid #aacbbe;border-radius:9px;padding:8px 5px;background:white;font-size:.9em}
+#kit{flex:1.6;width:60%}.buildPair button{flex:none;padding:.6em .64em}
+#issueNote{background:#fde9df;padding:.68em;border-radius:10px;font-size:.87em;color:#9c4127}
+#workCounts{border:1px solid #dae3d1;background:#f6f8eb;border-radius:12px;padding:.58em .2em}
+#workCounts span{flex:1;font-size:.73em;text-align:center;color:var(--sub);line-height:1.5}
+#workCounts b{display:block;font-size:1.48em;color:var(--ink);font-variant-numeric:tabular-nums}
+.buildResult{line-height:1.55;font-size:.9em;padding:.85em;border-radius:11px;background:#e1eff2}
+.buildResult b{display:block;font-size:1.08em}
+.buildResult.bad{color:#9c4127;background:#fde9df}
+.buildResult.ok{background:#e3f0dc;color:#135948}
+#buildNote,#buildRules,[data-pane=build] details p{font-size:.88em;line-height:1.6;margin:.5em 0}
+#buildNote{color:var(--moss);font-weight:650}
+[data-pane=build] summary{cursor:pointer;font-size:.93em;font-weight:650}
+#restoreBuild{padding:.8em}
+#walkBook{width:min(95vw,1130px);padding:clamp(16px,2vw,32px);max-height:92dvh}
+#walkGrid{display:grid;grid-template-columns:2fr 1fr;align-items:center;gap:1.35em;padding-top:1.2em}
+#pathView{width:100%;border-radius:14px}
+#walkHead{font-size:1.23em;margin:.9em 0 .4em}
+#walkGrid p{line-height:1.7;color:var(--sub);margin-bottom:1em}
+#walkCheck{font-size:.88em}
+#walkGo{height:2.65em;font-size:.95em}
+@media(max-width:790px){#walkGrid{display:block}#walkBook{max-width:95%;font-size:.94rem}.terra .quick{width:calc(100% - 2 * var(--pad) - 46px)}#planner.terra .quick button{font-size:clamp(11px,3vw,13px)}}
+@media(max-width:790px) and (min-height:590px){
+ #planner.terra:has([data-tab="build"].on) #tools{height:clamp(258px,42%,355px)}
+ [data-pane=build]{padding-top:0}
+ [data-pane=build] .buildPair,.buildModes,#workCounts,[data-pane=build] .terraActions{margin:.37em 0}
+ #workCounts{padding:.4em .12em}
+ #workCounts b{display:inline;font-size:1.16em;margin:0 .21em}
+ [data-pane=build] .buildResult{padding:.52em .7em}
+ .buildModes button{min-height:31px}
+}
+@media(max-width:370px){.buildModes{gap:3px}.buildModes button{font-size:12px}}
