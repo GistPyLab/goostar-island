@@ -35,14 +35,22 @@ const buildLocator = (() => {
     const teal='#076157', orange='#c7491c', milk='#fffef4', done='#268775';
     const xy=p=>project(p);
     const circle=([x,y],r,color,border=milk,width=2)=>{
+      if(!Number.isFinite(x))return;
       g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fillStyle=color;g.fill();
       if(width){g.lineWidth=width;g.strokeStyle=border;g.stroke()}
     };
     const stroke=(points,color,width,dash=[])=>{
-      g.beginPath();points.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));
+      g.beginPath();
+      let drawing=false;
+      for(const [x,y] of points){
+        if(!Number.isFinite(x)){drawing=false;continue}
+        if(drawing)g.lineTo(x,y);else g.moveTo(x,y);
+        drawing=true;
+      }
       g.setLineDash(dash);g.lineWidth=width;g.strokeStyle=color;g.stroke();g.setLineDash([]);
     };
     const label=([x,y],text,fill,ink=milk,fontSize=13)=>{
+      if(!Number.isFinite(x)||!Number.isFinite(y))return;
       g.font='bold '+fontSize+'px "Microsoft YaHei",sans-serif';
       const w=Math.ceil(g.measureText(text).width)+16,h=fontSize+12;
       const area=g.canvas.width/g.getTransform().a;
@@ -70,15 +78,19 @@ const buildLocator = (() => {
       if(counted.length)stroke(pts.slice(0,counted.at(-1).end+1),done,5.5);
       const active=parts[step];
       if(active?.index===i)stroke(pts.slice(active.start,active.end+1),'#e77827',5);
-      const [x1,y1]=pts[0], [x2,y2]=pts.at(-1);
-      const len=Math.hypot(x2-x1,y2-y1), gap=len/line.count;
+      const visible=pts.filter(([x])=>Number.isFinite(x));
+      if(visible.length<2)continue;
+      const [x1,y1]=visible[0], [x2,y2]=visible.at(-1);
+      const len=Math.hypot(x2-x1,y2-y1);
       const dx=(x2-x1)/(len||1),dy=(y2-y1)/(len||1);
       const side=Math.abs(dx)>=Math.abs(dy)?(dx>0?-1:1):(dy>0?-1:1);
       for(let n=1;n<line.count;n++){
         const [x,y]=pts[n];
+        if(!Number.isFinite(x))continue;
+        const gap=Math.min(...[pts[n-1],pts[n+1]].map(([u,v])=>Math.hypot(x-u,y-v)));
         if(n%interval===0){
           circle([x,y],gap<4?2.4:4,teal,milk,1.6);
-          if(gap>9&&n*gap>39&&(line.count-n)*gap>39){
+          if(gap>9&&Math.hypot(x-x1,y-y1)>39&&Math.hypot(x-x2,y-y2)>39){
             const s=side*17;
             label([x-dy*s,y+dx*s],String(n),milk,teal,11);
           }

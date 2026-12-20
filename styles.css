@@ -775,3 +775,17 @@ noscript{display:block;background:#fffbe9;padding:1rem;text-align:center}
 #districtPins{z-index:3}
 #workCounts.survey span:before{content:'';display:inline-block;width:.75em;height:.75em;border-radius:3px;background:var(--change);margin-right:.3em}
 #buildModes button{padding-inline:0}
+/* Perspective controls share the existing orbit bar. */
+#cellOutline,#cellOutline svg{pointer-events:none;position:absolute;inset:0;width:100%;height:100%;z-index:3}
+#cellOutline polygon{fill:#ffe48573;stroke:#195947;stroke-width:1.8;stroke-linejoin:round}
+#stage.placing #cellOutline polygon{stroke:#ca521f;fill:#ffd05f85}
+#lens{border:0;border-radius:18px;color:#105d51;background:#def0e8;font:inherit;padding:6px 4px 6px 9px;margin-left:6px;cursor:pointer}
+@container (max-width:512px){
+ #orbit label{padding-left:6px;margin-left:2px}
+ #lens{margin-left:4px;padding:5px 1px 5px 5px}
+ #pitch{width:clamp(42px,16cqw,77px);margin:0 3px}
+}
+@container (max-width:359px){
+ #orbit label{display:none}
+ #orbit button{width:30px}
+}

@@ -87,7 +87,7 @@ function createConstruction(api){
   $('#take').disabled=!selected;$('#near').textContent=near.length?'下一个 '+idx+'/'+near.length:'找可放处';
   current=selected?{o:hit,reason:m.issues.some(a=>a.o===hit)}:test;
  }
- function render(visible,building,point,screen,scale,width,height){
+ function render(visible,building,point,outline,width,height){
   marks.hidden=!visible;
   if(!visible){shown=false;return}
   if(building&&(!shown||current?.key!==point.join(','))){status(point);current.key=point.join(',')}
@@ -96,14 +96,10 @@ function createConstruction(api){
   if(marks.width!==Math.round(width*dpi)||marks.height!==Math.round(height*dpi)){marks.width=Math.round(width*dpi);marks.height=Math.round(height*dpi)}
   const g=marks.getContext('2d');g.setTransform(dpi,0,0,dpi,0,0);g.clearRect(0,0,width,height);
   function shape(o,c){
-   const {x,y,w,h}=o,mid=centre(o).map(Math.round),at=screen(mid);
-   const one=screen([mid[0]+.1,mid[1]]),two=screen([mid[0],mid[1]+.1]);
-   const pts=[[x-.5,y-.5],[x+w-.5,y-.5],[x+w-.5,y+h-.5],[x-.5,y+h-.5]];
+   const pts=outline(o);
+   if(pts.some(([x])=>!Number.isFinite(x)))return;
    g.beginPath();
-   for(const [u,v] of pts){
-    const [a,b]=at.map((val,i)=>val+(one[i]-val)*10*(u-mid[0])+(two[i]-val)*10*(v-mid[1]));
-    g.lineTo(a,b);
-   }
+   for(const [x,y] of pts)g.lineTo(x,y);
    g.closePath();g.lineWidth=2.2;g.fillStyle=c+'52';g.strokeStyle=c;g.fill();g.stroke();
   }
   const m=plan.model();

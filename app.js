@@ -284,14 +284,19 @@ function frameGuide(spot,landmarkView=false){
   // Fit projected cell centres, including any high ground in the middle of the line.
   const context=landmarkView?({north:[89,76],south:[89,78],pier:[34,135],plaza:[B[0],B[1]-5]})[source.id]:null;
   const pts=spot?(context?[spot,context]:[spot]):[source.p,cur,...guideLegs.flatMap(l=>l.points)];
-  const coords=pts.map(p=>spatial?viewer.project(p):[p[0]+margin,p[1]+margin]);
+  const coords=pts.map(p=>[p[0]+margin,p[1]+margin]);
   const xs=coords.map(p=>p[0]),ys=coords.map(p=>p[1]);
   const left=Math.min(...xs),top=Math.min(...ys),right=Math.max(...xs),bottom=Math.max(...ys);
   const insetX=cw<580?62:80,topPad=reliefOn?145:108;
   const bottomPad=spatial&&cw<745?166:115;
   const roomW=Math.max(90,cw-2*insetX),roomH=Math.max(54,ch-topPad-bottomPad);
   const fit=fitScale();
-  zoom=clamp(Math.min(context?Math.min(25,(cw-20)/24):spot?32:22,roomW/Math.max(1,right-left),roomH/Math.max(1,bottom-top))/fit,1,12);
+  const limit=context?Math.min(25,(cw-20)/24):spot?32:22;
+  if(spatial){
+    zoom=viewer.frame(pts,roomW,roomH,limit);scale=viewer.focal/viewer.distance;
+    hideHover();draw();return;
+  }
+  zoom=clamp(Math.min(limit,roomW/Math.max(1,right-left),roomH/Math.max(1,bottom-top))/fit,1,12);
   scale=zoom*fit;
   ox=(cw-(left+right)*scale)/2;
   oy=clamp((ch+topPad-bottomPad)/2,ch*.32,ch*.68)-(top+bottom)*scale/2;
@@ -369,24 +374,37 @@ all('[data-base]').forEach(el=>el.onclick=()=>chooseBase(+el.dataset.base));
 
 // A single projection is shared by every layer, the cursor and the local markers.
 function fitScale() {if(spatial)return viewer.fit(cw,ch);return Math.min(cw/mapWidth,Math.max(90,ch-(cw<650?108:112))/mapHeight);}
-function mid() {return [cw/2,ch/2+(spatial?(cw<520?-13:12):7)];}
+function mid() {return spatial&&viewer?.eyePos?[viewer.cx,viewer.cy]:[cw/2,ch/2+7]}
 function forward(p) {
-  if(spatial){const [a,b]=viewer.project(p);return [ox+a*scale,oy+b*scale]}
-  return [ox+(p[0]+margin)*scale,oy+(p[1]+margin)*scale];
+  return spatial?viewer.project(p):[ox+(p[0]+margin)*scale,oy+(p[1]+margin)*scale];
 }
-function inverse([x,y]) {if(spatial)return viewer.pick((x-ox)/scale,(y-oy)/scale);return [(x-ox)/scale-margin,(y-oy)/scale-margin];}
+function inverse([x,y]) {return spatial?viewer.pick([x,y]):[(x-ox)/scale-margin,(y-oy)/scale-margin]}
 function position(el,p) {
   const [x,y]=forward(p);
-  el.style.left=x+'px'; el.style.top=y+'px';
+  el.style.visibility=Number.isFinite(x)?'':'hidden';
+  if(Number.isFinite(x)){el.style.left=x+'px';el.style.top=y+'px'}
 }
-function align(world,screen=mid()) {
+function align(world,screen) {
   scale=fitScale()*zoom;
   if(spatial){
-    const [sx,sy]=viewer.project(world);
-    ox=screen[0]-sx*scale; oy=screen[1]-sy*scale;return;
+    if(zoom===1)viewer.aim(viewer.home.focus,1);
+    else viewer.aim(world,zoom,screen);
+    scale=viewer.focal/viewer.distance;return;
   }
-  ox=screen[0]-(world[0]+margin)*scale;
-  oy=screen[1]-(world[1]+margin)*scale;
+  const [x,y]=screen||mid();
+  ox=x-(world[0]+margin)*scale;
+  oy=y-(world[1]+margin)*scale;
+}
+// Project all four corners at the support height, including the whole width
+// of an even-sized bridge. A ramp follows its upper and lower landings.
+function outline(o){
+  const {x,y,w,h}=o;
+  const z=(a,b)=>spatial?viewer.land.at(a,b):0;
+  const level=o.kind==='bridge'?z(x,y):z(x+Math.floor(w/2),y+Math.floor(h/2));
+  return [[0,0],[w,0],[w,h],[0,h]].map(([i,j])=>{
+    const t=o.kind==='ramp'?z(x+(i?w-1:0),y+(j?h-1:0)):level;
+    return forward([x+i-.5,y+j-.5,t]);
+  });
 }
 const districtPins=$('#districtPins');
 function setupDistricts(){
@@ -419,11 +437,6 @@ function placeDistricts(){
 function draw() {
   if (!initialized || !cw || !ch) return;
   if(spatial){
-    const [sx,sy]=forward([(cols-1)/2,(rows-1)/2,0]);
-    const dx=(Math.abs(viewer.c)*cols+Math.abs(viewer.s)*rows)*scale/2;
-    const dy=((Math.abs(viewer.s)*cols+Math.abs(viewer.c)*rows)*viewer.u+10)*scale/2;
-    ox+=clamp(sx,cw*.38-dx,cw*.62+dx)-sx;
-    oy+=clamp(sy,ch*.38-dy,ch*.62+dy)-sy;
     repaint();
   }else{
   ox=clamp(ox,cw*.38-mapWidth*scale,cw*.62);
@@ -442,7 +455,7 @@ function draw() {
     }
   }
   paintGuide();
-  build.render(terrace&&(activePane==='build'||gridPlan.model().issues.length>0&&!guiding()),activePane==='build',cur,forward,scale,cw,ch);
+  build.render(terrace&&(activePane==='build'||gridPlan.model().issues.length>0&&!guiding()),activePane==='build',cur,outline,cw,ch);
   const from=$('#measureFrom');
   from.hidden=activePane!=='measure' || waiting || (origin[0]===cur[0] && origin[1]===cur[1]);
   if (!from.hidden) position(from,origin);
@@ -452,7 +465,7 @@ function draw() {
   $('#plus').disabled=zoom>=12;
 }
 function modelState(){
-  return {width:cw,height:ch,ox,oy,scale,images:mapImages,things,margin,
+  return {width:cw,height:ch,images:mapImages,things,margin,
    survey:surveyLayer&&!surveyLayer.hidden?surveyLayer:null,
    relief:reliefOn?reliefCanvas:null,numbers:reliefOn&&scale>=17?numbers:null};
 }
@@ -479,11 +492,18 @@ function showAngles(){
 }
 function rotate(yaw,pitch,anchor){
   if(!spatial)return;
-  const pivot=anchor||(zoom===1?zones[0].slice(1,3):inverse(mid()));
-  viewer.turn(yaw,pitch);showAngles();align(pivot);hideHover();draw();
+  const pivot=anchor||viewer.focus;
+  const prior=viewer.distance;
+  viewer.turn(yaw,pitch);showAngles();
+  if(guiding()&&!choosing&&source&&zoom===1){frameGuide();return}
+  if(zoom>1){
+    viewer.fit(cw,ch);
+    zoom=clamp(viewer.home.distance/(orbitDrag?.distance||prior),1.01,12);
+  }
+  align(pivot);hideHover();draw();
 }
 function switchView(on,sync=false){
-  const pivot=zoom===1?zones[0].slice(1,3):inverse(mid());
+  const pivot=zoom===1?zones[0].slice(1,3):spatial?viewer.focus:inverse(mid());
   if(on){
     try{
       if(!viewer)viewer=new IslandView(sceneCanvas);
@@ -496,13 +516,13 @@ function switchView(on,sync=false){
   $('#maproom').classList.toggle('spatial',on);
   tiles.hidden=on;sceneCanvas.hidden=!on;$('#orbit').hidden=!on;
   toggle($('#perspective'),on);
-  const next=on?'切回平面俯视':'切换立体斜视';
+  const next=on?'切回平面俯视':'切换 3D 透视';
   $('#perspective').title=next;$('#perspective').setAttribute('aria-label',next);
   $('#perspective b').textContent=on?'2D':'3D';
-  $('#perspective span').textContent=on?'俯视':'斜视';
-  $('#saveMap span').textContent=on?'导出斜视图':'导出布置图';
-  $('#saveMap').title=on?'导出当前立体视角':'导出可见图层、摆设和标记';
-  $('#saveMap').setAttribute('aria-label',on?'导出当前斜视图 PNG':'导出全岛 PNG');
+  $('#perspective span').textContent=on?'俯视':'透视';
+  $('#saveMap span').textContent=on?'导出透视图':'导出布置图';
+  $('#saveMap').title=on?'导出当前透视视角':'导出可见图层、摆设和标记';
+  $('#saveMap').setAttribute('aria-label',on?'导出当前透视图 PNG':'导出全岛 PNG');
   $('.nav-plan').href=planURL();
   if(sync)history.replaceState(null,'',guideLink());
   if(guiding()&&source){refreshGuide();frameGuide();return}
@@ -514,17 +534,23 @@ $('#turnLeft').onclick=()=>rotate(viewer.yaw-30,viewer.pitch);
 $('#turnRight').onclick=()=>rotate(viewer.yaw+30,viewer.pitch);
 $('#north').onclick=()=>rotate(0,viewer.pitch);
 $('#pitch').oninput=e=>rotate(viewer.yaw,+e.target.value);
+$('#lens').onchange=e=>{
+  const pivot=viewer.focus.slice();
+  viewer.lens=e.target.value;
+  if(guiding()&&source&&!choosing)frameGuide();
+  else {align(pivot);hideHover();draw()}
+};
 sceneCanvas.addEventListener('webglcontextlost',e=>{
   e.preventDefault();if(spatial)viewFallback('context lost');viewer=null;
 });
 function resize() {
   if (!initialized || !stage.clientWidth || !stage.clientHeight) return;
-  const center = cw && ch ? inverse(mid()) : zones[0].slice(1,3);
+  const center=spatial&&viewer.focus?viewer.focus:cw&&ch?inverse(mid()):zones[0].slice(1,3);
   cw=stage.clientWidth; ch=stage.clientHeight;
   if(guiding()&&source&&!choosing){frameGuide();return}
   align(center); draw();
 }
-function hideHover() { $('.hoverpoint').hidden=true; readout(cur); }
+function hideHover() { $('.hoverpoint').hidden=true; $('#cellOutline').hidden=true;readout(cur); }
 function focusPoint(p,z) {zoom=z; align(p); hideHover(); draw();}
 function jump(i) {
   const area=zones[i];
@@ -720,17 +746,17 @@ function loadMap(id) {
 }
 function coordsReset(){
   cur=A.slice();origin=A.slice();ref=0;waiting=false;cw=ch=0;zoom=1;
-  $('.hoverpoint').hidden=true;
+  $('.hoverpoint').hidden=true;$('#cellOutline').hidden=true;
 }
 all('[data-step]').forEach(b=>b.onclick=()=>setStep(+b.dataset.step));
 $('#reset').onclick=()=>{
-  if(spatial)rotate(22,39);
+  if(viewer){viewer.lens=$('#lens').value='normal';viewer.turn(22,39);if(spatial)showAngles()}
   source=null;cur=A.slice(); setHeight(false);setStep(4); switchPane('layers'); chooseBase(0); changeZone(0);
 };
 
 // Pointer events support dragging, a tap to select and two-finger zoom.
 const contacts=new Map();
-let tap=null;
+let tap=null,panZ=0;
 function local(e) {
   const r=stage.getBoundingClientRect();
   return [e.clientX-r.left,e.clientY-r.top];
@@ -748,7 +774,7 @@ stage.oncontextmenu=e=>{if(spatial)e.preventDefault()};
 stage.onpointerdown=e=>{
   if(spatial&&e.button===2&&!contacts.size){
     stage.setPointerCapture(e.pointerId);hideHover();stage.classList.add('dragging');
-    orbitDrag={id:e.pointerId,x:e.clientX,y:e.clientY,yaw:viewer.yaw,pitch:viewer.pitch,pivot:zoom===1?zones[0].slice(1,3):inverse(mid())};return;
+    orbitDrag={id:e.pointerId,x:e.clientX,y:e.clientY,yaw:viewer.yaw,pitch:viewer.pitch,distance:viewer.distance,pivot:viewer.focus};return;
   }
   if(e.button!==0 || contacts.size>=2) return;
   stage.setPointerCapture(e.pointerId);
@@ -756,6 +782,7 @@ stage.onpointerdown=e=>{
   const p=local(e);
   contacts.set(e.pointerId,p);
   tap=contacts.size===1?p:null;
+  if(spatial)panZ=inverse(p)[2];
 };
 stage.onpointermove=e=>{
   if(orbitDrag?.id===e.pointerId){
@@ -767,11 +794,17 @@ stage.onpointermove=e=>{
     const q=inverse(p).slice(0,2).map(Math.round);
     if(!valid(q)){ hideHover(); return; }
     readout(q);
-    const hover=$('.hoverpoint');
-    hover.hidden=false;
-    hover.style.width=hover.style.height=Math.max(8,scale)+'px';
-    hover.style.transform=spatial?'translate(-50%,-50%) scaleY('+viewer.u+') rotate('+viewer.yaw+'deg)':'';
-    position(hover,q); return;
+    if(spatial){
+      const polygon=outline({x:q[0],y:q[1],w:1,h:1});
+      if(polygon.some(([x])=>!Number.isFinite(x))){hideHover();return}
+      $('#cellOutline polygon').setAttribute('points',polygon.map(a=>a.join(',')).join(' '));
+      $('#cellOutline').hidden=false;
+    }else{
+      const hover=$('.hoverpoint');hover.hidden=false;
+      hover.style.width=hover.style.height=Math.max(8,scale)+'px';
+      position(hover,q);
+    }
+    return;
   }
   if(tap && distance(tap,p)<5) return;
   tap=null;
@@ -782,7 +815,9 @@ stage.onpointermove=e=>{
   if(contacts.size===2) {
     changeZoom(newDist/oldDist,newCenter,inverse(oldCenter));
   } else {
-    ox+=newCenter[0]-oldCenter[0]; oy+=newCenter[1]-oldCenter[1]; draw();
+    if(spatial){viewer.pan(oldCenter,newCenter,panZ);scale=viewer.focal/viewer.distance}
+    else{ox+=newCenter[0]-oldCenter[0];oy+=newCenter[1]-oldCenter[1]}
+    draw();
   }
 };
 function release(e) {
@@ -794,6 +829,7 @@ function release(e) {
     selectPoint(cell); put(cell);
   }
   contacts.delete(e.pointerId);
+  if(spatial&&contacts.size===1)panZ=inverse(gesture()[0])[2];
   tap=null;
   if(!contacts.size) stage.classList.remove('dragging');
 }
@@ -919,11 +955,12 @@ async function exportScene(){
   g.scale(c.width/cw,c.height/ch);g.font='bold 13px sans-serif';g.textBaseline='middle';
   for(const pin of pins){
     const [x,y]=forward(pin.p),w=Math.min(200,g.measureText(pin.name).width+18);
+    if(!Number.isFinite(x))continue;
     g.fillStyle='#fff9e7';g.fillRect(x-w/2,y-30,w,23);g.fillStyle='#194b44';g.textAlign='center';g.fillText(pin.name,x,y-18,w-10);
     g.beginPath();g.arc(x,y,4,0,Math.PI*2);g.fill();
   }
   if(guiding()&&!choosing)g.drawImage(gridGuide,0,0,cw,ch);
-  const name=plans[key].title+(guiding()&&!choosing?'-找起点':'')+'-立体斜视图.png';
+  const name=plans[key].title+(guiding()&&!choosing?'-找起点':'')+'-3D 透视图.png';
   const blob=await new Promise(r=>c.toBlob(r,'image/png'));if(!blob)throw Error();
   const link=document.createElement('a');link.href=URL.createObjectURL(blob);link.download=name;
   document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(link.href),30000);

@@ -1,7 +1,7 @@
 'use strict';
-// Orthographic map viewer. One world unit is one terrain cell. North is -Y, up is +Z.
+// Perspective map viewer. One world unit is one terrain cell. North is -Y, up is +Z.
 const IslandView = (() => {
-const layerHeight=2.15, sea=-1.8, rad=Math.PI/180;
+const layerHeight=2.15, sea=-1.8;
 const rgb=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)/255);
 const tone=(c,f)=>c.map(v=>v*f);
 const mix=(a,b,k)=>a.map((v,i)=>v+(b[i]-v)*k);
@@ -40,43 +40,6 @@ class Terrain {
  index(x,y){x=Math.round(x);y=Math.round(y);return x<0||y<0||x>=this.w||y>=this.h?-1:y*this.w+x}
  at(x,y){return this.z[this.index(x,y)]??sea}
 }
-class Lens{
- constructor(){this.turn(22,39)}
- turn(yaw,pitch){
-  this.yaw=(yaw%360+360)%360;this.pitch=Math.max(22,Math.min(68,pitch));
-  this.c=Math.cos(this.yaw*rad);this.s=Math.sin(this.yaw*rad);
-  this.u=Math.sin(this.pitch*rad);this.v=Math.cos(this.pitch*rad);
- }
- fit(w,h){
-  const a=this.land.w+(this.land.snow?0:7),b=this.land.h+(this.land.snow?0:7),c=Math.abs(this.c),s=Math.abs(this.s);
-  return Math.min((w-26)/(a*c+b*s+3),Math.max(90,h-(w<580?146:124))/((a*s+b*c)*this.u+21*this.v+2));
- }
- project([x,y,z=this.land.at(x,y)]){
-  return [this.c*x-this.s*y,(this.s*x+this.c*y)*this.u-z*this.v];
- }
- // Intersect the viewing ray with the grid. Traverse cell boundaries from front to back,
- // including vertical risers so the near plateau wins when multiple cells overlap.
- pick(a,b){
-  const {land,c,s,u,v}=this;
-  const at=z=>{const r=(b+v*z)/u;return [a*c+r*s,-a*s+r*c]};
-  let top=land.steps[0]+.01;
-  const [x,y]=at(top),dx=-s*v/u,dy=-c*v/u;
-  let ix=Math.round(x),iy=Math.round(y),t=0;
-  const sx=Math.sign(dx),sy=Math.sign(dy);
-  let tx=Math.abs(dx)<1e-8?Infinity:(ix+.5*sx-x)/dx;
-  let ty=Math.abs(dy)<1e-8?Infinity:(iy+.5*sy-y)/dy;
-  const stepX=Math.abs(1/dx),stepY=Math.abs(1/dy);
-  while(t<=top-sea+.001){
-    const z=land.at(ix,iy),d=Math.max(t,top-z);
-    if(d<=Math.min(tx,ty)+1e-7){
-      const [px,py]=at(top-d);
-      return [ix+Math.max(-.49999,Math.min(.49999,px-ix)),iy+Math.max(-.49999,Math.min(.49999,py-iy)),top-d];
-    }
-    if(tx<ty){ix+=sx;t=tx;tx+=stepX}else{iy+=sy;t=ty;ty+=stepY}
-  }
-  return [...at(sea),sea];
- }
-}
 // Flat-shaded meshes. Vertex format XYZ, linear tint, surface material.
 class Batch{
  constructor(){this.data=[]}
@@ -109,7 +72,7 @@ function terrainMesh(land){
  const b=new Batch(),{raw,w,h,colors,night,snow}=land;
  const foam=rgb(night?'#94d1f7':'#d6fffc');
  // The sea extends beyond the view. Its surface is independent of the land texture.
- b.plane(-1100,-1100,2400,2400,sea-.015,rgb(night?'#163b68':'#6ecdd3'),5);
+ b.plane(-3200,-3200,6600,6600,sea-.015,rgb(night?'#163b68':'#6ecdd3'),5);
  // A narrow sand skirt matches the non-editable margin in the original map.
  if(!snow){
    const shore=(x,y)=>Math.hypot(Math.max(0,-x,x-w+1),Math.max(0,-y,y-h+1))<=4+.5*Math.sin(x*.125+y*.063);
@@ -414,6 +377,7 @@ attribute vec3 tint;
 attribute float material;
 uniform vec4 lens;
 uniform vec3 eye;
+uniform vec4 camera;
 uniform vec4 frame;
 uniform float scale;
 uniform bool shadowPass;
@@ -434,10 +398,13 @@ void main(){
     gl_Position=vec4(dot(v.xy,lens.xy)*lens.z,v.z*lens.w-.05*depth,
        ((far+near)*depth-2.*far*near)/(far-near),depth);
   }else{
-    vec2 p=vec2(dot(lens.xy,vec2(position.x,-position.y)),dot(lens.yx,position.xy));
-    float depth=p.y*lens.w+position.z*lens.z;
-    p.y=p.y*lens.z-position.z*lens.w;
-    gl_Position=vec4(((frame.xy+scale*p)/frame.zw*2.-1.)*vec2(1.,-1.),-depth/440.,1.);
+    vec3 d=position-camera.xyz;
+    float q=dot(lens.yx,d.xy);
+    float depth=-q*lens.w-d.z*lens.z;
+    vec2 uv=vec2(dot(lens.xy,vec2(d.x,-d.y)),q*lens.z-d.z*lens.w);
+    vec2 clip=((frame.xy*depth+uv*scale)*2./frame.zw-depth)*vec2(1.,-1.);
+    float near=camera.w,far=3600.;
+    gl_Position=vec4(clip,((far+near)*depth-2.*far*near)/(far-near),depth);
   }
 }`;
 const fs=`
@@ -501,8 +468,9 @@ void main(){
     col=col*(1.-ink.a)+ink.rgb;
     if(grid>0.){
       vec2 step1=abs(fract(p+.5)-.5),step5=abs(fract(p/5.+.5)-.5)*5.;
-      float minor=(1.-smoothstep(.15,.82,min(step1.x,step1.y)*scale))*smoothstep(6.,15.,scale);
-      float major=(1.-smoothstep(.12,1.,min(step5.x,step5.y)*scale))*smoothstep(2.2,8.,scale);
+      float pixels=scale*gl_FragCoord.w;
+      float minor=(1.-smoothstep(.15,.82,min(step1.x,step1.y)*pixels))*smoothstep(6.,15.,pixels);
+      float major=(1.-smoothstep(.12,1.,min(step5.x,step5.y)*pixels))*smoothstep(2.2,8.,pixels);
       col=mix(col,vec3(.12,.26,.29),max(major*.27,minor*.16));
     }
   }
@@ -544,7 +512,7 @@ function program(gl){
  if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));
  gl.useProgram(p);return p;
 }
-return class IslandView extends Lens{
+return class IslandView extends IslandLens{
  constructor(canvas){
   super();
   const gl=this.gl=canvas.getContext('webgl',{alpha:false,antialias:true,depth:true,preserveDrawingBuffer:false});
@@ -553,7 +521,7 @@ return class IslandView extends Lens{
   this.canvas=canvas;
   this.attrs=['position','tint','material'].map(k=>gl.getAttribLocation(p,k));
   this.uniform={};
-  for(const k of ['frame','eye','lens','scale','gridSize','spacing','grid','night','shadowPass','heightMap','ground','shade'])
+  for(const k of ['frame','camera','eye','lens','scale','gridSize','spacing','grid','night','shadowPass','heightMap','ground','shade'])
    this.uniform[k]=gl.getUniformLocation(p,k);
   gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);
   for(const a of this.attrs)gl.enableVertexAttribArray(a);
@@ -659,7 +627,7 @@ return class IslandView extends Lens{
   this.lastInk=stamp;
  }
  render(state,output=false){
-  const {width,height,ox,oy,scale,images,things,relief,numbers,margin}=state;
+  const {width,height,images,things,relief,numbers,margin}=state;
   const g=this.gl,u=this.uniform,c=this.canvas;
   if(!height||!width||g.isContextLost())return;
   const eye=state.eye;
@@ -681,10 +649,11 @@ return class IslandView extends Lens{
     g.uniform4f(u.lens,Math.cos(yaw),Math.sin(yaw),1/tanX,width/(height*tanX));
   }else{
     g.uniform3f(u.eye,0,0,0);
+    g.uniform4f(u.camera,...this.eyePos,this.near);
     g.uniform4f(u.lens,this.c,this.s,this.u,this.v);
   }
-  g.uniform4f(u.frame,ox,oy,width,height);
-  g.uniform1f(u.scale,scale);g.uniform2f(u.gridSize,this.land.w,this.land.h);
+  g.uniform4f(u.frame,this.cx||0,this.cy||0,width,height);
+  g.uniform1f(u.scale,this.focal||1);g.uniform2f(u.gridSize,this.land.w,this.land.h);
   g.uniform1f(u.grid,flags[6]?1:0);g.uniform1i(u.night,this.land.night);g.uniform1i(u.heightMap,!!relief);
   const paint=(shadows=false)=>{
     for(const i of layers){
