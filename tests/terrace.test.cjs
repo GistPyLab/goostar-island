@@ -105,3 +105,66 @@ for(const [x,y] of design.links){
  bloom.undo();assert.equal(bloom.model().issues.length,0);
 }
 console.log('Bloom terrain, routes, cameras, independent saves and all district entrances OK');
+
+// Farm load regression. The old 6x3 preview fell into the 24 + 9 region.
+// Four trial plants are additional to the 51 cells visible in precision planting.
+const create=()=>vm.runInContext("Terrace.makePlan('bloom')",sandbox);
+const storageKey='goostar.terrace.v1.bloom',originalSave=saved.get(storageKey);
+const flat=p=>Array.from(p.model().farms,o=>[o.x,o.y]);
+for(const p of [bloom,tafa]){
+ const d=p.model();
+ same(d.farmZones.map(r=>r.count),[18,37]);
+ same(d.farmZones.map(r=>r.total),[3600,7400]);
+ same(d.farmZones.map(r=>r.left),[6400,2600]);
+ for(const r of d.farmZones)assert.equal(d.loads.get(r.k),r.total);
+ assert.equal(p.simulate('plot',[104,90]).reason,'');
+ assert.ok(p.simulate('plot',[105,90]).reason); // path
+ assert.ok(p.simulate('plot',[114,93]).reason); // another bed
+ const old=p.simulate('plot',[114,101]);
+ assert.equal(old.zones.length,1);
+ const [r]=old.zones;
+ assert.equal(r.total-r.beds[3]*200,10200);
+ assert.equal(r.total,11000);
+ assert.match(old.reason,/超出 1000/);
+ p.apply('plot',old);assert.equal(p.model().side.x,104);
+ // Six cells are west of the dividing line, twelve east. A centre-based
+ // calculation or a double count of the original bed would fail this.
+ const split=p.simulate('plot',[111,101]);
+ assert.equal(split.reason,'');
+ same(split.zones.map(z=>z.count),[6,49]);
+ same(split.zones.map(z=>z.total),[1200,9800]);
+ assert.ok(p.simulate('plot',[112,101]).reason);
+}
+const legacy=JSON.parse(originalSave);
+const patch=legacy.units.find(o=>o.kind==='farm'&&o.n===1);
+patch.x=114;patch.y=101;
+const oldJSON=JSON.stringify(legacy);
+saved.set(storageKey,oldJSON);
+const legacyPlan=create();
+assert.equal(legacyPlan.model().issues.filter(t=>t.o.kind==='load').length,1);
+assert.equal(saved.get(storageKey),oldJSON);
+legacyPlan.setProps([{p:[105,92],k:5}]);
+assert.ok(legacyPlan.simulate('plot',[104,90]).reason);
+legacyPlan.setProps([]);
+legacyPlan.apply('plot',legacyPlan.simulate('plot',[104,90]));
+assert.equal(legacyPlan.model().issues.length,0);
+assert.deepEqual(flat(create()),[[114,93],[104,90],[124,93],[125,102]]);
+const kept=o=>o.kind!=='farm'||o.n!==1;
+assert.deepEqual(JSON.parse(saved.get(storageKey)).units.filter(kept),legacy.units.filter(kept));
+legacyPlan.undo();
+assert.equal(legacyPlan.model().farmZones[0].total,11000);
+saved.set(storageKey,originalSave);
+const fresh=create(),east=fresh.model().farmZones[1].k;
+fresh.apply('loads',{values:{[east]:200}});
+assert.equal(fresh.simulate('plot',[111,101]).reason,''); // exactly at 10000
+fresh.apply('loads',{values:{[east]:200.25}});
+assert.match(fresh.simulate('plot',[111,101]).reason,/超出 0.25/);
+assert.equal(create().model().farmZones[1].total,7600.25);
+fresh.apply('loads',{values:{[east]:2601}});
+assert.equal(fresh.model().issues[0].o.kind,'load');
+fresh.undo();fresh.undo();fresh.undo();
+assert.equal(fresh.model().farmZones[1].total,7400);
+assert.equal(tafa.model().farmZones[1].total,7400);
+assert.ok(fresh.simulate('allPlots',[115,93]).reason);
+assert.equal(fresh.simulate('allPlots',[114,93]).reason,'');
+console.log('Farm loads, split boundaries, saved layouts and capacity checks OK');

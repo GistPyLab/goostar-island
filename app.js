@@ -363,7 +363,7 @@ function switchPane(pane, sync=false) {
   if (pane!=='measure' && waiting) chooseBase(0);
   if(wasGuide!==guiding())guideMode(guiding());
   if(sync)history.replaceState(null,'',guideLink());
-  if(terrace&&activePane==='build')build.refresh();
+  if(terrace&&activePane==='build'){build.refresh();if(zoneId()===3)build.openGarden()}
   $('.panes').scrollTop=0;
   describe();
   draw();
@@ -586,6 +586,7 @@ $('#minus').onclick=()=>changeZoom(1/1.5);
 $('#locateBase').onclick=()=>focusPoint(origin,Math.max(zoom,3.5));
 function changeZone(i) {
   jump(i);
+  if(terrace&&activePane==='build'&&i===3)build.openGarden();
   history.replaceState(null,'',guideLink());
   if(guiding())$('.panes').scrollTop=0;
 }
@@ -1177,10 +1178,24 @@ window.addEventListener('message',e=>{
 });
 marketJump.onclick=()=>marketBook.close();
 const build=createConstruction({
-  point:()=>cur,redraw:draw,select(p,z){selectPoint(p);focusPoint(p,z)},zone:changeZone,images:()=>mapImages,
+  point:()=>cur,redraw:draw,select(p,z,plots){
+    selectPoint(p);
+    if(!plots||!cw||!ch){focusPoint(p,z);return}
+    const xs=plots.map(q=>q[0]),ys=plots.map(q=>q[1]);
+    const l=Math.min(...xs)-8,r=Math.max(...xs)+4,t=Math.min(...ys)-4,b=Math.max(...ys)+4;
+    const fit=fitScale(),w=Math.max(180,cw-42),h=Math.max(94,ch-(cw<600?155:182));
+    if(spatial){
+      zoom=viewer.frame([[l,t],[l,b],[r,t],[r,b]],w,h,29);scale=viewer.focal/viewer.distance;
+      hideHover();draw();
+    }else focusPoint([(l+r)/2,(t+b)/2],clamp(Math.min(w/(r-l),h/(b-t),30)/fit,1,12));
+  },zone:changeZone,images:()=>mapImages,
   swap(id){location.hash=planURL(id,plans[id].zones[zoneId()]?zoneId():0)+(guiding()?'/start':activePane==='build'?'/build':'')},
   changed(){
     relief=gridPlan.model().raw;
+    if(zoneId()===3){
+      $('#zoneInfo p').textContent=zones[3][4];
+      if(key==='bloom')$('#districtTip').textContent=zones[3][4];
+    }
     for(let i=0;i<6;i++){
       const image=mapImages[i];image.getContext('2d').clearRect(0,0,image.width,image.height);
       gridPlan.layer(i,image);
@@ -1190,6 +1205,7 @@ const build=createConstruction({
     describe();draw();
   }
 });
+$('#openFarm').onclick=()=>{changeZone(3);switchPane('build',true)};
 $('#buildNow').onclick=()=>{if(key!=='bloom'&&!zoneId()&&!manualCell)changeZone(6);switchPane('build',true)};
 function route() {
   const preview=/^#plan\/(whale|market|tafa|hexia|bloom)\//.test(location.hash)&&location.hash.endsWith('/eye');

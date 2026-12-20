@@ -1,16 +1,61 @@
 'use strict';
 function createConstruction(api){
  const $=s=>document.querySelector(s), all=s=>Array.from(document.querySelectorAll(s));
- const {id,centre,structures,ramps,names,catalog}=Terrace;
+ const {id,centre,structures,ramps,names,catalog,LOAD_LIMIT,CROP_LOAD}=Terrace;
  const modes=$('#buildModes'),kit=$('#kit'),face=$('#face'),marks=$('#buildMarks'),note=$('#buildNote');
  const group=t=>structures.includes(t)?'house':ramps.includes(t)?'ramp':catalog[t]?'bridge':'ground';
  const earth={up:'垫高一层',down:'削低一层',dig:'挖水面',fill:'填水面',undoCell:'还原此格'};
  let plan,kind='bridge',skip=-1,issue=-1,test,tool,near=[],idx=0,current='',shown=false;
+ const scope=$('#gardenScope'),labels=['日用','同种','混种','试种'];
+ const zoneColor=(r,i)=>r.left<0?'#b13921':r.left===0?'#99600c':['#157468','#276397','#7c539a','#ad6427'][i%4];
+ const anchor=()=>scope.value==='plot'?plan.model().side:plan.model().field;
+ function showBudget(preview){
+  const {zones,farms}=preview;
+  $('#loadRows').replaceChildren(...zones.map((r,i)=>{
+   const el=document.createElement('div'),cap=LOAD_LIMIT;
+   el.className='loadRow'+(r.left<0?' alert':r.left===0?' full':'');
+   el.style.setProperty('--region',zoneColor(r,i));
+   const list=r.beds.map((v,j)=>v?labels[j]+v:'').filter(Boolean).join(' · ');
+   const available=r.left<0?'超出 '+(-r.left):r.left===0?'已满':'余 '+r.left;
+   el.innerHTML='<header><b>'+r.name+' · '+r.count+' 格</b><strong>'+r.total+' / '+cap+'</strong></header>'+
+    '<div class="loadBar"><span style="width:'+Math.min(100,100*r.total/cap)+'%"></span></div>'+
+    '<footer><span>'+list+'</span><b>'+available+'</b></footer>';
+   if(r.fixed||r.extra){
+    const line=document.createElement('footer');
+    line.textContent='作物 '+r.count*CROP_LOAD+' ＋ 已知物件 '+r.fixed+' ＋ 补记 '+r.extra;
+    el.append(line);
+   }
+   if(r.left<0&&r.beds[3]&&r.total-r.beds[3]*CROP_LOAD>LOAD_LIMIT){
+    const note=document.createElement('footer');
+    note.textContent='暂不种试种角，'+(r.count-r.beds[3])+' 格也要 '+(r.total-r.beds[3]*CROP_LOAD)+' 点';
+    el.append(note);
+   }
+   return el;
+  }));
+  const side=farms[1],fields=$('#extraFields');
+  const signature=zones.map(r=>r.k+'='+r.extra).join(';');
+  if(signature!==fields.dataset.regions){
+   fields.dataset.regions=signature;
+   fields.replaceChildren(...zones.map(r=>{
+    const label=document.createElement('label'),input=document.createElement('input');
+    label.append(r.name+' · 另加点数',input);
+    input.type='number';input.min='0';input.max=String(LOAD_LIMIT);input.step='0.01';input.inputMode='decimal';
+    input.dataset.region=r.k;input.placeholder='0';input.value=r.extra||'';return label;
+   }));
+  }
+  const steps=(x,y)=>[x&&(x>0?'东':'西')+Math.abs(x)+' 格',y&&(y>0?'南':'北')+Math.abs(y)+' 格'].filter(Boolean).join('、')||'原位';
+  const near='从田口路口往'+steps(side.x-110,side.y-93)+'找到同种田左上角。向右共 6 列，向下共 3 行。';
+  $('#plantGuide').textContent=(preview.blocked.length?'白框标出冲突格。':near)+' 虚线是预计分界，实际以游戏橙线为准。花木和摆设需另计。';
+ }
  const base=m=>m.key==='bloom'?'百花溪':m.key==='tafa'?'塔法':'禾夏对照';
  function setMode(k,t){
   kind=k;skip=-1;near=[];idx=0;note.textContent='';
   for(const b of modes.children)b.setAttribute('aria-pressed',String(b.dataset.kind===k));
   const survey=k==='survey';
+  $('#farmPanel').hidden=$('#farmGuide').hidden=k!=='garden';
+  $('[data-pane=build]').classList.toggle('gardenMode',k==='garden');
+  if(k==='garden')scope.value='plot';
+  $('#extrasPanel').open=false;
   $('#workCounts').classList.toggle('survey',survey);
   $('#confirmBuild').parentElement.hidden=survey;
   const types=k==='garden'||survey?[]:k==='ground'?Object.keys(earth):Object.keys(catalog).filter(a=>group(a)===k);
@@ -23,7 +68,7 @@ function createConstruction(api){
    bridge:'点水面或低谷，自动匹配方向、跨度与两端。绿框可试放，红框需调整。点已有桥可移动或移除。',
    ramp:'点直崖边缘的高地或低地，自动识别上坡方向。每段只跨一层，高端嵌入崖面。',
    house:'点占地的西北角，再选门向。门外浅色方框要留空。选中已有建筑可换房型、方向或位置。',
-   garden:'用箭头整片微调，或点地图指定西北角第一株。四畦和十字田埂一起移动，外围另留一圈。白框提示要避开的格子。田口保留为街道路标。',
+   garden:'点地图指定左上角第一株，或用箭头微调。主田和整园按日用田第一株定位。选择「预览西侧田位」只挪 18 格，确认后生效。',
    ground:'点一格预览，确认后再计入工程量。抬高与削低按格层计，挖水和填水按格计。数据与初始底图比较。'
   }[k]+' 改动保存在本浏览器。';
  }
@@ -31,14 +76,17 @@ function createConstruction(api){
   const m=plan.model(),n=m.issues.length;
   $('#checkTitle').textContent=base(m)+' · '+(n?n+' 处需复核':'未见格位冲突');
   $('#nextIssue').hidden=!n;$('#issueNote').hidden=!n;
-  $('#issueNote').textContent=n?(issue>=0?(issue+1)+' / '+n+'　'+m.issues[issue].o.label+' · '+m.issues[issue].reason:'红色区域有地形或通行冲突，点「下一处」逐个定位。'):'';
+  $('#issueNote').textContent=n?(issue>=0?(issue+1)+' / '+n+'　'+m.issues[issue].o.label+' · '+m.issues[issue].reason:'点「下一处」查看地形、通行或负荷问题。'):'';
   $('#workCounts').innerHTML=['垫高','削低','填水','挖水'].map((a,i)=>'<span style="--change:'+Bloom.legend[i]+'">'+a+'<b>'+m.cost[i]+'</b>'+(i<2?'格层':'格')+'</span>').join('');
   $('#buildNow span').textContent='施工检查 · '+(n?n+' 处需复核':m.key==='bloom'?'地形对照与工程量':'桥梁 / 斜坡 / 建筑');
   $('#terraSummary').textContent=(m.key==='bloom'?'对照塔法初始图统计净改动。桌椅、箱子和花木为布置示意。':m.key==='tafa'?'塔法社区初始图，按平台南沿定位。未读取个人存档。':'沿用塔法布局对照禾夏。红色区域需重新选址。')+
    ' 菜园 55 格 · '+m.anchors.bridge.length+' 桥 '+m.anchors.ramp.length+' 坡 · 改动 '+plan.edited()+' 格。';
   $('#buildUndo').disabled=!plan.undoable();
   const peak=Math.max(0,...m.loads.values());
-  $('#buildRules').textContent='已知物件单区最高估算 '+peak+' / 10000。参考 16 × 16 分区，按中心归区，仅计桥坡和建筑。花木、摊位、作物和自有家具未计，实际负荷以游戏为准。';
+  const high=Math.max(...m.farmZones.map(r=>r.total)),over=high>LOAD_LIMIT;
+  $('#openFarm').classList.toggle('warn',over);
+  $('#openFarm').textContent=(over?'菜园超载 · 去调整':'菜园负荷 · 单区最高')+' '+high+' / '+LOAD_LIMIT;
+  $('#buildRules').textContent='当前图单区最高估算 '+peak+' / '+LOAD_LIMIT+'。按模板 16 × 16 分区，种满时每格作物 '+CROP_LOAD+' 点，花畦按每株 75 点只计种植行，桥坡和建筑按中心归区。装饰花木、家具、摊位等未自动计入，可在菜园补记。游戏橙线和实际读数优先。';
  }
  function init(p){
   plan=p;issue=-1;$('#cutInfo').hidden=p.key!=='bloom';modes.querySelector('[data-kind=survey]').hidden=p.key!=='bloom';
@@ -61,9 +109,10 @@ function createConstruction(api){
    return;
   }
   const selected=editable&&skip===-1&&kind!=='garden';
-  tool=kind==='garden'?'garden':kit.value;
+  tool=kind==='garden'?scope.value:kit.value;
   test=plan.simulate(tool,p,face.selectedIndex,skip);
   const o=test.o,info=$('#buildResult');
+  if(kind==='garden')showBudget(test);
   let desc='',tip='';
   if(selected){
    desc=hit.label===catalog[hit.type][0]?hit.label:hit.label+' · '+catalog[hit.type][0];
@@ -73,7 +122,10 @@ function createConstruction(api){
   }else{
    desc=skip>=0?'移动 '+m.units[skip].label+' · 再点新位置':test.reason?'此处需调整':'可以试放';
    if(test.reason)tip=test.reason;
-   else if(kind==='garden')tip='55 格菜地 · 含外围 15 × 13 格全同层';
+   else if(kind==='garden'){
+    desc=test.unchanged?'当前菜园 · 55 格':'移位预览 · 55 格';
+    tip=test.zones.some(r=>!r.left)?'有分区已满，没有摆设余量。':test.unchanged?'按种满估算，先核对游戏橙线。':'虚线框内按新位置重新计算，确认后更新图纸。';
+   }
    else if(kind==='bridge')tip=(o.orient?'南北':'东西')+'向 · 净跨 '+(Math.max(o.w,o.h)-2)+' 格，'+Math.min(o.w,o.h)+' 格宽，两端同高';
    else if(kind==='ramp')tip='向'+names[o.rot]+'上一层 · 占地 '+o.w+' × '+o.h;
    else if(kind==='house')tip=o.w+' × '+o.h+' 格 · 正门朝'+names[o.rot];
@@ -81,8 +133,8 @@ function createConstruction(api){
    info.className='buildResult '+(test.reason?'bad':'ok');
   }
   info.replaceChildren();const head=document.createElement('b');head.textContent=desc;info.append(head,document.createTextNode(tip));
-  $('#confirmBuild').textContent=kind==='ground'?'确认改造':kind==='garden'?'移动菜园':skip>=0?'确认移放':'确认摆放';
-  $('#confirmBuild').disabled=!!test.reason||selected;
+  $('#confirmBuild').textContent=kind==='ground'?'确认改造':kind==='garden'?(tool==='plot'?'移动 18 格':tool==='garden'?'移动主田':'移动整园'):skip>=0?'确认移放':'确认摆放';
+  $('#confirmBuild').disabled=!!test.reason||!!test.unchanged||selected;
   $('#editMove').disabled=!selected&&skip<0;$('#editMove').textContent=skip>=0?'取消':'移动';
   $('#take').disabled=!selected;$('#near').textContent=near.length?'下一个 '+idx+'/'+near.length:'找可放处';
   current=selected?{o:hit,reason:m.issues.some(a=>a.o===hit)}:test;
@@ -95,19 +147,57 @@ function createConstruction(api){
   const dpi=Math.min(2,devicePixelRatio||1);
   if(marks.width!==Math.round(width*dpi)||marks.height!==Math.round(height*dpi)){marks.width=Math.round(width*dpi);marks.height=Math.round(height*dpi)}
   const g=marks.getContext('2d');g.setTransform(dpi,0,0,dpi,0,0);g.clearRect(0,0,width,height);
-  function shape(o,c){
+  function shape(o,c,opacity='52'){
    const pts=outline(o);
    if(pts.some(([x])=>!Number.isFinite(x)))return;
    g.beginPath();
    for(const [x,y] of pts)g.lineTo(x,y);
-   g.closePath();g.lineWidth=2.2;g.fillStyle=c+'52';g.strokeStyle=c;g.fill();g.stroke();
+   g.closePath();g.lineWidth=2.2;g.fillStyle=c+opacity;g.strokeStyle=c;g.fill();g.stroke();
   }
   const m=plan.model();
   if(building)for(const k of m.changed){const [x,y]=Terrace.xy(k);shape({x,y,w:1,h:1},'#da9823')}
-  for(const {o} of m.issues)shape(o,'#d23628');
+  const preview=building&&kind==='garden'&&current?.zones;
+  for(const {o} of m.issues)if(o.kind!=='load'||!preview)shape(o,'#d23628');
   if(building&&current){
-   const o=current.o;shape(o,current.reason?'#d23628':'#008559');
-   if(o.kind==='garden')for(const cell of current.blocked)shape(cell,'#ffffff');
+   const o=current.o;
+   if(preview){
+    g.save();
+    preview.forEach((r,i)=>{
+     const pts=outline(r),color=zoneColor(r,i);
+     if(pts.some(p=>!p.every(Number.isFinite)))return;
+     g.beginPath();for(const [x,y] of pts)g.lineTo(x,y);g.closePath();
+     g.fillStyle=color+(r.left<0?'32':'0a');g.fill();
+     g.lineWidth=3.6;g.strokeStyle='#fffcefcd';g.stroke();
+     g.setLineDash([7,5]);g.lineWidth=2;g.strokeStyle=color;g.stroke();g.setLineDash([]);
+     const x=(pts[0][0]+pts[1][0])/2,y=(pts[0][1]+pts[1][1])/2;
+     const text=r.name+' · '+r.total,gap=Math.hypot(pts[1][0]-pts[0][0],pts[1][1]-pts[0][1]);
+     g.font='bold 13px system-ui,sans-serif';const w=g.measureText(text).width+20;
+     if(gap<w+8)return;
+     g.beginPath();g.roundRect(x-w/2,y-12,w,24,8);g.fillStyle=color;g.fill();
+     g.textAlign='center';g.textBaseline='middle';g.fillStyle='white';g.fillText(text,x,y+.5);
+    });
+    const pin=outline({x:110,y:93,w:1,h:1}),x=(pin[0][0]+pin[2][0])/2,y=(pin[0][1]+pin[2][1])/2;
+    if(Number.isFinite(x+y)&&Math.hypot(pin[1][0]-pin[0][0],pin[1][1]-pin[0][1])>7){
+     g.beginPath();g.arc(x,y,5,0,7);g.fillStyle='#78472c';g.fill();g.lineWidth=2;g.strokeStyle='#fff9e8';g.stroke();
+     g.font='bold 12px system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';
+     g.beginPath();g.roundRect(x-22,y+9,44,21,8);g.fillStyle='#78472c';g.fill();g.fillStyle='white';g.fillText('田口',x,y+19);
+    }
+    g.restore();
+    const moved=current.farms.filter(f=>tool==='allPlots'||(f.n===1)===(tool==='plot'));
+    for(const f of moved){
+     const old=m.farms[f.n],color=current.reason?'#d23628':'#008559';
+     if(old.x!==f.x||old.y!==f.y)shape(old,'#52635c');
+     shape(f,color,current.unchanged?'08':'52');
+     if(!current.unchanged)for(let y=f.y;y<f.y+f.h;y++)for(let x=f.x;x<f.x+f.w;x++){
+       if(x<0||x>=169||y<0||y>=140)continue;
+       const p=outline({x,y,w:1,h:1});
+       const cx=(p[0][0]+p[2][0])/2,cy=(p[0][1]+p[2][1])/2;
+       if(!Number.isFinite(cx+cy))continue;
+       g.beginPath();g.arc(cx,cy,Math.min(4,Math.hypot(p[0][0]-p[1][0],p[0][1]-p[1][1])*.25),0,2*Math.PI);g.fillStyle=color;g.fill();
+     }
+    }
+    for(const cell of current.blocked)if(cell.x<169&&cell.y<140&&cell.x>=0&&cell.y>=0)shape(cell,'#ffffff');
+   }else shape(o,current.reason?'#d23628':'#008559');
    if(o.kind==='house'){
     const [x,y]=plan.door(o);shape({x,y,w:1,h:1},'#f79b21');
    }
@@ -122,18 +212,45 @@ function createConstruction(api){
   const p=centre(o).map(Math.floor);
   api.select(p,6);status(p);api.redraw();
  }
- modes.onclick=e=>{if(e.target.dataset.kind){setMode(e.target.dataset.kind);if(kind==='garden'){const f=plan.model().field;api.select([f.x,f.y],4.3)}update()}};
+ function positionFarm(p){
+  api.select(p,4.6,[...plan.model().farms.map(f=>centre(f)),p]);update();
+ }
+ function presentFarm(){
+  const f=anchor();positionFarm([f.x,f.y]);
+ }
+ function openGarden(){
+  setMode('garden');presentFarm();
+ }
+ modes.onclick=e=>{
+  const k=e.target.dataset.kind;if(!k)return;
+  if(k==='garden')openGarden();else{setMode(k);update()}
+ };
+ scope.onchange=()=>{note.textContent='';presentFarm()};
+ $('#westPlot').onclick=()=>{
+  scope.value='plot';positionFarm(plan.model().boxes[1].slice(0,2));
+  note.textContent=test.unchanged?'同种田已在西侧推荐位。':test.reason?'推荐位有冲突，可用箭头微调。':'只调整同种田，另外 37 格保持不动。';
+ };
  $('#fieldMove').onclick=e=>{
   const delta=e.target.dataset.shift;if(!delta)return;
-  const [dx,dy]=delta.split(',').map(Number),[x,y]=api.point(),f=plan.model().field;
+  const [dx,dy]=delta.split(',').map(Number),[x,y]=api.point(),f=anchor();
   const pt=dx||dy?[x+dx,y+dy]:[f.x,f.y];
   if(pt[0]<0||pt[0]>=169||pt[1]<0||pt[1]>=140)return;
-  api.select(pt,4.3);update();
+  note.textContent='';positionFarm(pt);
+ };
+ $('#saveExtras').onclick=()=>{
+  const values={};
+  for(const input of all('#extraFields input')){
+   if(!input.reportValidity())return;
+   values[input.dataset.region]=Number(input.value);
+  }
+  plan.apply('loads',{values});change('已保存补记，未移动田块。');
  };
  kit.onchange=()=>{near=[];idx=0;note.textContent='';update()};
  face.onchange=update;
  $('#nextIssue').onclick=()=>{
-  const m=plan.model();issue=(issue+1)%m.issues.length;stats();moveTo(m.issues[issue].o)
+  const m=plan.model();issue=(issue+1)%m.issues.length;stats();
+  const obj=m.issues[issue].o;
+  if(obj.kind==='load')openGarden();else moveTo(obj)
  };
  $('#near').onclick=()=>{
   if(!near.length){
@@ -159,8 +276,8 @@ function createConstruction(api){
   const t=plan.simulate('remove',api.point());if(t.reason)return;
   plan.apply('remove',t);change('已移除，可撤销。');
  };
- $('#buildUndo').onclick=()=>{plan.undo();change('已撤销上一步施工。')};
- $('#restoreBuild').onclick=()=>{plan.apply('reset',{});change('已恢复预设，保留摆设与标记。')};
+ $('#buildUndo').onclick=()=>{plan.undo();change('已撤销上一步施工。');if(kind==='garden')presentFarm()};
+ $('#restoreBuild').onclick=()=>{plan.apply('reset',{});change('已恢复预设，保留摆设与标记。');if(kind==='garden')presentFarm()};
  const routes=[
   ['42 格 · 回家做饭','从家门向南 12 格到田口，向西 9 格到灶前，再向北 12 格、向东 9 格回家。虚线外的田内作业距离另计。',3,[[110,81],[110,93],[101,93],[101,81],[110,81]],['家门','田口','灶前','回巷','']],
   ['双桥环线 · 花市与南圃','从车站进入，顺坡上西岸，经花市桥穿过花摊。沿育花畦回到低地，从归田板桥折返。',6,[[34,123],[34,116],[52,116],[52,87],[70,87],[70,93],[73,93],[73,117],[52,117],[52,116]],['车站','','','西岸','','花摊','','南圃','','']],
@@ -199,5 +316,5 @@ function createConstruction(api){
  }
  $('#routesNow').onclick=()=>showRoute(0);
  all('[data-view]').forEach(b=>b.onclick=()=>api.zone(+b.dataset.view));
- return {init,render,showRoute,survey:()=>kind==='survey',refresh:()=>{shown=false;near=[];idx=0}};
+ return {init,render,openGarden,showRoute,survey:()=>kind==='survey',refresh:()=>{shown=false;near=[];idx=0}};
 }

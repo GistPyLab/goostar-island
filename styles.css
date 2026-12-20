@@ -789,3 +789,34 @@ noscript{display:block;background:#fffbe9;padding:1rem;text-align:center}
  #orbit label{display:none}
  #orbit button{width:30px}
 }
+
+/* Garden estimates use the same zone colours as the map outlines. */
+#openFarm{width:100%;min-height:34px;font-size:.9em;line-height:1.4}
+#openFarm.warn{background:#ffe5d9;color:#97371e;border-color:#de977c}
+[data-pane=build].gardenMode :is(#workCounts,#cutInfo,#editMove,#take){display:none}
+.farmHeading,.loadRow header,.loadRow footer,#extraFields label{display:flex;align-items:center;justify-content:space-between;gap:4px}
+.farmHeading{font-size:.94em;margin-top:.85em}
+.farmHeading span,.loadRow footer{font-size:.87em;color:#46605c}
+#loadRows{margin:.5em 0 .8em;display:grid;gap:7px;font-variant-numeric:tabular-nums}
+.loadRow{border:1px solid #d4e5d7;background:#fffff9;border-radius:11px;padding:.65em .8em;font-size:.91em;line-height:1.45}
+.loadRow header b{color:var(--region)}
+.loadRow header strong{white-space:nowrap}
+.loadRow footer{flex-wrap:wrap}
+.loadRow footer b{color:var(--region)}
+.loadBar{height:6px;border-radius:7px;background:#ebeee4;margin:.4em 0;overflow:hidden}
+.loadBar span{display:block;height:100%;border-radius:7px;background:var(--region)}
+.loadRow.alert{border-color:#d8907f;background:#fff3ea;color:#932e17}
+.loadRow.full{background:#fff4d0;border-color:#e9c170}
+#gardenScope{flex:1}
+#westPlot{color:#79541c;background:#ffebba}
+#plantGuide{font-size:.9em;line-height:1.6;margin:.66em 0;color:#234d48}
+#extrasPanel{margin:.6em 0}
+#extraFields label{font-size:.88em;margin:.4em 0;color:#315f56}
+#extraFields input{width:6.5em;border-radius:7px;padding:.4em .5em;border:1px solid #a4c7b6;background:white;font:inherit}
+#saveExtras{width:100%;font-size:.9em}
+@media(max-width:760px),(max-height:710px){
+ .farmHeading{margin-top:.48em}
+ #loadRows{gap:4px;margin:.3em 0}
+ .loadRow{padding:.35em .65em}
+ .loadBar{height:4px;margin:.26em 0}
+}

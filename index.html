@@ -7,7 +7,7 @@
 <title>星布谷地造岛图鉴 · 全部布局</title>
 <meta name="description" content="花市后街·百花溪、花市后街·塔法、花市后街、双瀑天门、等鲸眨眼等九套规划。直接进入交互布置，读地形高度、量格与高差、分层看图、摆放和导出。">
 <link rel="icon" href="assets/ui/mark.svg" type="image/svg+xml">
-<link rel="stylesheet" href="styles.css?v=persp1">
+<link rel="stylesheet" href="styles.css?v=farm1">
 <link rel="stylesheet" href="snow/snow.css?v=whale1">
 <script src="relief.js?v=island3" defer></script>
 <script src="whale.js?v=market1" defer></script>
@@ -16,14 +16,14 @@
 <script src="anchors.js?v=island3" defer></script>
 <script src="terrain.js?v=persp1" defer></script>
 <script src="bloom.js?v=persp1" defer></script>
-<script src="terrace.js?v=persp1" defer></script>
-<script src="construction.js?v=persp1" defer></script>
+<script src="terrace.js?v=farm1" defer></script>
+<script src="construction.js?v=farm1" defer></script>
 <script src="projection.js?v=persp1" defer></script>
 <script src="software.js?v=persp2" defer></script>
 <script src="oblique.js?v=persp2" defer></script>
 <script src="locator.js?v=persp1" defer></script>
 <script src="pier.js?v=persp1" defer></script>
-<script src="app.js?v=persp2" defer></script>
+<script src="app.js?v=farm1" defer></script>
 </head>
 <body>
 <svg style="display:none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -186,6 +186,7 @@
      </div>
      <button id="buildNow"><svg><use href="#grid"/></svg><span>施工检查</span><svg><use href="#chev"/></svg></button>
      <div class="terraActions"><button data-view="5">花摊</button><button data-view="6">主桥</button><button data-view="3">菜园</button><button id="routesNow">动线</button></div>
+     <button id="openFarm" class="secondary">菜园负荷</button>
      <p class="quiet" id="terraSummary"></p>
     </div>
     <div id="oldInfo" class="quiet" hidden></div>
@@ -237,13 +238,29 @@
      <p id="cutInfo" class="quiet" hidden></p>
      <div class="buildModes" id="buildModes"><button data-kind="survey" hidden>对照</button><button data-kind="bridge">桥梁</button><button data-kind="ramp">斜坡</button><button data-kind="house">建筑</button><button data-kind="ground">地形</button><button data-kind="garden">菜园</button></div>
      <div class="buildPair"><select id="kit" aria-label="选择建造物件"></select><select id="face" aria-label="选择正门朝向"><option>朝南</option><option>朝西</option><option>朝北</option><option>朝东</option></select><button id="near">找可放处</button></div>
+     <div id="farmPanel" hidden>
+      <div class="farmHeading"><strong>菜园负荷</strong><span>每格 200 · 每区 10000</span></div>
+      <div id="loadRows" aria-live="polite"></div>
+      <div class="buildPair">
+       <select id="gardenScope" aria-label="选择移动的田块"><option value="plot">同种田 · 18 格</option><option value="garden">主田 · 37 格</option><option value="allPlots">全部 · 55 格</option></select>
+       <button id="westPlot">预览西侧田位</button>
+      </div>
+     </div>
      <div id="fieldMove" class="terraActions" hidden><button data-shift="-1,0">← 西</button><button data-shift="1,0">东 →</button><button data-shift="0,-1">↑ 北</button><button data-shift="0,1">南 ↓</button><button data-shift="0,0">原位</button></div>
      <div class="buildResult" id="buildResult" role="status"></div>
      <div class="terraActions"><button id="confirmBuild">确认摆放</button><button id="editMove">移动</button><button id="take">移除</button><button id="buildUndo">撤销</button></div>
      <p id="buildNote" role="status"></p>
+     <div id="farmGuide" hidden>
+      <p id="plantGuide"></p>
+      <details id="extrasPanel"><summary>补记花木、摆设等负荷</summary>
+       <p>按游戏橙线核对分区。仅填图中未计入的点数，别重复加上作物、建筑、桥坡和花畦。留空可清零。</p>
+       <div id="extraFields"></div><button class="secondary" id="saveExtras">保存补记</button>
+      </details>
+     </div>
      <p class="quiet" id="buildHelp"></p>
      <details><summary>图纸、区域负荷与规则来源</summary><div id="buildRules"></div>
      <p>住宅按建筑包预留，编号为示例户型。桥按整格两岸和 3–6 格净跨筛查。斜坡连接相邻层，坡头嵌入崖面。黄色走道按中线检查。原貌图避让切角，百花溪按整格修直，未模拟半格吸附、全部水体封边、物件碰撞和解锁限制。</p>
+     <p><a href="https://petitcatalog.com/guides/area-load" target="_blank" rel="noopener">作物负荷参考 ↗</a>　<a href="https://gamewith.ai/petitplanet/zh-hans/articles/area-load" target="_blank" rel="noopener">区域上限 ↗</a></p>
      <p><a href="https://gamewith.ai/petitplanet/zh-hans/articles/planet-building-guide" target="_blank" rel="noopener">建造指南 ↗</a>　<a href="https://gamewith.ai/petitplanet/zh-hans/articles/house-location-and-moving" target="_blank" rel="noopener">房型尺寸 ↗</a></p>
      <p>初始地形与参数参考 <a href="https://github.com/Stry233/PetitMaker/tree/b334d02681a93476af30f55582883b2c6470b141" target="_blank" rel="noopener">谷地工坊 ↗</a>。Copyright 2026 PetitMaker contributors · <a href="https://github.com/Stry233/PetitMaker/blob/b334d02681a93476af30f55582883b2c6470b141/LICENSE" target="_blank" rel="noopener">FSL-1.1-ALv2</a>。</p>
      <button id="restoreBuild">恢复预设施工图（可撤销）</button></details>

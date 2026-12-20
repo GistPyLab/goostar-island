@@ -2,6 +2,15 @@
 
 [全部布局](https://gistpylab.github.io/goostar-island/)　·　[花市后街 · 百花溪](https://gistpylab.github.io/goostar-island/#plan/bloom)　·　[花市后街 · 塔法](https://gistpylab.github.io/goostar-island/#plan/tafa)　·　[花市后街原版](https://gistpylab.github.io/goostar-island/#plan/market)　·　[等鲸眨眼](https://gistpylab.github.io/goostar-island/#plan/whale)　·　[双瀑天门](https://gistpylab.github.io/goostar-island/#plan)　·　[梅隐雪泉乡](https://gistpylab.github.io/goostar-island/#plan/plum)　·　[六芒萤雪谷](https://gistpylab.github.io/goostar-island/#plan/crystal)　·　[抱抱熊拼布镇](https://gistpylab.github.io/goostar-island/#plan/bear)　·　[弦月灯港](https://gistpylab.github.io/goostar-island/#plan/moon)
 
+## 菜园分区与负荷
+
+[百花溪菜园](https://gistpylab.github.io/goostar-island/#plan/bloom/3/build)　·　[塔法原貌菜园](https://gistpylab.github.io/goostar-island/#plan/tafa/3/build)　·　[百花溪透视检查](https://gistpylab.github.io/goostar-island/#plan/bloom/3/3d/build)
+
+- 田口是灶前横路和自宅南北路的交点。由此往西 6 格、北 3 格是同种田左上角，往右排 6 列、往下共 3 行。西区 18 格作物占 3600 点。东区日用 24 格、混种 9 格、试种 4 格在原位，作物合计 7400 点。
+- 旧图把 24、9 和 18 格放在同一区，51 格需 10200 点，连试种角一起共 11000 点。旧施工存档保留原位。打开「施工 → 菜园」，点「预览西侧田位」，核对分界和地形后点「移动 18 格」。可撤销，其他田块和标记保留。
+- 每个 16 × 16 区域独立估算，上限 10000 点。按已种满计算，作物每格 200 点，花畦只计种植行每株 75 点，已知建筑、桥坡按中心归区。田块跨界逐格拆分。到达上限会显示已满，超出后禁止确认移入。分界来自模板，按游戏橙线核对。未计入的花木和家具等可按区补记，补记绑定区域，移动田块时不会一起移动。
+- 参数参考 [作物与区域负荷](https://petitcatalog.com/guides/area-load)、[区域上限](https://gamewith.ai/petitplanet/zh-hans/articles/area-load) 以及下方的社区模板。这里不读取游戏存档。
+
 ## 花市后街 · 百花溪
 
 [全岛 15 区](https://gistpylab.github.io/goostar-island/#plan/bloom)　·　[俯瞰北台地](https://gistpylab.github.io/goostar-island/#plan/bloom/17/3d)　·　[西岸手作院起点](https://gistpylab.github.io/goostar-island/#plan/bloom/20/start)　·　[东池观瀑](https://gistpylab.github.io/goostar-island/#plan/bloom/27/eye)　·　[地形对照](https://gistpylab.github.io/goostar-island/#plan/bloom/build)
@@ -19,9 +28,9 @@
 
 - 先在平台南沿正中找外侧第一格平地。偶数宽取偏东一格，当作 A 点。车站上岸处是备用地标 B。A 向南 2 格到晒谷场，再向东 12 格到灶前、9 格到田口。家门、田口、灶前和回巷构成 42 格矩形环路。
 - 原河道上保留 5 格水的花市桥与下游 3 格水的归田板桥。两处斜坡均上升一层。点「施工」查看冲突、自动寻找桥坡位置或更换户型与朝向。地图上的彩框用于预览，点确认才会写入。点选已有设施后可移动或移除。
-- 「施工 → 菜园」按西北角第一株定位，四畦和田埂一起平移，复核 15 × 13 格。工程量按当前图和初始模板的净差统计，垫高与削低按格层计，挖水与填水按格计。橙框表示改动。图层里的「水系高地」可单独看地形。
+- 「施工 → 菜园」可单移同种田、主田或整园。主田以日用田西北角定位，含田埂复核 15 × 13 格。单移同种田只检查 6 × 3 格及各区负荷。工程量按当前图和初始模板的净差统计，垫高与削低按格层计，挖水与填水按格计。橙框表示改动。图层里的「水系高地」可单独看地形。
 - 施工记录、物件、标记和定位进度分别保存在当前浏览器。塔法与禾夏的存储互相独立。禾夏为同一布局的对照，切换后查看标红位置。原版和其他六套方案仍在原路径，保留原图与旧版工具。
-- 地形来自社区初始模板，未读取玩家存档。网格包含外围海岸。预设收菜路线按路口中心测量，建筑移位后要自行复量。家园与商店等按社区参考占地，友邻用 5 × 6、6 × 6 两种示例建筑包。高度图简化切角。净跨、坡面和重叠按整格初筛，仍需在游戏中试放。区域负荷只估算已知桥坡和房屋。
+- 地形来自社区初始模板，未读取玩家存档。网格包含外围海岸。预设收菜路线按路口中心测量，建筑移位后要自行复量。家园与商店等按社区参考占地，友邻用 5 × 6、6 × 6 两种示例建筑包。高度图简化切角。净跨、坡面和重叠按整格初筛，仍需在游戏中试放。菜园分区规则见上方说明。
 - 地形与物件数据参考 [PetitMaker](https://github.com/Stry233/PetitMaker/tree/b334d02681a93476af30f55582883b2c6470b141) 的塔法、禾夏模板、物件目录与规则。Copyright 2026 PetitMaker contributors · [FSL-1.1-ALv2](https://github.com/Stry233/PetitMaker/blob/b334d02681a93476af30f55582883b2c6470b141/LICENSE)。本项目的 `terrain.js` 保存转换后的地形。另见 [建造指南](https://gamewith.ai/petitplanet/zh-hans/articles/planet-building-guide) 和 [搬家与建筑包](https://gamewith.ai/petitplanet/zh-hans/articles/house-location-and-moving)。
 - 运行 `node tests/terrace.test.cjs` 可检查预设、坡道、双排桥位、菜园移动、工程量与存储隔离。
 
