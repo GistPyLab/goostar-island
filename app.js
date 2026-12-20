@@ -507,7 +507,7 @@ function switchView(on,sync=false){
   if(on){
     try{
       if(!viewer)viewer=new IslandView(sceneCanvas);
-      if(viewer.gl.isContextLost())throw Error('WebGL context lost');
+      if(viewer.gl?.isContextLost())throw Error('WebGL context lost');
       viewer.build(key,relief,cols,rows);
       showAngles();
     }catch(err){viewFallback(err);return}
@@ -1132,7 +1132,7 @@ function openPier(){
   if(!gridPlan||pier.open)return;
   try{
     if(!viewer)viewer=new IslandView(sceneCanvas);
-    if(viewer.gl.isContextLost())throw Error('WebGL context lost');
+    if(viewer.gl?.isContextLost())throw Error('WebGL context lost');
     viewer.build(key,relief,cols,rows);
     $('#pierTitle').lastChild.textContent=terrace?'花市平视':'候船亭平视';
     $('#pierFrame').setAttribute('aria-label',terrace?'花市街口平视，左右拖动可移动机位':'候船亭三维透视预览，左右拖动可移动机位');

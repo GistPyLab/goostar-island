@@ -516,9 +516,16 @@ return class IslandView extends IslandLens{
  constructor(canvas){
   super();
   const gl=this.gl=canvas.getContext('webgl',{alpha:false,antialias:true,depth:true,preserveDrawingBuffer:false});
-  if(!gl)throw Error('WebGL unavailable');
-  const p=program(gl);
   this.canvas=canvas;
+  this.groups=[];
+  this.paint=document.createElement('canvas');
+  if(!gl){
+    this.size=1536;
+    this.paint.width=this.paint.height=this.size;
+    this.software=new CanvasIsland(canvas);
+    return;
+  }
+  const p=program(gl);
   this.attrs=['position','tint','material'].map(k=>gl.getAttribLocation(p,k));
   this.uniform={};
   for(const k of ['frame','camera','eye','lens','scale','gridSize','spacing','grid','night','shadowPass','heightMap','ground','shade'])
@@ -526,8 +533,7 @@ return class IslandView extends IslandLens{
   gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);
   for(const a of this.attrs)gl.enableVertexAttribArray(a);
   this.size=Math.min(2048,gl.getParameter(gl.MAX_TEXTURE_SIZE),gl.getParameter(gl.MAX_RENDERBUFFER_SIZE));
-  this.groups=[];
-  this.paint=document.createElement('canvas');this.paint.width=this.paint.height=this.size;
+  this.paint.width=this.paint.height=this.size;
   this.texture=gl.createTexture();this.shadow=gl.createTexture();
   this.fbo=gl.createFramebuffer();
   gl.bindFramebuffer(gl.FRAMEBUFFER,this.fbo);
@@ -546,6 +552,7 @@ return class IslandView extends IslandLens{
  }
  upload(i,b){
   const g=this.gl;
+  if(this.software){this.groups[i]={data:new Float32Array(b.data)};this.lit=null;return}
   if(this.groups[i])g.deleteBuffer(this.groups[i].buf);
   const buf=g.createBuffer();
   g.bindBuffer(g.ARRAY_BUFFER,buf);
@@ -618,6 +625,7 @@ return class IslandView extends IslandLens{
       if(flags[3])for(const [x,y,w,d] of islandAnchors.moon.house)glow(x,y+d/2,4,.54);
     }
   }
+  if(this.software){this.software.texture(this.paint);this.lastInk=stamp;return}
   g.activeTexture(g.TEXTURE0);g.bindTexture(g.TEXTURE_2D,this.texture);
   g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);
   g.texImage2D(g.TEXTURE_2D,0,g.RGBA,g.RGBA,g.UNSIGNED_BYTE,this.paint);
@@ -629,13 +637,14 @@ return class IslandView extends IslandLens{
  render(state,output=false){
   const {width,height,images,things,relief,numbers,margin}=state;
   const g=this.gl,u=this.uniform,c=this.canvas;
-  if(!height||!width||g.isContextLost())return;
+  if(!height||!width||g?.isContextLost())return;
   const eye=state.eye;
   // A clean preview shows the finished build with no route decals, map grid or height tint.
   const flags=eye?[true,true,true,true,true,false,false]:images.map(el=>!el.hidden);
   const layers=eye?[0,1,2,3,4,5,6,7]:relief?[0]:[0,1,2,3,4,5,6].filter(i=>i===0||i===6||flags[i]);
   if(this.land.plan&&!relief&&(eye?!state.removeScreen:flags[5]))layers.push(8);
-  const resolution=Math.min(output?2:Math.max(1,window.devicePixelRatio||1),output?4096/Math.max(width,height):2400/Math.max(width,height),this.size*2/Math.max(width,height));
+  const ratio=this.software?Math.min(output?2:1.25,Math.sqrt((output?3500000:1150000)/(width*height))):output?2:Math.max(1,window.devicePixelRatio||1);
+  const resolution=Math.min(ratio,output?4096/Math.max(width,height):2400/Math.max(width,height),this.size*2/Math.max(width,height));
   const w=Math.round(width*resolution),h=Math.round(height*resolution);
   if(c.width!==w||c.height!==h){c.width=w;c.height=h}
   this.updateObjects(things);
@@ -645,8 +654,13 @@ return class IslandView extends IslandLens{
     const [x,y,z]=eye, [tx,ty]=state.gaze||this.land.plan.gaze||this.land.plan.anchors.screen[0];
     const yaw=Math.atan2(tx-x,y-ty);
     const tanX=Math.max(.635,.296*width/height);
-    g.uniform3f(u.eye,x,y,z+(this.land.plan.gaze?Math.max(0,this.land.at(x,y)):0));
-    g.uniform4f(u.lens,Math.cos(yaw),Math.sin(yaw),1/tanX,width/(height*tanX));
+    this.streetEye=[x,y,z+(this.land.plan.gaze?Math.max(0,this.land.at(x,y)):0)];
+    this.streetLens=[Math.cos(yaw),Math.sin(yaw),1/tanX,width/(height*tanX)];
+  }
+  if(this.software){this.software.render(this,layers,flags,state);return}
+  if(eye){
+    g.uniform3f(u.eye,...this.streetEye);
+    g.uniform4f(u.lens,...this.streetLens);
   }else{
     g.uniform3f(u.eye,0,0,0);
     g.uniform4f(u.camera,...this.eyePos,this.near);
