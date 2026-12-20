@@ -808,7 +808,19 @@ noscript{display:block;background:#fffbe9;padding:1rem;text-align:center}
 .loadRow.alert{border-color:#d8907f;background:#fff3ea;color:#932e17}
 .loadRow.full{background:#fff4d0;border-color:#e9c170}
 #gardenScope{flex:1}
-#westPlot{color:#79541c;background:#ffebba}
+#westPlot{width:100%;color:#79541c;background:#ffebba;margin-bottom:.55em;border:none}
+#startPlot{background:#117560;color:#fff;padding-inline:1em}
+#startPlot:hover{color:white;background:#0f624f}
+.gardenMode.trial #startPlot{background:#ffe3c5;color:#823d17}
+.gardenMode:not(.trial) #confirmBuild,.gardenMode #buildUndo:disabled,.gardenMode.trial :is(#buildUndo,#extrasPanel){display:none}
+.gardenMode:not(.trial) #constructionActions:has(#buildUndo:disabled){display:none}
+.gardenMode #buildResult{margin-top:.62em}
+#farmTrial{display:flex;align-items:center;gap:10px;padding:5px 5px 5px 14px;border-radius:20px;box-shadow:0 2px 8px #27473528;position:absolute;right:14px;top:75px;z-index:3;background:#154e46;color:#fffdf3;font-size:14px;max-width:calc(100% - 22px);pointer-events:none}
+#farmTrial.bad{background:#993518}
+#endTrial{border-radius:20px;padding:.5em .85em;color:#27453f;background:#fffdf1;font-weight:700;pointer-events:auto;white-space:nowrap}
+@container (max-width:760px){#farmTrial{top:55px;right:10px;padding:4px 4px 4px 11px;gap:7px;font-size:12px}}
+#maproom:has(#heightKey:not([hidden])) #farmTrial{top:auto;bottom:80px}
+@container (max-width:740px){#maproom.spatial #farmTrial{top:54px;bottom:auto}}
 #plantGuide{font-size:.9em;line-height:1.6;margin:.66em 0;color:#234d48}
 #extrasPanel{margin:.6em 0}
 #extraFields label{font-size:.88em;margin:.4em 0;color:#315f56}

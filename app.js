@@ -355,6 +355,7 @@ function selectPoint(p) {
   describe(); draw();
 }
 function switchPane(pane, sync=false) {
+  if(terrace)build.stopTrial();
   const wasGuide=guiding();
   activePane=pane;
   pick(-1);
@@ -553,6 +554,7 @@ function resize() {
 function hideHover() { $('.hoverpoint').hidden=true; $('#cellOutline').hidden=true;readout(cur); }
 function focusPoint(p,z) {zoom=z; align(p); hideHover(); draw();}
 function jump(i) {
+  if(terrace)build.stopTrial();
   const area=zones[i];
   zoneSelect.value=String(i);
   if(key==='bloom'){
@@ -671,6 +673,7 @@ function setHeight(on){
 }
 $('#heightBtn').onclick=()=>setHeight(!reliefOn);
 function loadMap(id) {
+  build.stopTrial();
   const token=++rendering;loaded=false;orbitDrag=null;
   key=id;terrace=key==='bloom'||key==='tafa'||key==='hexia';whale=key==='whale';market=key==='market';gridPlan=islandPlans[key];snow=key!=='gate'&&!gridPlan;
   interval=market||terrace?6:5;
@@ -688,6 +691,11 @@ function loadMap(id) {
   locationKey='goostar.island.notes.v1'+(key==='gate'?'':'.'+key);
   storeKey='goostar.island.objects.v1'+(key==='gate'?'':'.'+key);
   pins=[];things=[];undos=[];writable=true;$('#note').value='';$('#pinStatus').textContent='';
+  readThings();
+  if(terrace){
+    gridPlan.setProps(things);
+    if(writable)gridPlan.adaptLegacyFarm();
+  }
   contacts.clear();tap=null;stage.classList.remove('dragging');
   $('#terraTools').hidden=$('[data-tab="build"]').hidden=!terrace;
   $('#planner').classList.toggle('terra',terrace);
@@ -743,7 +751,7 @@ function loadMap(id) {
     }
     return img;
   });
-  loadNotes();initThings();resize();switchPane('layers');chooseBase(0);setStep(4);setHeight(false);
+  loadNotes();displayThings();resize();switchPane('layers');chooseBase(0);setStep(4);setHeight(false);
 }
 function coordsReset(){
   cur=A.slice();origin=A.slice();ref=0;waiting=false;cw=ch=0;zoom=1;
@@ -847,7 +855,8 @@ stage.onkeydown=e=>{
     if(x<24||y<64||x>cw-50||y>ch-52) focusPoint(p,zoom);
   } else if(e.key==='Escape'&&guiding()&&choosing)$('#cancelBase').click();
   else if(e.key==='Enter') put(cur);
-  else if(e.key==='Escape') pick(-1);
+  else if(e.key==='Escape'&&activePane==='build'&&terrace&&build.cancelTrial())e.preventDefault();
+  else if(e.key==='Escape')pick(-1);
   else if(e.key==='+'||e.key==='=') changeZoom(1.5);
   else if(e.key==='-') changeZoom(1/1.5);
 };
@@ -908,12 +917,11 @@ function displayThings(note='') {
   $('#undo').disabled=!undos.length;
   $('#propStatus').textContent=note+' 已添加 '+things.length+' 件。'+historyText();
 }
-function initThings() {
+function readThings() {
   try {
     const list=JSON.parse(localStorage.getItem(storeKey)||'[]');
     if(Array.isArray(list)) things=list.filter(v=>v && valid(v.p) && Number.isInteger(v.k) && objects[v.k]);
   } catch { writable=false; }
-  displayThings();
 }
 function saveThings(message) {
   try {localStorage.setItem(storeKey,JSON.stringify(things));writable=true;}
@@ -1208,6 +1216,7 @@ const build=createConstruction({
 $('#openFarm').onclick=()=>{changeZone(3);switchPane('build',true)};
 $('#buildNow').onclick=()=>{if(key!=='bloom'&&!zoneId()&&!manualCell)changeZone(6);switchPane('build',true)};
 function route() {
+  build.stopTrial();
   const preview=/^#plan\/(whale|market|tafa|hexia|bloom)\//.test(location.hash)&&location.hash.endsWith('/eye');
   const match=(preview?location.hash.slice(0,-4):location.hash).match(/^#plan(?:\/(gate|plum|crystal|bear|moon|whale|market|tafa|hexia|bloom))?(?:\/(\d+))?(\/3d)?(\/start|\/build)?$/);
   const plan=!!match,id=plan?(match[1]||'gate'):(key||'gate');

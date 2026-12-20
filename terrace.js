@@ -392,6 +392,27 @@ function makePlan(key){
   save();
  }
  function model(){if(!data)load();return data}
+ // Run only after personal props have loaded. Migrate the untouched legacy
+ // layout in memory, leaving its saved copy intact until the next explicit edit.
+ function adaptLegacyFarm(){
+  const m=model();
+  if(key==='hexia'||state.farmRevision||m.farms.length!==4||
+     m.farmZones.length!==1||m.farmZones[0].left>=0)return false;
+  const originalPositions=m.farms.every((o,n)=>{
+   const [x,y,w,h]=boxes[n];
+   return o.n===n&&o.x===(n===1?114:x)&&o.y===(n===1?101:y)&&o.w===w&&o.h===h;
+  });
+  if(!originalPositions)return false;
+  const fit=garden(boxes[1][0],boxes[1][1],'plot');
+  if(fit.reason)return false;
+  // Undo also records the decision to retain the old location on later visits.
+  state.farmRevision=2;
+  history.push(structuredClone(state));
+  m.side.x=fit.o.x;m.side.y=fit.o.y;
+  calculate();
+  data.rebalanced=true;
+  return true;
+ }
  function extra(p,k){
   if(k===7)return '请在「施工」选择房型和门向。';
   if(!walkable(...p))return '需在完整的可用平地摆放。';
@@ -400,7 +421,7 @@ function makePlan(key){
   if(k<4)for(let a=p[0]-1;a<=p[0]+1;a++)for(let b=p[1]-1;b<=p[1]+1;b++)if(state.units[data.used.get(id(a,b))]?.kind==='house')return '树木与房屋之间请留一格。';
   return '';
  }
- return {key,title,zones,A,B,references,defaultBase,width:W,height:H,door,model,simulate,apply,hints,extra,
+ return {key,title,zones,A,B,references,defaultBase,width:W,height:H,door,model,simulate,apply,hints,extra,adaptLegacyFarm,
   layer:(i,canvas)=>paint(i,canvas,model()),undo(){if(history.length){state=history.pop();save()}},
   undoable:()=>history.length,saved:()=>canSave,edited:()=>model().earthCells,
   setProps(things){data.props=new Set(things.map(t=>id(...t.p)))},

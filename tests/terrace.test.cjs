@@ -168,3 +168,42 @@ assert.equal(tafa.model().farmZones[1].total,7400);
 assert.ok(fresh.simulate('allPlots',[115,93]).reason);
 assert.equal(fresh.simulate('allPlots',[114,93]).reason,'');
 console.log('Farm loads, split boundaries, saved layouts and capacity checks OK');
+
+// A tap on the intersection reported in the UI is not a committed move.
+// Even an explicit invalid trial must leave both current region totals intact.
+const snapshot=f=>Array.from(f.model().farmZones,z=>z.total);
+const onRoad=fresh.simulate('plot',[121,98]);
+assert.equal(onRoad.blocked.length,8);
+assert.equal(onRoad.zones[0].total,11000);
+assert.deepEqual(snapshot(fresh),[3600,7400]);
+fresh.apply('plot',onRoad);
+assert.deepEqual(snapshot(fresh),[3600,7400]);
+assert.equal(fresh.adaptLegacyFarm(),false);
+
+saved.set(storageKey,oldJSON);
+const upgrade=create();
+assert.equal(upgrade.adaptLegacyFarm(),true);
+assert.deepEqual(snapshot(upgrade),[3600,7400]);
+assert.deepEqual(flat(upgrade),[[114,93],[104,90],[124,93],[125,102]]);
+assert.equal(saved.get(storageKey),oldJSON);
+assert.equal(upgrade.adaptLegacyFarm(),false);
+upgrade.undo();
+assert.deepEqual(snapshot(upgrade),[11000]);
+assert.equal(create().adaptLegacyFarm(),false);
+for(const modify of [
+ o=>o.extraLoads={'7,7':6500},
+ o=>o.units.find(f=>f.kind==='farm'&&f.n===1).x++,
+ o=>o.edits[105+169*91]='2'
+]){
+ const copy=JSON.parse(oldJSON);modify(copy);
+ const json=JSON.stringify(copy);
+ saved.set(storageKey,json);
+ assert.equal(create().adaptLegacyFarm(),false);
+ assert.equal(saved.get(storageKey),json);
+}
+saved.set(storageKey,oldJSON);
+const withProps=create();withProps.model();withProps.setProps([{p:[105,91],k:5}]);
+assert.equal(withProps.adaptLegacyFarm(),false);
+assert.equal(saved.get(storageKey),oldJSON);
+saved.set(storageKey,originalSave);
+console.log('Current vs trial loads, in-memory upgrade, undo and personal props OK');
