@@ -640,3 +640,41 @@ noscript{display:block;background:#fffbe9;padding:1rem;text-align:center}
  .pier-height label{font-size:12px;gap:5px}
  #pierPosition,#pierReveal{font-size:11px;top:9px}
 }
+
+/* The two 144 × 128 winter plans sit together above the four postcards. */
+@media(min-width:791px){
+ .featured{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(13px,1.55vw,32px)}
+ .featured .whaleCard{min-width:0}
+ .featured .whaleMain{display:block}
+ .featured .whaleMain img{height:auto;aspect-ratio:2.05}
+ .featured .whaleMain div{padding:.62em .85vw .42em;display:grid;grid-template-columns:auto auto;gap:4px 2px;align-items:center;justify-content:space-between}
+ .featured .whaleMain h3{font-size:clamp(16px,1.48vw,28px)}
+ .featured .whaleMain span{font-size:clamp(12px,1.02vw,18px)}
+ .featured .whaleMain p{grid-area:2/1/3/3;margin:0;font-size:clamp(12px,1vw,18px)}
+ .featured .whaleShortcuts{position:static;display:grid;grid-template-columns:1fr 1fr;gap:.55em;margin:.25em .85vw .62em}
+ .featured .whaleShortcuts a{padding:.52em .1em}
+}
+@media(min-width:791px) and (max-width:980px){
+ .featured .whaleMain h3{font-size:15px}
+ .featured .whaleMain span{font-size:11.5px}
+ .featured .whaleCard>button{left:6px;top:5px}
+}
+#marketTools{display:grid;grid-template-columns:1.1fr 1fr 1fr;gap:5px;margin-top:.55em}
+#marketTools button{border-radius:10px;padding:.66em 0;font-size:.87em;background:#e1efe6;gap:.24em}
+#marketTools button:first-child{background:#ffe6a3;color:#69461b}
+#marketTools button:hover{background:#c8e6da}
+#marketBook{width:min(1500px,96vw);height:93dvh;padding:0;background:#faf8ee;overflow:hidden}
+#marketBook[open]{display:flex;flex-direction:column}
+#marketBook .modal-head{padding:12px 2.5%;border-bottom:1px solid #d8dec9;background:#fffdf1}
+#marketBook .modal-head h2{margin-right:auto}
+#marketBook .modal-head a{font-size:.93em}
+#marketJump{background:#1b7362;color:white;padding:.65em 1.15em;border-radius:30px}
+#marketJump:hover{background:#104e41}
+#marketAtlas{flex:1;width:100%;border:none;min-height:0}
+@media(max-width:600px){
+ #marketBook{max-width:100vw;width:100vw;height:100dvh;max-height:100dvh;border-radius:0;margin:0}
+ #marketBook .modal-head{gap:10px;padding:10px 3.5%}
+ #marketBook .modal-head h2{font-size:17px}
+ #marketBook .modal-head h2 svg,#marketBook .modal-head a span{display:none}
+ #marketBook .modal-head a{font-size:13px}
+}

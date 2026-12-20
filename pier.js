@@ -6,7 +6,7 @@ function createPierCamera(canvas,render,restore){
  const dialog=$('#pier'),frame=$('#pierFrame'),slide=$('#pierSlide'),height=$('#pierHeight');
  const play=$('#pierPlay'),reveal=$('#pierReveal'),extras=$('#pierThings'),save=$('#pierSave');
  const stops=Array.from(dialog.querySelectorAll('[data-stop]'));
- const [cx,cy]=WhalePlan.zones[2].slice(1,3);
+ let cx,cy,title;
  const reduce=matchMedia('(prefers-reduced-motion: reduce)');
  const clamp=x=>Math.max(-4,Math.min(4,x));
  const smooth=t=>t*t*(3-2*t);
@@ -109,7 +109,7 @@ function createPierCamera(canvas,render,restore){
      const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
      if(!blob)throw Error('snapshot');
      const a=document.createElement('a');
-     a.href=URL.createObjectURL(blob);a.download='等鲸眨眼-候船亭-'+label+'.png';
+     a.href=URL.createObjectURL(blob);a.download=title+'-候船亭-'+label+'.png';
      dialog.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
    }catch{
      save.title='导出未完成，请重试';save.querySelector('span').textContent='重新保存';
@@ -138,8 +138,10 @@ function createPierCamera(canvas,render,restore){
  return {
    get open(){return dialog.open},
    close,
-   openAt(offset,hasExtras){
+   openAt(offset,hasExtras,center,planName){
      if(dialog.open)return;
+     [cx,cy]=center;title=planName;
+     $('.pier-head>span').textContent=title;
      x=clamp(offset);remove=false;
      extras.parentElement.hidden=!hasExtras;extras.checked=true;
      height.value=height.defaultValue;

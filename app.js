@@ -10,7 +10,7 @@ const two = i => String(i).padStart(2, '0');
 const [stage, tiles, zoneSelect] = [$('#stage'), $('#tiles'), $('#zone')];
 
 // Model coordinates. North is up. Only the displayed coordinates are relative to the gate.
-let A, B, margin, cols, rows, mapWidth, mapHeight, zones, names, key, snow, whale, relief;
+let A, B, margin, cols, rows, mapWidth, mapHeight, zones, names, key, snow, whale, market, gridPlan, relief, interval;
 const gateZones = [
   ['全岛总图',72,64,1,'从西南的天门出发，沿溪过主桥到广场。北行游湖、看梯田，东行回自宅，沿南岸看花。'],
   ['双瀑天门',20,115,3.2,'从南岸朝北看。沿石路两边种金叶树，低灯靠树干。两道水帘之间，留出正对红枫的视线。'],
@@ -39,6 +39,7 @@ const layers = [
 ];
 const plans={
  gate:{title:'双瀑天门',zones:gateZones},
+ market:{title:'花市后街',zones:MarketPlan.zones},
  whale:{title:'等鲸眨眼',zones:WhalePlan.zones},
  plum:{title:'梅隐雪泉乡',zones:[
   ['全岛总图',84,69,1,'从西南的车站出发，北行到花池，向东连着住宅和钓鱼湖。'],
@@ -147,8 +148,8 @@ const guiding=()=>activePane==='start';
 const gridGuide=$('#guideLine');
 const guideKey=()=>'goostar.island.guide.v1.'+key;
 const zoneId=()=>Number(zoneSelect.value)||0;
-const suggested=()=>zoneId()<=1?A.slice():zones[zoneId()].slice(1,3);
-const targetName=()=>zoneId()<=1?(whale?'双瀑入口 A 点':snow?zones[1][0]:'双瀑天门 A 点'):zones[zoneId()][0];
+const suggested=()=>market?zones[zoneId()||1].slice(1,3):zoneId()<=1?A.slice():zones[zoneId()].slice(1,3);
+const targetName=()=>market?zones[zoneId()||1][0]:zoneId()<=1?(whale?'双瀑入口 A 点':snow?zones[1][0]:'双瀑天门 A 点'):zones[zoneId()][0];
 const guideLink=()=>planURL(key,zoneId())+(guiding()?'/start':'');
 function clearGuide(){
   source=null;manualCell=false;vertical=false;progress=0;choosing=false;lastRun=null;
@@ -174,7 +175,7 @@ function landmarks(){
     items.push({id:'shore',p:[20,127],name:'南岸石路尽头（已铺）',hint:'沿双瀑中线到最南端，取石路与沙滩交界的最后一格草地。先在游戏中核对这条路。'});
   }
   items.push({id:'main',p:A,name:snow?'主景 A 点（已建）':'天门 A 点（已建）',hint:'已定好主景后，可从图上的 A 格接着向周围量。'});
-  if(whale)items.push(...WhalePlan.references);
+  if(gridPlan)items.push(...gridPlan.references);
   pins.forEach(({name,p},i)=>items.push({id:'pin'+i,p,name:'标记 · '+name,hint:'先在游戏里找到「'+name+'」对应的同一格。'}));
   return items;
 }
@@ -184,7 +185,7 @@ function customSource(p){
 function showSources(){
   choices=landmarks();
   if(!source||source.auto){
-    let id=whale?WhalePlan.defaultBase(cur):'plaza';
+    let id=gridPlan?gridPlan.defaultBase(cur):'plaza';
     if(snow)id=cur[0]<55&&cur[1]>90?'pier':cur[1]<77?'north':'south';
     if(buildLocator.same(choices.find(o=>o.id===id).p,cur))id=snow?'plaza':'shore';
     source={...choices.find(o=>o.id===id),auto:true};
@@ -198,11 +199,11 @@ function showSources(){
   list.replaceChildren(...choices.map(o=>new Option(o.name,o.id)));
   list.add(new Option('自定地标 · 点图选格','pick'));
   list.value=choosing?'pick':source.id;
-  $('#baseTip').textContent=whale&&zoneId()===2&&source.id==='main'?
+  $('#baseTip').textContent=gridPlan&&zoneId()===(market?19:2)&&source.id==='main'?
     '已有双瀑时，可先北后东绕开落水。还没定 A 点，可直接选友邻门前第 4 格 B。':source.hint;
 }
 function suggestGuide(){
-  $('#guideTeaser').textContent='数到'+(manualCell?'所选格':targetName())+'，每 5 格做记号';
+  $('#guideTeaser').textContent='数到'+(manualCell?'所选格':targetName())+'，每 '+interval+' 格做记号';
 }
 function guideMode(on){
   choosing=false;
@@ -221,14 +222,14 @@ function refreshGuide(){
   stage.classList.toggle('choosing',choosing);
   $('#guideBody').hidden=choosing;$('#choosing').hidden=!choosing;
   $('#seeBase').disabled=choosing;
-  if(whale){
+  if(gridPlan){
     const current=buildLocator.same(cur,suggested())?Math.max(1,zoneId()):0;
     all('[data-whale-zone]').forEach(b=>toggle(b,+b.dataset.whaleZone===current));
   }
   $('#destination').textContent=buildLocator.same(cur,suggested())?targetName():'地图选中格';
   $('#zoneTarget').hidden=choosing||buildLocator.same(cur,suggested());
   guideLegs=buildLocator.legs(source.p,cur,vertical);
-  sections=buildLocator.split(guideLegs);
+  sections=buildLocator.split(guideLegs,interval);
   progress=clamp(progress,0,sections.length);
   guideText=choosing?'点选起算地标':guideLegs.map(l=>l.name+' '+l.count+' 格').join(' → ')||'这里就是起点';
   $('#swapAxes').disabled=guideLegs.length<2;
@@ -236,8 +237,8 @@ function refreshGuide(){
   $('#useGoal').disabled=!sections.length;
   $('#legs').replaceChildren();
   for(const leg of guideLegs){
-    const box=document.createElement('div'), count=Math.floor(leg.count/5), rest=leg.count%5;
-    const detail=[count?count+' 组 × 5 格':'',rest?rest+' 格':''].filter(Boolean).join(' + ');
+    const box=document.createElement('div'), count=Math.floor(leg.count/interval), rest=leg.count%interval;
+    const detail=[count?count+' 组 × '+interval+' 格':'',rest?rest+' 格':''].filter(Boolean).join(' + ');
     const heading=document.createElement('strong'), hint=document.createElement('span');
     heading.textContent=(spatial?'':leg.dir+' ')+'向'+leg.name+' '+leg.count+' 格';
     hint.textContent=detail;
@@ -271,7 +272,7 @@ function paintGuide(){
   if(gridGuide.width!==w||gridGuide.height!==h){gridGuide.width=w;gridGuide.height=h}
   const g=gridGuide.getContext('2d');
   g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,cw,ch);
-  if(!choosing)buildLocator.paint(g,forward,source.p,cur,guideLegs,sections,progress,scale,spatial);
+  if(!choosing)buildLocator.paint(g,forward,source.p,cur,guideLegs,sections,progress,scale,spatial,interval);
 }
 function frameGuide(spot,landmarkView=false){
   if(!cw||!ch||!source)return;
@@ -483,9 +484,9 @@ function focusPoint(p,z) {zoom=z; align(p); hideHover(); draw();}
 function jump(i) {
   const area=zones[i];
   zoneSelect.value=String(i);
-  const scene=snow||whale?-1:scenes.findIndex(a=>a[0]===i);
+  const scene=snow||gridPlan?-1:scenes.findIndex(a=>a[0]===i);
   $('#zoneInfo').innerHTML='<h3>'+icon('pin')+names[i]+'</h3><p>'+area[4]+'</p>'+
-     (snow||whale?'<button data-winter="'+key+'">'+icon('camera')+'查看渲染和格图</button>':scene>=0?'<button data-gallery="'+scene+'">'+icon('camera')+'查看地面视角</button>':'');
+     (market?'<button data-market="'+MarketPlan.page(i)+'">'+icon('map')+'查看相关动线与局部</button>':snow||whale?'<button data-winter="'+key+'">'+icon('camera')+'查看渲染和格图</button>':scene>=0?'<button data-gallery="'+scene+'">'+icon('camera')+'查看地面视角</button>':'');
   manualCell=false;progress=0;choosing=false;
   if (i) cur=area.slice(1,3);
   suggestGuide();
@@ -512,7 +513,7 @@ function changeZone(i) {
 $('#fit').onclick=()=>guiding()?focusPoint(zones[0].slice(1,3),1):changeZone(0);
 zoneSelect.onchange=()=>changeZone(+zoneSelect.value);
 all('[data-whale-zone]').forEach(b=>b.onclick=()=>{
-  if(!whale)return;
+  if(!gridPlan)return;
   const index=Number(b.dataset.whaleZone);
   if(!choosing&&index===zoneId()&&buildLocator.same(cur,suggested())&&source?.auto){frameGuide();return}
   source=null;vertical=false;
@@ -591,12 +592,15 @@ function setHeight(on){
 $('#heightBtn').onclick=()=>setHeight(!reliefOn);
 function loadMap(id) {
   const token=++rendering;loaded=false;orbitDrag=null;
-  key=id;whale=key==='whale';snow=key!=='gate'&&!whale;
+  key=id;whale=key==='whale';market=key==='market';gridPlan=islandPlans[key];snow=key!=='gate'&&!gridPlan;
+  interval=market?6:5;
+  all('[data-interval]').forEach(el=>el.textContent=interval);
+  all('[data-whale-zone]').forEach((el,i)=>el.textContent=(market?['晒谷场','灶台','田口','自宅']:['入口 A','中机位','隔板','鲸眼'])[i]);
   zones=plans[key].zones;
-  [cols,rows,margin,mapWidth,mapHeight]=whale?[WhalePlan.width,WhalePlan.height,.5,WhalePlan.width,WhalePlan.height]:snow?[169,140,.5,169,140]:[144,128,8,160,144];
-  relief=whale?WhalePlan.model().raw:islandRelief[key].split(',').map(s=>s[0].repeat(+s.slice(1))).join('');
+  [cols,rows,margin,mapWidth,mapHeight]=gridPlan?[gridPlan.width,gridPlan.height,.5,gridPlan.width,gridPlan.height]:snow?[169,140,.5,169,140]:[144,128,8,160,144];
+  relief=gridPlan?gridPlan.model().raw:islandRelief[key].split(',').map(s=>s[0].repeat(+s.slice(1))).join('');
   if(relief.length!==cols*rows)throw Error('地形尺寸与底图不符');
-  A=whale?WhalePlan.A:snow?zones[1].slice(1,3):[20,105];B=whale?WhalePlan.B:snow?[89,77]:[75,80];
+  A=gridPlan?gridPlan.A:snow?zones[1].slice(1,3):[20,105];B=gridPlan?gridPlan.B:snow?[89,77]:[75,80];
   coordsReset();clearGuide();
   names=zones.map(([s],i)=>(i?two(i)+'　':'')+s);
   zoneSelect.replaceChildren();
@@ -605,11 +609,12 @@ function loadMap(id) {
   storeKey='goostar.island.objects.v1'+(key==='gate'?'':'.'+key);
   pins=[];things=[];undos=[];writable=true;$('#note').value='';$('#pinStatus').textContent='';
   contacts.clear();tap=null;stage.classList.remove('dragging');
-  $('#gateGuide').hidden=snow||whale;$('#whaleGuide').hidden=!whale;$('#whaleSteps').hidden=!whale;$('#pierOpen').hidden=!whale;$('#winterGuide').hidden=!snow;
+  $('#marketTools').hidden=$('#marketGuide').hidden=!market;
+  $('#gateGuide').hidden=snow||!!gridPlan;$('#whaleGuide').hidden=!whale;$('#whaleSteps').hidden=!gridPlan;$('#pierOpen').hidden=!gridPlan;$('#winterGuide').hidden=!snow;
   $('[data-base="0"]').textContent=snow?'A 主景':'A 天门';
   $('[data-step="2"]').textContent=snow?'道路铺装':'道路桥梯';
   $('#measureHint').textContent=snow?'格坐标与图纸一致。向右为东，向下为南，左上角是 (0, 0)。':'坐标相对 A，向东、向北为正。B 在 A 以东 55 格、以北 25 格。';
-  $('#elevationHint').textContent=whale?'鲸湖规划为 144 × 128 格，陆地分 0 至 4 层。水面和瀑布未标高。':snow?'直接读取禾夏图纸的地形层。平地为 0 层，友邻中心平台为 1 层。水面层数不代表水深。':'按原始地形底图色阶识别，友邻广场为 0 层。水面和瀑布未标高。';
+  $('#elevationHint').textContent=market?'花市后街的日常街区在 0 层，北坡最高 3 层。水位仅供模型示意。':whale?'鲸湖规划为 144 × 128 格，陆地分 0 至 4 层。水面和瀑布未标高。':snow?'直接读取禾夏图纸的地形层。平地为 0 层，友邻中心平台为 1 层。水面层数不代表水深。':'按原始地形底图色阶识别，友邻广场为 0 层。水面和瀑布未标高。';
   $('#elevationHint').textContent+=' 建筑和桥梁下显示原地形，高度以规划层为单位。';
   const chips=brief=>Object.keys(heightColor).filter(t=>relief.includes(t)&&(!brief||!['X','B'].includes(t)))
     .map(t=>'<span style="--sw:'+heightColor[t]+'">'+(isNaN(+t)?levelTitle[t]:t+' 层')+'</span>').join('');
@@ -627,8 +632,8 @@ function loadMap(id) {
   }};
   mapImages=layers.map(([name,color],i)=>{
     const isGrid=snow&&i===6;
-    const img=whale?WhalePlan.layer(i,board()):isGrid?drawGrid():new Image();
-    if(whale||isGrid)done();
+    const img=gridPlan?gridPlan.layer(i,board()):isGrid?drawGrid():new Image();
+    if(gridPlan||isGrid)done();
     else{
       img.alt='';img.draggable=false;img.onload=done;
       img.onerror=()=>{if(token!==rendering)return;failed=true;$('#loading').textContent='图层加载失败，请刷新重试';};
@@ -638,7 +643,7 @@ function loadMap(id) {
     if(i){
       const label=document.createElement('label');
       label.style.setProperty('--sw',color);
-      label.textContent=whale&&i===5?'灯椅与机位视线':snow&&i===1?'道路铺装':name;
+      label.textContent=gridPlan&&i===5?'灯椅与机位视线':snow&&i===1?'道路铺装':name;
       const input=document.createElement('input');
       input.type='checkbox';input.value=i;input.checked=true;
       input.onchange=()=>{img.hidden=!input.checked;matchStep();};
@@ -863,8 +868,8 @@ $('#saveMap').onclick=async()=>{
   try {
     if(spatial){await exportScene();return;}
     const height=mapHeight*18,width=mapWidth*18,title=plans[key].title,offset=margin;
-    const line=guiding()&&!choosing?{base:source.p,goal:cur,legs:guideLegs,parts:sections,step:progress,
-      hint:source.name+'  →  '+$('#destination').textContent+'     '+guideText+'    ·    起算格不计数，每 5 格一个记号，转向后重数。'}:null;
+    const line=guiding()&&!choosing?{base:source.p,goal:cur,legs:guideLegs,parts:sections,step:progress,interval,
+      hint:source.name+'  →  '+$('#destination').textContent+'     '+guideText+'    ·    起算格不计数，每 '+interval+' 格一个记号，转向后重数。'}:null;
     const visible=Array.from(tiles.children).filter(el=>!el.hidden&&!el.classList.contains('addition'));
     const extras=all('#tiles .addition'),markers=pins.map(t=>({...t,coords:coord(t.p),h:terrainAt(t.p).label}));
     await Promise.all([...visible,...extras].filter(im=>im.decode).map(im=>im.decode()));
@@ -891,7 +896,7 @@ $('#saveMap').onclick=async()=>{
     if(line){
       ctx.save();ctx.scale(2,2);
       const locate=p=>p.map(v=>(v+offset)*9);
-      buildLocator.paint(ctx,locate,line.base,line.goal,line.legs,line.parts,line.step,9,false);
+      buildLocator.paint(ctx,locate,line.base,line.goal,line.legs,line.parts,line.step,9,false,line.interval);
       ctx.restore();ctx.fillStyle='#165951';ctx.textAlign='left';
       ctx.fillText(line.hint,52,canvas.height-43,width-104);
     }
@@ -1011,21 +1016,44 @@ const pier=createPierCamera(sceneCanvas,({width,height,eye,removeScreen,showExtr
   if(error)viewFallback(error);else repaint();
 });
 function openPier(){
-  if(!whale||pier.open)return;
+  if(!gridPlan||pier.open)return;
   try{
     if(!viewer)viewer=new IslandView(sceneCanvas);
     if(viewer.gl.isContextLost())throw Error('WebGL context lost');
     viewer.build(key,relief,cols,rows);
-    pier.openAt(zoneId()===8?4:-4,things.length>0);
+    pier.openAt(zoneId()===(market?25:8)?4:-4,things.length>0,gridPlan.references[0].p,plans[key].title);
   }catch(err){
     if(location.hash.endsWith('/eye'))history.replaceState(null,'',location.hash.slice(0,-4));
     viewFallback(err);
   }
 }
 $('#pierOpen').onclick=openPier;
+// The illustrated atlas stays in a dialog. The main card always opens the editor.
+const marketBook=$('#marketBook'),atlas=$('#marketAtlas'),marketJump=$('#marketJump');
+const marketViews=[0,3,1,12,5,19,5];
+function atlasTarget(n){
+  const zone=marketViews[n];
+  marketJump.href='#plan/market'+(zone?'/'+zone:'');
+  marketJump.textContent=['进入布置','去菜园','去晒谷场','去南巷','去花圃','去候船亭','去花市'][n];
+}
+document.addEventListener('click',e=>{
+  const open=e.target.closest('[data-market]');
+  if(!open)return;
+  const page=Number(open.dataset.market);
+  atlasTarget(page);
+  if(!atlas.hasAttribute('src'))atlas.src='assets/market/routes.html?v=1#'+page;
+  else atlas.contentWindow.postMessage({marketPage:page},location.origin);
+  marketBook.showModal();
+});
+window.addEventListener('message',e=>{
+  if(e.origin!==location.origin||e.source!==atlas.contentWindow)return;
+  const n=e.data?.marketPage;
+  if(Number.isInteger(n)&&marketViews[n]!==undefined)atlasTarget(n);
+});
+marketJump.onclick=()=>marketBook.close();
 function route() {
-  const preview=location.hash.startsWith('#plan/whale/')&&location.hash.endsWith('/eye');
-  const match=(preview?location.hash.slice(0,-4):location.hash).match(/^#plan(?:\/(gate|plum|crystal|bear|moon|whale))?(?:\/(\d+))?(\/3d)?(\/start)?$/);
+  const preview=/^#plan\/(whale|market)\//.test(location.hash)&&location.hash.endsWith('/eye');
+  const match=(preview?location.hash.slice(0,-4):location.hash).match(/^#plan(?:\/(gate|plum|crystal|bear|moon|whale|market))?(?:\/(\d+))?(\/3d)?(\/start)?$/);
   const plan=!!match,id=plan?(match[1]||'gate'):(key||'gate');
   pier.close();
   all('dialog[open]').forEach(el=>el.close());
@@ -1035,9 +1063,10 @@ function route() {
   $('.nav-plan').href=planURL(id);
   const winter=plan&&id!=='gate';
   const album=$('.nav-gallery');
-  album.querySelector('span').textContent=winter?'景观图鉴':'九景图鉴';
-  delete album.dataset.gallery;delete album.dataset.winter;
-  if(winter)album.dataset.winter=id;
+  album.querySelector('span').textContent=plan&&id==='market'?'动线图':winter?'景观图鉴':'九景图鉴';
+  delete album.dataset.gallery;delete album.dataset.winter;delete album.dataset.market;
+  if(plan&&id==='market')album.dataset.market='0';
+  else if(winter)album.dataset.winter=id;
   else album.dataset.gallery=0;
   const dl=$('.download');
   dl.href=winter?'snow/plans/snow-guide.pdf':'assets/guide.pdf';
@@ -1045,6 +1074,11 @@ function route() {
   dl.querySelector('span').textContent=plan?'下载图册':'双瀑图册';
   dl.setAttribute('aria-label',winter?'下载沐雪季图册':'下载双瀑天门图册');
   dl.title='下载施工图册 PDF';
+  if(plan&&id==='market'){
+    dl.href='assets/market/plan.webp';dl.download='花市后街-全岛规划.webp';
+    dl.querySelector('span').textContent='下载全岛图';
+    dl.title='下载花市后街全岛规划图';dl.setAttribute('aria-label',dl.title);
+  }
   if(plan&&id==='whale'){
     dl.href='assets/whale/plan.webp';dl.download='等鲸眨眼-全岛布局与机位.webp';
     dl.querySelector('span').textContent='下载布局图';
@@ -1067,10 +1101,10 @@ function route() {
     switchView(!!match[3]);
     resize();const zone=Number(match[2])||0;jump(zones[zone]?zone:0);
     if(match[4]&&!guiding())switchPane('start');
-    if(preview&&whale&&(!match[3]||spatial))openPier();
+    if(preview&&gridPlan&&(!match[3]||spatial))openPier();
   }
 }
-for(const link of [$('#goTo'),$('#openPlan'),$('.nav-plan')]){
+for(const link of [$('#goTo'),$('#openPlan'),marketJump,$('.nav-plan')]){
   link.addEventListener('click',e=>{
     if(e.ctrlKey||e.metaKey)return;
     if(spatial&&!$('#planner').hidden&&!link.hash.endsWith('/3d')){

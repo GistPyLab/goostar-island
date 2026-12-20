@@ -103,8 +103,8 @@ const WhalePlan=(()=>{
     return data;
   }
   // Build six transparent, individually toggleable plates at the atlas's native 18 px per cell.
-  function layer(index,canvas){
-    const {anchors,at}=model(),g=canvas.getContext('2d'),white='#fffef3',ink='#123f52';
+  function layer(index,canvas,plan=model()){
+    const {anchors,at,colors:palette=colors}=plan,g=canvas.getContext('2d'),white='#fffef3',ink='#123f52';
     g.setTransform(18,0,0,18,9,9);g.lineCap=g.lineJoin='round';
     const rect=(x,y,w,h,c,r=0)=>{
       g.fillStyle=c;
@@ -126,7 +126,7 @@ const WhalePlan=(()=>{
       gradient.addColorStop(0,'#469eb0');gradient.addColorStop(.55,'#217b99');gradient.addColorStop(1,'#105b7b');
       for(let y=0;y<height;y++)for(let x=0;x<width;x++){
         const type=at(x,y),wet=type==='W'||type==='F';
-        rect(x-.5,y-.5,1,1,type==='W'?gradient:colors[type]);
+        rect(x-.5,y-.5,1,1,type==='W'?gradient:palette[type]);
         if(wet||type==='X'){
           const adjacent=[[0,-1],[0,1],[1,0],[-1,0]].some(([dx,dy])=>!['F','W','X'].includes(at(dx+x,dy+y)));
           if(adjacent)rect(x-.5,y-.5,1,1,'#b6f9ee55');
@@ -137,7 +137,7 @@ const WhalePlan=(()=>{
         }
       }
     }
-    if(index===1){
+    if(index===1&&!plan.draw){
       for(const [d,w] of roads){line(d,white,w+.48);line(d,'#e8c798',w);line(d,'#eecfa9',w*.57)}
       circle(75,80,5.45,white);circle(75,80,5,'#c0d1c2');circle(75,80,3.65,'#f2d3a1');
       for(const [x,y,w,h] of anchors.bridge){
@@ -150,7 +150,7 @@ const WhalePlan=(()=>{
         for(let j=-1;j<=1;j++)segment(x-1,y+j*.77,x+1,y+j*.77,'#ba865c',.55);
       }
     }
-    if(index===2){
+    if(index===2&&!plan.draw){
       for(let i=0;i<4;i++){
         const y=12+i*5.2,d='M8 '+(y+1)+'Q17 '+(y-1)+' '+(32-4*i)+' '+(y-3);
         line(d,'#bf914b',3.65);line(d,'#f4cc7c',3.12);g.setLineDash([.19,.48]);line(d,'#c8a153',1.8);g.setLineDash([]);
@@ -207,8 +207,10 @@ const WhalePlan=(()=>{
       g.setLineDash([]);
       for(const [x,y] of anchors.lamp){circle(x,y,.68,'#ab6633');circle(x,y,.46,'#ffdb77');circle(x,y,.22,white)}
       for(const [x,y] of anchors.flowers)for(let i=0;i<4;i++)circle(x+Math.cos(i*1.57)*.49,y+Math.sin(i*1.57)*.49,.41,i%2?'#f3b35e':'#e796a5');
+      if(anchors.boat?.length){
       line('M117 49.6Q119.4 52 117 54.4Q114.6 52 117 49.6Z',ink,.37);g.fillStyle=white;g.fill(new Path2D('M117 49.6Q119.4 52 117 54.4Q114.6 52 117 49.6Z'));
       segment(116,52,118,52,'#aa683d',.34);
+      }
       for(const [x,y] of anchors.bench)rect(x-1.6,y-.56,3.2,1.12,'#996439',.17);
       for(const [x,y] of anchors.planter){
         rect(x-1.2,y-.57,2.4,1.14,'#995932',.14);
@@ -219,6 +221,7 @@ const WhalePlan=(()=>{
         circle(x,80,1.35,white);circle(x,80,1.17,ink);text(s,x,80,1.35,white);
       }
     }
+    plan.draw?.(index,{g,rect,circle,line,segment,text});
     if(index===6){
       // Edges align with the terrain tiles. Edge numbers are offsets from A, including north-positive Y.
       const axisLabel=(x,y,n)=>{

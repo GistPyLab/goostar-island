@@ -1,11 +1,12 @@
 # 星布谷地 · 星球布局
 
-[全部布局](https://gistpylab.github.io/goostar-island/)　·　[等鲸眨眼](https://gistpylab.github.io/goostar-island/#plan/whale)　·　[双瀑天门](https://gistpylab.github.io/goostar-island/#plan)　·　[梅隐雪泉乡](https://gistpylab.github.io/goostar-island/#plan/plum)　·　[六芒萤雪谷](https://gistpylab.github.io/goostar-island/#plan/crystal)　·　[抱抱熊拼布镇](https://gistpylab.github.io/goostar-island/#plan/bear)　·　[弦月灯港](https://gistpylab.github.io/goostar-island/#plan/moon)
+[全部布局](https://gistpylab.github.io/goostar-island/)　·　[花市后街](https://gistpylab.github.io/goostar-island/#plan/market)　·　[等鲸眨眼](https://gistpylab.github.io/goostar-island/#plan/whale)　·　[双瀑天门](https://gistpylab.github.io/goostar-island/#plan)　·　[梅隐雪泉乡](https://gistpylab.github.io/goostar-island/#plan/plum)　·　[六芒萤雪谷](https://gistpylab.github.io/goostar-island/#plan/crystal)　·　[抱抱熊拼布镇](https://gistpylab.github.io/goostar-island/#plan/bear)　·　[弦月灯港](https://gistpylab.github.io/goostar-island/#plan/moon)
 
 ## 看图和布置
 
-- 首页点岛屿或主题卡片直接打开对应的交互地图。顶部可以切换六套布局，地图左上角可以选分区。「全部布局」返回首页。
+- 首页点岛屿或主题卡片直接打开对应的交互地图。顶部可以切换七套布局，地图左上角可以选分区。「全部布局」返回首页。
 - 双瀑天门有 13 个分区，点旗帜可从西南入口出发。「九景图鉴」可切换氛围图、模型视角和地图定位。[下载双瀑图册](assets/guide.pdf)
+- 花市后街从首页直接进入 144 × 128 格交互图。点「动线图」可切换全岛、回家做饭、带客逛市、串门访邻、花市后圃、原湖岸对比与街景，右上角回到对应分区。[3D 斜视](https://gistpylab.github.io/goostar-island/#plan/market/3d)　·　[找晒谷场](https://gistpylab.github.io/goostar-island/#plan/market/1/start)　·　[全岛图](assets/market/plan.webp)
 - 等鲸眨眼沿用双瀑天门的 A、B 点和 144 × 128 格尺寸，包含全岛与 17 处定位。[3D 斜视](https://gistpylab.github.io/goostar-island/#plan/whale/3d)　·　[找候船亭](https://gistpylab.github.io/goostar-island/#plan/whale/2/start)　·　[全岛布局与机位图](assets/whale/plan.webp)
 - 梅隐雪泉乡、六芒萤雪谷、抱抱熊拼布镇、弦月灯港各有 6 个分区。点「看图」可切换局部渲染、主景鸟瞰、整岛布局和施工格图。从图鉴进入交互布置会定位到主景或全岛。[下载沐雪季图册](snow/plans/snow-guide.pdf)
 - 「图层」提供四个施工阶段，也可单独开关道路、种植、房屋、树木、花木灯椅和坐标网格。水系高地为底图。
@@ -18,10 +19,11 @@
 
 [按地标定位双瀑天门](https://gistpylab.github.io/goostar-island/#plan/1/start)　·　[从平台定位熊脸广场](https://gistpylab.github.io/goostar-island/#plan/bear/1/start)
 
-- 打开任意分区，点「找起点」。全岛和第 1 分区默认定位到主景 A，其他分区用图中分区定位格。已手动选格时以选中格为准。点地图可改落点。
+- 打开任意分区，点「找起点」。花市后街全岛和第 1 分区默认定位到晒谷场，其他方案默认定位到主景 A，其他分区用图中分区定位格。已手动选格时以选中格为准。点地图可改落点。
 - 双瀑天门图中，从 C 楼门槛南沿向南数第 4 格为 B。从 B 向西数 55 格，再向南 25 格到 A。四座禾夏岛可对准友邻中心平台南北边的外侧第一格，或车站栈桥上岸的第一格陆地。用「看地标」核对位置。
 - 等鲸眨眼可按「入口 A、中机位、隔板、鲸眼」逐步定位。没有 A 点时，从 B 向西 41 格也能定位中机位。从 A 向东 14 格、向北 25 格定位中机位。已建双瀑时，可切换为先北后东。中机位往北 8 格放隔板，隔板往北 24 格种树。左右机位各偏 4 格，花箱各偏 3 格。机位虚线与灯椅图层一起切换。视线是平面几何推演，树冠和家具的遮挡需要在游戏里试拍。
-- 地标算第 0 格，每 5 格做一次记号，转向后重新计数。可切换先东西或先南北。地图点线量水平格距，跨水、台地时仍按投影格数计算。3D 旋转后方位仍以地图北向为准。
+- 花市后街的四个定位按钮按施工顺序排列。从广场 B 向南 12 格到晒谷场，向东 12 格到灶台路口，再向东 12 格到田口，向北 12 格到自宅。每段分两组，每组 6 格。
+- 地标算第 0 格，花市后街每 6 格、其余布局每 5 格做一次记号，转向后重新计数。可切换先东西或先南北。地图点线量水平格距，跨水、台地时仍按投影格数计算。3D 旋转后方位仍以地图北向为准。
 - 游戏地形和图纸不同时，打开「从」右边的下拉框，选已有标记或「自定地标」，在图上点选已建好的对应格。也可用「从此格接着量」把当前落点设为新地标，再点下一个落点。
 - 每次点击已数或后退，当前浏览器会按布局保存最近一条计数进度。重新进入可点「接着上次」。在「找起点」里导出的图片会包含定位线。定位功能只使用规划格，不读取角色坐标。
 - 全岛或分区链接末尾加 `/start` 可直接打开工具，斜视时加在 `/3d` 后。链接只指定布局、分区和视角。自选地标、落点和进度不随链接传递。
@@ -30,7 +32,7 @@
 
 [双瀑天门全岛斜视](https://gistpylab.github.io/goostar-island/#plan/3d)　·　[双瀑入口](https://gistpylab.github.io/goostar-island/#plan/1/3d)　·　[梅隐雪泉乡的东北雪峰](https://gistpylab.github.io/goostar-island/#plan/plum/6/3d)
 
-- 六张地图共用「3D 斜视」和「2D 俯视」切换键，两种视角共用图层、物件和标记。斜视时可以切换分区或星球。
+- 七张地图共用「3D 斜视」和「2D 俯视」切换键，两种视角共用图层、物件和标记。斜视时可以切换分区或星球。
 - 拖动地图平移，双指或滚轮缩放。点下方左右箭头每次旋转 30°，点击罗盘让北方朝上。用滑杆在 22° 至 68° 之间调节俯角。电脑还可按住鼠标右键拖动调整视角。
 - 选格以地表为准。点击「高度」可隐藏遮挡物并分层着色，放大查看台地层数。「导出斜视图」保存当前取景范围和标记。需要整岛施工图时切回俯视导出。
 - 斜视采用正交投影，台阶高度为方便辨认做了夸张处理。双瀑天门的溪流和两级瀑布根据相邻台地示意水位，测量仍保留未标高状态。树木、房屋、桥等采用简化模型，部分铺装和装饰保留原图层。请以俯视格图核对占地。
@@ -40,7 +42,7 @@
 
 [打开平视预览](https://gistpylab.github.io/goostar-island/#plan/whale/2/3d/eye)
 
-- 在「等鲸眨眼」的俯视图或 3D 斜视图点「平视」。拖动画面、拉动滑杆、按键盘左右键或点三个机位移动。按住 Shift 配合方向键每次移动一格。点「自动往返」可以连续观察，点暂停停在当前画面。
+- 在「等鲸眨眼」或[花市后街](https://gistpylab.github.io/goostar-island/#plan/market/19/3d/eye)的俯视图或 3D 斜视图点「平视」。拖动画面、拉动滑杆、按键盘左右键或点三个机位移动。按住 Shift 配合方向键每次移动一格。点「自动往返」可以连续观察，点暂停停在当前画面。
 - 镜头沿候船亭东西移动，各侧最远 4 格，保持水平并始终对准隔板。隔板在机位线以北 8 格，树在 32 格外。移动到左右两端时，连接镜头与树干的直线经过相应花箱的中心。
 - 镜头默认高度为 1.45 格，可在 1.05 至 2.35 格之间调节。试着停在中机位，点「移开隔板」看树的位置，再放回隔板、抬高镜头检查树冠。点高度旁的重置按钮恢复默认值。
 - 平视展示完整的规划模型，暂停显示格网、高度着色和定位线。可临时隐藏自己添加的摆设。保存画面会导出纯场景 PNG。关闭或按 Esc 可返回布置，预览动作不修改地图。游戏中的树形、家具尺寸和相机参数需要实测。
@@ -61,7 +63,7 @@
 
 源码在 `main` 分支，GitHub Pages 从 `gh-pages` 分支的根目录发布。更新时先在 `main` 验证页面，再将同一提交快进到 `gh-pages`，无需额外构建。请保留 assets 目录结构和 .nojekyll。站内路径为相对路径，支持部署至项目子目录。
 
-- `#home` 为首页，`#plan` 和 `#plan/1` 至 `#plan/13` 保留双瀑天门的旧链接。沐雪季用 `#plan/whale`、`#plan/plum`、`#plan/crystal`、`#plan/bear`、`#plan/moon`，可再接分区号，如 `#plan/plum/6`。原 `snow/` 回到首页，带主题的旧链接打开对应交互地图。
+- `#home` 为首页，`#plan` 和 `#plan/1` 至 `#plan/13` 保留双瀑天门的旧链接。沐雪季用 `#plan/market`、`#plan/whale`、`#plan/plum`、`#plan/crystal`、`#plan/bear`、`#plan/moon`，可再接分区号，如 `#plan/plum/6`。原 `snow/` 回到首页，带主题的旧链接打开对应交互地图。
 - `app.js` 的 plans 定义布局和分区，scenes 定义九景图鉴。双瀑天门的本地保存键名保持不变，其他布局加各自主题后缀。
 - `assets/island` 的 7 张图层为 144 × 128 格，每格 18 像素，四周各留 8 格。`assets/maps` 下每套 6 张图层为 169 × 140 格，每格 18 像素，网格由浏览器绘制。
 - `locator.js` 负责分段计数和定位线绘制，使用俯视与斜视共用的投影函数。
@@ -72,3 +74,7 @@
 ### 等鲸眨眼数据
 
 `whale.js` 从概念布局生成规划格，俯视图层、施工格图、地形读数和斜视模型共用数据。陆地层级为设计值。水面高度仅用于模型显示。等鲸眨眼的图纸单独下载，原四岛图册内容保持不变。
+
+### 花市后街数据
+
+`market.js` 定义新湖岸、分区、台地、住宅和作物位。它与 `whale.js` 共享格网、图层绘制与机位，分别保存标记、摆设和定位进度。55 个菜园作物位不含花圃和田埂。北坡、房屋和家具均为规划示意，以游戏实测为准。`assets/market/routes.html` 在站内弹窗中显示动线，`street.webp` 为概念渲染，`plan.webp` 为全岛规划图。

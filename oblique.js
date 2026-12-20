@@ -8,6 +8,7 @@ const mix=(a,b,k)=>a.map((v,i)=>v+(b[i]-v)*k);
 const noise=(x,y)=>{const s=Math.sin(x*15.47+y*73.71)*3581.317;return s-Math.floor(s)};
 const water=t=>t==='F'||t==='W';
 const palettes={
+ market:['#e2eace','#cddfbe','#aac9af','#8ab89b','#739282','#358d98','#f3dfb9','#9d8c65'],
  whale:['#edf5f4','#d2e7ed','#a7cbd8','#89b8cd','#6893ad','#207b99','#f2dbb5','#7795a5'],
  gate:['#b6da79','#a9d370','#9cc968','#8bbb65','#74ac5e','#48b9cc','#f8db9c','#b37d52'],
  plum:['#f8f6ea','#e1efef','#d2e7ec','#c3dfe7','#ade1e7','#5dc2c5','#f3dec0','#7193a4'],
@@ -17,7 +18,7 @@ const palettes={
 };
 class Terrain {
  constructor(key,raw,w,h){
-  this.key=key;this.w=w;this.h=h;this.raw=raw;this.snow=key!=='gate';this.night=key==='moon';
+  this.plan=islandPlans[key]?.model();this.key=key;this.w=w;this.h=h;this.raw=raw;this.snow=key!=='gate';this.night=key==='moon';
   this.colors=palettes[key].map(rgb);
   // The original gate plan gives no water altitudes. Match the two cascades to
   // the drawn terraces for display only. Measurements never use these estimates.
@@ -26,7 +27,7 @@ class Terrain {
     if(t==='X')return sea;
     if(t==='B')return -.38;
     if(!water(t))return +t*layerHeight;
-    let h=key==='whale'?WhalePlan.model().levels[i]:0;
+    let h=this.plan?.levels[i]??0;
     if(!this.snow){
       if(x<34&&y>=108)h=y<115?4:y<119?2:0;
       if(x>=60&&x<82&&y<=25)h=y<23?2:1;
@@ -303,14 +304,34 @@ function scenery(b,land,name,[x,y,w,d,paint]){
      box(x+.44*Math.cos(a),y+2.1*Math.sin(a),z+2.2+2.1*Math.cos(a),1.8,.66,.66,wood);
      b.quad([x,y,z+2.1],[x+.1,y,z+2.26],[x+.1,y+2*Math.sin(a),z+2.38+2*Math.cos(a)],[x,y+2*Math.sin(a),z+2.2+2*Math.cos(a)],rgb(dark));
    }
+ }else if(name==='seedling'){
+   ring(x,y,z,w*.52,w,d*.63,'#518356',6);
+   ring(x,y,z+d*.61,w,w*.64,d*.44,paint,7);
+ }else if(name==='stove'){
+   box(x,y,z,3.05,1.9,1.23,'#b45c3a');
+   box(x,y,z+1.23,3.15,2,.16,'#f5c387');
+   box(x,y+.95,z+.24,1.1,.04,.72,dark);
+   box(x,y+.99,z+.25,.78,.07,.38,'#ff9b27',-1);
+   box(x+1.17,y-.68,z+1.35,.58,.58,1.69,'#a7523a');
+   box(x+1.17,y-.68,z+3.04,.71,.71,.16,frost);
+   for(const i of [-1,1]){
+     ring(x+i*.6,y+.1,z+1.39,.45,.54,.48,'#434d4c');
+     ring(x+i*.6,y+.1,z+1.87,.52,.41,.05,'#ffc168');
+   }
  }else if(name==='stall'){
    const s=snow?.72:1;
    box(x,y,z,4.4*s,2.4*s,1.12,wood);
    for(const i of [-1,1])box(x+i*1.94*s,y,z,.18,.18,2.65,dark);
-   for(let i=-2;i<=2;i++)box(x+i*s,y,z+2.3,s,2.96*s,.6,i%2?'#fff0c6':'#df6843');
- }else if(name==='maple'&&land.key==='whale'){
+   for(let i=-2;i<=2;i++)box(x+i*s,y,z+2.3,s,2.96*s,.6,i%2?'#fff0c6':land.key==='market'?'#70935d':'#df6843');
+   if(land.key==='market'){
+     for(let j=-2;j<=2;j++){
+       ring(x+j*.59,y-.32,z+1.1,.24,.34,.58,'#477347',7);
+       ring(x+j*.59,y-.32,z+1.6,.36,.19,.33,['#c74655','#f89f45','#fdf5dd','#e06796','#a373be'][j+2],7);
+     }
+   }
+ }else if(name==='maple'&&land.plan){
    maple(b,x,y,z,w);
- }else if(name==='lamp'&&land.key==='whale'&&y===72){
+ }else if(name==='lamp'&&land.plan&&y===72){
    ring(x,y,z,.54,.42,.35,'#62717a',8);
    ring(x,y,z+.35,.44,.33,.12,frost);
    ring(x,y,z+.47,.26,.26,.38,dark);
@@ -550,14 +571,14 @@ return class IslandView extends Lens{
   if(this.land?.key===key)return;
   const land=this.land=new Terrain(key,raw,w,h);
   this.upload(0,terrainMesh(land));
-  if(key==='whale'&&!this.groups[7])this.upload(7,pierSky());
+  if(land.plan&&!this.groups[7])this.upload(7,pierSky());
   const groups=Array.from({length:9},()=>new Batch());
-  for(const [name,anchors] of Object.entries(key==='whale'?WhalePlan.model().anchors:islandAnchors[key])){
-    const prop=['ice','lamp','moon'].includes(name)||(key==='whale'&&['bench','planter','screen','boat','flowers'].includes(name));
-    const group=name==='screen'?8:['bridge','jetty'].includes(name)?1:['house','pavilion','stall','wheel'].includes(name)?3:prop?5:4;
+  for(const [name,anchors] of Object.entries(land.plan?.anchors??islandAnchors[key])){
+    const prop=['ice','lamp','moon'].includes(name)||(land.plan&&['bench','planter','screen','boat','flowers'].includes(name));
+    const group=name==='seedling'?2:name==='screen'?8:['bridge','jetty'].includes(name)?1:['house','pavilion','stall','wheel','stove'].includes(name)?3:prop?5:4;
     for(const entry of anchors)scenery(groups[group],land,name,entry);
   }
-  if(land.snow&&key!=='whale'){
+  if(land.snow&&!land.plan){
     const b=groups[3];
     b.box(89,77,layerHeight-.29,20.8,26.7,.34,'#dbbfa2');
     b.box(89,77,layerHeight+.05,18.7,24.4,.055,land.night?'#aac2df':'#f3e4cd');
@@ -566,8 +587,8 @@ return class IslandView extends Lens{
     b.box(34,135,-1.68,16,6.1,1.82,'#af754d');
     for(let k=0;k<15;k++)b.box(34,124+k,.1,5.65,.91,.08,'#cf9864');
   }
-  for(const k of [1,3,4,5])this.upload(k,groups[k]);
-  if(key==='whale')this.upload(8,groups[8]);
+  for(const k of [1,2,3,4,5])this.upload(k,groups[k]);
+  if(land.plan)this.upload(8,groups[8]);
   this.decor=null;this.lastInk='';
  }
  updateObjects(things){
@@ -618,8 +639,8 @@ return class IslandView extends Lens{
   const eye=state.eye;
   // A clean preview shows the finished build with no route decals, map grid or height tint.
   const flags=eye?[true,true,true,true,true,false,false]:images.map(el=>!el.hidden);
-  const layers=eye?[0,1,3,4,5,6,7]:relief?[0]:[0,1,3,4,5,6].filter(i=>i===0||i===6||flags[i]);
-  if(this.land.key==='whale'&&!relief&&(eye?!state.removeScreen:flags[5]))layers.push(8);
+  const layers=eye?[0,1,2,3,4,5,6,7]:relief?[0]:[0,1,2,3,4,5,6].filter(i=>i===0||i===6||flags[i]);
+  if(this.land.plan&&!relief&&(eye?!state.removeScreen:flags[5]))layers.push(8);
   const resolution=Math.min(output?2:Math.max(1,window.devicePixelRatio||1),output?4096/Math.max(width,height):2400/Math.max(width,height),this.size*2/Math.max(width,height));
   const w=Math.round(width*resolution),h=Math.round(height*resolution);
   if(c.width!==w||c.height!==h){c.width=w;c.height=h}
@@ -627,7 +648,7 @@ return class IslandView extends Lens{
   this.ink(images,flags,relief,numbers,margin);
   if(!this.lastInk)return;
   if(eye){
-    const [x,y,z]=eye, [tx,ty]=WhalePlan.model().anchors.screen[0];
+    const [x,y,z]=eye, [tx,ty]=this.land.plan.anchors.screen[0];
     const yaw=Math.atan2(tx-x,y-ty);
     const tanX=Math.max(.635,.296*width/height);
     g.uniform3f(u.eye,x,y,z);

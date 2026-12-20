@@ -20,18 +20,18 @@ const buildLocator = (() => {
     return result;
   }
 
-  function split(lines) {
+  function split(lines,interval=5) {
     const parts=[];
     for(const [index,line] of lines.entries()){
-      for(let i=0;i<line.count;i+=5) {
-        const end=Math.min(i+5,line.count);
+      for(let i=0;i<line.count;i+=interval) {
+        const end=Math.min(i+interval,line.count);
         parts.push({index,start:i,end,size:end-i,name:line.name,point:line.points[end]});
       }
     }
     return parts;
   }
   // Draw in screen space at the same projected cell centres as map selection.
-  function paint(g,project,from,to,lines,parts,step,unit,spatial) {
+  function paint(g,project,from,to,lines,parts,step,unit,spatial,interval=5) {
     const teal='#076157', orange='#c7491c', milk='#fffef4', done='#268775';
     const xy=p=>project(p);
     const circle=([x,y],r,color,border=milk,width=2)=>{
@@ -76,7 +76,7 @@ const buildLocator = (() => {
       const side=Math.abs(dx)>=Math.abs(dy)?(dx>0?-1:1):(dy>0?-1:1);
       for(let n=1;n<line.count;n++){
         const [x,y]=pts[n];
-        if(n%5===0){
+        if(n%interval===0){
           circle([x,y],gap<4?2.4:4,teal,milk,1.6);
           if(gap>9&&n*gap>39&&(line.count-n)*gap>39){
             const s=side*17;
