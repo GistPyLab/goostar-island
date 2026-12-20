@@ -109,7 +109,7 @@ function createPierCamera(canvas,render,restore){
      const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
      if(!blob)throw Error('snapshot');
      const a=document.createElement('a');
-     a.href=URL.createObjectURL(blob);a.download=title+'-候船亭-'+label+'.png';
+     a.href=URL.createObjectURL(blob);a.download=title+(reveal.hidden?'-平视-':'-候船亭-')+label+'.png';
      dialog.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
    }catch{
      save.title='导出未完成，请重试';save.querySelector('span').textContent='重新保存';

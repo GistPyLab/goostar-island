@@ -8,7 +8,7 @@ const mix=(a,b,k)=>a.map((v,i)=>v+(b[i]-v)*k);
 const noise=(x,y)=>{const s=Math.sin(x*15.47+y*73.71)*3581.317;return s-Math.floor(s)};
 const water=t=>t==='F'||t==='W';
 const season=['#f3e8c8','#dbe7bf','#c2dcb8','#a4cbb2','#8fb8a8','#339bae','#f6dcae','#a08a69','#74a69a','#608f8c','#517c82','#42717b'];
-const palettes={tafa:season,hexia:season,
+const palettes={bloom:season,tafa:season,hexia:season,
  market:['#e2eace','#cddfbe','#aac9af','#8ab89b','#739282','#358d98','#f3dfb9','#9d8c65'],
  whale:['#edf5f4','#d2e7ed','#a7cbd8','#89b8cd','#6893ad','#207b99','#f2dbb5','#7795a5'],
  gate:['#b6da79','#a9d370','#9cc968','#8bbb65','#74ac5e','#48b9cc','#f8db9c','#b37d52'],
@@ -219,6 +219,7 @@ function scenery(b,land,name,[x,y,w,d,paint,label,rot]){
  const z=land.at(x,y),rnd=noise(x,y),{snow,night}=land;
  const frost=night?'#b4d1fc':'#fffefa',wood='#9a5935',dark='#6b412e';
  const box=(...args)=>b.box(...args),ring=(...args)=>b.ring(...args);
+ if(land.key==='bloom'&&Bloom.furniture(b,name,x,y,z,paint))return;
  if(name==='house'){
    const color=rgb(paint),W=w*.94,D=d*.9,S=Math.min(w,d),H=S*.64,T=S*.43;
    const walls=night?'#cc976e':'#ffe3ad',s=w*.54,r=d*.535;
@@ -592,7 +593,7 @@ return class IslandView extends Lens{
   const groups=Array.from({length:9},()=>new Batch());
   for(const [name,anchors] of Object.entries(land.plan?.anchors??islandAnchors[key])){
     const prop=['ice','lamp','moon'].includes(name)||(land.plan&&['bench','planter','screen','boat','flowers'].includes(name));
-    const group=name==='seedling'?2:name==='screen'?8:['bridge','ramp','jetty'].includes(name)?1:['house','pavilion','stall','wheel','stove'].includes(name)?3:prop?5:4;
+    const group=name==='seedling'?2:name==='screen'?8:['bridge','ramp','jetty'].includes(name)?1:['house','pavilion','stall','wheel','stove','table','crate','logs'].includes(name)?3:prop?5:4;
     for(const entry of anchors)scenery(groups[group],land,name,entry);
   }
   if(land.plan?.gaze){
@@ -624,8 +625,8 @@ return class IslandView extends Lens{
   }
   this.upload(6,b);this.decor=id;
  }
- ink(images,flags,height,numbers,margin){
-  const stamp=[flags[1],flags[2],flags[3],flags[5],!!height,!!numbers].join();
+ ink(images,flags,height,numbers,margin,survey){
+  const stamp=[flags[1],flags[2],flags[3],flags[5],!!height,!!numbers,!!survey].join();
   if(this.lastInk===stamp)return;
   const ctx=this.paint.getContext('2d'),s=this.size,g=this.gl,{w,h}=this.land;
   ctx.clearRect(0,0,s,s);
@@ -638,6 +639,7 @@ return class IslandView extends Lens{
         draw(images[i]);
       }
     }
+    if(survey)draw(survey);
     if(this.land.night){
       const glow=(x,y,r,alpha)=>{
         const a=(x+.5)*s/w,b=(y+.5)*s/h,l=ctx.createRadialGradient(a,b,0,a,b,r*s/w);
@@ -669,10 +671,10 @@ return class IslandView extends Lens{
   const w=Math.round(width*resolution),h=Math.round(height*resolution);
   if(c.width!==w||c.height!==h){c.width=w;c.height=h}
   this.updateObjects(things);
-  this.ink(images,flags,relief,numbers,margin);
+  this.ink(images,flags,relief,numbers,margin,state.survey);
   if(!this.lastInk)return;
   if(eye){
-    const [x,y,z]=eye, [tx,ty]=this.land.plan.gaze||this.land.plan.anchors.screen[0];
+    const [x,y,z]=eye, [tx,ty]=state.gaze||this.land.plan.gaze||this.land.plan.anchors.screen[0];
     const yaw=Math.atan2(tx-x,y-ty);
     const tanX=Math.max(.635,.296*width/height);
     g.uniform3f(u.eye,x,y,z+(this.land.plan.gaze?Math.max(0,this.land.at(x,y)):0));

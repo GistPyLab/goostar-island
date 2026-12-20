@@ -6,16 +6,20 @@ function createConstruction(api){
  const group=t=>structures.includes(t)?'house':ramps.includes(t)?'ramp':catalog[t]?'bridge':'ground';
  const earth={up:'垫高一层',down:'削低一层',dig:'挖水面',fill:'填水面',undoCell:'还原此格'};
  let plan,kind='bridge',skip=-1,issue=-1,test,tool,near=[],idx=0,current='',shown=false;
- const base=m=>m.key==='tafa'?'塔法':'禾夏对照';
+ const base=m=>m.key==='bloom'?'百花溪':m.key==='tafa'?'塔法':'禾夏对照';
  function setMode(k,t){
   kind=k;skip=-1;near=[];idx=0;note.textContent='';
   for(const b of modes.children)b.setAttribute('aria-pressed',String(b.dataset.kind===k));
-  const types=k==='garden'?[]:k==='ground'?Object.keys(earth):Object.keys(catalog).filter(a=>group(a)===k);
+  const survey=k==='survey';
+  $('#workCounts').classList.toggle('survey',survey);
+  $('#confirmBuild').parentElement.hidden=survey;
+  const types=k==='garden'||survey?[]:k==='ground'?Object.keys(earth):Object.keys(catalog).filter(a=>group(a)===k);
   kit.replaceChildren(...types.map(a=>new Option(earth[a]||catalog[a][0]+' · '+catalog[a][1]+(k==='bridge'?' 格宽':'×'+catalog[a][2]),a)));
   if(t)kit.value=t;
-  $('#fieldMove').hidden=k!=='garden';kit.parentElement.hidden=k==='garden';
+  $('#fieldMove').hidden=k!=='garden';kit.parentElement.hidden=k==='garden'||survey;
   face.hidden=k!=='house';$('#near').hidden=k==='ground'||k==='house'||k==='garden';
   $('#buildHelp').textContent={
+   survey:'对照塔法初始图。格子颜色对应上方四项，同格有两种改动时左右分色。点任意格查看原高与目标高度。切换到桥梁、斜坡、建筑或地形即可编辑。',
    bridge:'点水面或低谷，自动匹配方向、跨度与两端。绿框可试放，红框需调整。点已有桥可移动或移除。',
    ramp:'点直崖边缘的高地或低地，自动识别上坡方向。每段只跨一层，高端嵌入崖面。',
    house:'点占地的西北角，再选门向。门外浅色方框要留空。选中已有建筑可换房型、方向或位置。',
@@ -28,16 +32,17 @@ function createConstruction(api){
   $('#checkTitle').textContent=base(m)+' · '+(n?n+' 处需复核':'未见格位冲突');
   $('#nextIssue').hidden=!n;$('#issueNote').hidden=!n;
   $('#issueNote').textContent=n?(issue>=0?(issue+1)+' / '+n+'　'+m.issues[issue].o.label+' · '+m.issues[issue].reason:'红色区域有地形或通行冲突，点「下一处」逐个定位。'):'';
-  $('#workCounts').innerHTML=['垫高','削低','填水','挖水'].map((a,i)=>'<span>'+a+'<b>'+m.cost[i]+'</b>'+(i<2?'格层':'格')+'</span>').join('');
-  $('#buildNow span').textContent='施工检查 · '+(n?n+' 处需复核':'桥梁 / 斜坡 / 建筑');
-  $('#terraSummary').textContent=(m.key==='tafa'?'塔法社区初始图，按平台南沿定位。未读取个人存档。':'沿用塔法布局对照禾夏。红色区域需重新选址。')+
+  $('#workCounts').innerHTML=['垫高','削低','填水','挖水'].map((a,i)=>'<span style="--change:'+Bloom.legend[i]+'">'+a+'<b>'+m.cost[i]+'</b>'+(i<2?'格层':'格')+'</span>').join('');
+  $('#buildNow span').textContent='施工检查 · '+(n?n+' 处需复核':m.key==='bloom'?'地形对照与工程量':'桥梁 / 斜坡 / 建筑');
+  $('#terraSummary').textContent=(m.key==='bloom'?'对照塔法初始图统计净改动。桌椅、箱子和花木为布置示意。':m.key==='tafa'?'塔法社区初始图，按平台南沿定位。未读取个人存档。':'沿用塔法布局对照禾夏。红色区域需重新选址。')+
    ' 菜园 55 格 · '+m.anchors.bridge.length+' 桥 '+m.anchors.ramp.length+' 坡 · 改动 '+plan.edited()+' 格。';
   $('#buildUndo').disabled=!plan.undoable();
   const peak=Math.max(0,...m.loads.values());
   $('#buildRules').textContent='已知物件单区最高估算 '+peak+' / 10000。参考 16 × 16 分区，按中心归区，仅计桥坡和建筑。花木、摊位、作物和自有家具未计，实际负荷以游戏为准。';
  }
  function init(p){
-  plan=p;issue=-1;setMode('bridge','teak');stats();
+  plan=p;issue=-1;$('#cutInfo').hidden=p.key!=='bloom';modes.querySelector('[data-kind=survey]').hidden=p.key!=='bloom';
+  if(p.key==='bloom')setMode('survey');else setMode('bridge','teak');stats();
   for(const a of all('.landPick a'))a.classList.toggle('on',a.hash==='#plan/'+p.key);
   for(const a of all('.landPick a'))a.onclick=e=>{
    e.preventDefault();const dest=a.hash.slice(6);if(plan.key!==dest)api.swap(dest)
@@ -46,6 +51,15 @@ function createConstruction(api){
  function status(p){
   if(!plan)return;
   const m=plan.model(),j=m.used.get(id(...p)),hit=m.units[j],editable=!!hit?.type;
+  if(kind==='survey'){
+   const info=$('#buildResult');
+   info.className='buildResult';info.replaceChildren();
+   const title=document.createElement('b');
+   title.textContent=hit?hit.label:m.roads.has(id(...p))?'预留通道':'整地顺序';
+   info.append(title,document.createTextNode(hit?.type?catalog[hit.type][0]+' · '+hit.w+' × '+hit.h+' 格。切换工具后可移位。':'先做广场周边和菜园，再通车站与西岸，最后整理北台地和东池。'));
+   current={o:{x:p[0],y:p[1],w:1,h:1},reason:''};
+   return;
+  }
   const selected=editable&&skip===-1&&kind!=='garden';
   tool=kind==='garden'?'garden':kit.value;
   test=plan.simulate(tool,p,face.selectedIndex,skip);
@@ -157,11 +171,23 @@ function createConstruction(api){
   ['北街 · 山脚串门','从晒谷场经东侧小巷北上，折向西侧山脚小屋。正门前不种大树，给后排房屋留视线。',14,[[89,93],[101,93],[101,62],[78,62],[78,86],[70,86],[70,93],[89,93]],['晒谷场','灶前','','北街','河巷','','花摊','']]
  ];
  function showRoute(i){
-  const dialog=$('#walkBook'),[name,text,zone,points,labels]=routes[i],c=$('#pathView'),g=c.getContext('2d');
+  const full=plan.key==='bloom',choices=full?[routes[0],...Bloom.routes,routes[1]]:routes;
+  const dialog=$('#walkBook'),[name,text,zone,points,labels]=choices[i],c=$('#pathView'),g=c.getContext('2d');
   if(!dialog.open)dialog.showModal();
   $('#walkHead').textContent=name;$('#walkDesc').textContent=text;
-  [...$('#walkTabs').children].forEach((b,j)=>{b.classList.toggle('on',i===j);b.onclick=()=>showRoute(j)});
-  const [x,y,w]=[[92,73,37],[25,79,66],[58,54,75]][i],s=c.width/w;
+  const tabs=$('#walkTabs');
+  if(tabs.children.length!==choices.length){
+    tabs.replaceChildren(...(full?['去收菜','北台地','西岸','东池','南街','逛花市']:['去收菜','逛花市','串门']).map(label=>{
+     const b=document.createElement('button');b.textContent=label;return b;
+    }));
+  }
+  [...tabs.children].forEach((b,j)=>{b.classList.toggle('on',i===j);b.onclick=()=>showRoute(j)});
+  const bounds=()=>{
+   const xs=points.map(a=>a[0]),ys=points.map(a=>a[1]),l=Math.min(...xs),r=Math.max(...xs),t=Math.min(...ys),d=Math.max(...ys);
+   const ratio=c.height/c.width,w=Math.max(r-l+22,(d-t+18)/ratio);
+   return [(r+l+1-w)/2,(t+d+1-w*ratio)/2,w];
+  };
+  const [x,y,w]=full&&i?bounds():[[92,73,37],[25,79,66],[58,54,75]][i],s=c.width/w;
   g.fillStyle='#82cdd9';g.fillRect(0,0,c.width,c.height);
   for(const layer of api.images().slice(0,6))g.drawImage(layer,-x*s,-y*s,169*s,140*s);
   const pt=([u,v])=>[(u-x+.5)*s,(v-y+.5)*s];
@@ -177,5 +203,5 @@ function createConstruction(api){
  }
  $('#routesNow').onclick=()=>showRoute(0);
  all('[data-view]').forEach(b=>b.onclick=()=>api.zone(+b.dataset.view));
- return {init,render,showRoute,refresh:()=>{shown=false;near=[];idx=0}};
+ return {init,render,showRoute,survey:()=>kind==='survey',refresh:()=>{shown=false;near=[];idx=0}};
 }

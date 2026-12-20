@@ -1,6 +1,17 @@
 # 星布谷地 · 星球布局
 
-[全部布局](https://gistpylab.github.io/goostar-island/)　·　[花市后街 · 塔法](https://gistpylab.github.io/goostar-island/#plan/tafa)　·　[花市后街原版](https://gistpylab.github.io/goostar-island/#plan/market)　·　[等鲸眨眼](https://gistpylab.github.io/goostar-island/#plan/whale)　·　[双瀑天门](https://gistpylab.github.io/goostar-island/#plan)　·　[梅隐雪泉乡](https://gistpylab.github.io/goostar-island/#plan/plum)　·　[六芒萤雪谷](https://gistpylab.github.io/goostar-island/#plan/crystal)　·　[抱抱熊拼布镇](https://gistpylab.github.io/goostar-island/#plan/bear)　·　[弦月灯港](https://gistpylab.github.io/goostar-island/#plan/moon)
+[全部布局](https://gistpylab.github.io/goostar-island/)　·　[花市后街 · 百花溪](https://gistpylab.github.io/goostar-island/#plan/bloom)　·　[花市后街 · 塔法](https://gistpylab.github.io/goostar-island/#plan/tafa)　·　[花市后街原版](https://gistpylab.github.io/goostar-island/#plan/market)　·　[等鲸眨眼](https://gistpylab.github.io/goostar-island/#plan/whale)　·　[双瀑天门](https://gistpylab.github.io/goostar-island/#plan)　·　[梅隐雪泉乡](https://gistpylab.github.io/goostar-island/#plan/plum)　·　[六芒萤雪谷](https://gistpylab.github.io/goostar-island/#plan/crystal)　·　[抱抱熊拼布镇](https://gistpylab.github.io/goostar-island/#plan/bear)　·　[弦月灯港](https://gistpylab.github.io/goostar-island/#plan/moon)
+
+## 花市后街 · 百花溪
+
+[全岛 15 区](https://gistpylab.github.io/goostar-island/#plan/bloom)　·　[俯瞰北台地](https://gistpylab.github.io/goostar-island/#plan/bloom/17/3d)　·　[西岸手作院起点](https://gistpylab.github.io/goostar-island/#plan/bloom/20/start)　·　[东池观瀑](https://gistpylab.github.io/goostar-island/#plan/bloom/27/eye)　·　[地形对照](https://gistpylab.github.io/goostar-island/#plan/bloom/build)
+
+- 这是塔法整岛改造方案。保留原海岸、车站和友邻广场，重整两条溪流、北部台地与南侧低地。首页仍可进入塔法原貌、花市后街原版和其余六套方案。各版本的施工、摆设、标记和找起点进度独立保存。
+- 第一期先建广场以东的 55 格菜园、灶台和家门环路，向西接花摊，向南接留种园。第二期从车站迎宾市集上坡，沿西岸做手作院和采木林。第三期上北台地，布置渔湖、六畦育种圃、采果园，再从东侧下到茶歇湾、花色展园和野餐坡。最后布置南滩雪人场。
+- 图层面板可选 15 个分区，点图上地名可放大。每区都有一个左右移动的平视机位。打开动线图可切换收菜、北台地、西岸、东池、南街和花市六条路线。导出俯视布置图时可切换地名。
+- 「施工 → 对照」按颜色显示格位改动，点击格子检查原高、目标高度和水陆类型。预设相对社区模板有 7,901 格变化。削低 14,161 格层，垫高 1,531 格层，填水 408 格，挖水 620 格。这些是净差，一格可能同时改变高度与水陆。实际施工顺序、切角修直和临时填挖的操作量另计。「还原此格」恢复百花溪的设计值。
+- 底图来源与下方塔法说明相同。房屋、桌椅、箱子、花木和铺装作为布局参考，未读取个人存档。交流用图不预测植物生长、杂交结果、鱼类刷新或家具功能。路网按整格校验，桥坡与完整边界需在游戏内复核。
+- 运行 `node tests/terrace.test.cjs` 检查路网与入口、相机横移、桥坡、水岸高差、地形差值、复原和保存隔离。
 
 ## 花市后街 · 塔法
 
@@ -16,7 +27,7 @@
 
 ## 看图和布置
 
-- 首页点岛屿或主题卡片直接打开对应的交互地图。顶部可以切换八套布局，另有禾夏对照视图，地图左上角可以选分区。「全部布局」返回首页。
+- 首页点岛屿或主题卡片直接打开对应的交互地图。顶部可以切换九套布局，另有禾夏对照视图，地图左上角可以选分区。「全部布局」返回首页。
 - 双瀑天门有 13 个分区，点旗帜可从西南入口出发。「九景图鉴」可切换氛围图、模型视角和地图定位。[下载双瀑图册](assets/guide.pdf)
 - 花市后街从首页直接进入 144 × 128 格交互图。点「动线图」可切换全岛、回家做饭、带客逛市、串门访邻、花市后圃、原湖岸对比与街景，右上角回到对应分区。[3D 斜视](https://gistpylab.github.io/goostar-island/#plan/market/3d)　·　[找晒谷场](https://gistpylab.github.io/goostar-island/#plan/market/1/start)　·　[全岛图](assets/market/plan.webp)
 - 等鲸眨眼沿用双瀑天门的 A、B 点和 144 × 128 格尺寸，包含全岛与 17 处定位。[3D 斜视](https://gistpylab.github.io/goostar-island/#plan/whale/3d)　·　[找候船亭](https://gistpylab.github.io/goostar-island/#plan/whale/2/start)　·　[全岛布局与机位图](assets/whale/plan.webp)

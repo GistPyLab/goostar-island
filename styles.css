@@ -751,3 +751,27 @@ noscript{display:block;background:#fffbe9;padding:1rem;text-align:center}
  .buildModes button{min-height:31px}
 }
 @media(max-width:370px){.buildModes{gap:3px}.buildModes button{font-size:12px}}
+/* 花市后街 · 百花溪 */
+.oldTafa{display:flex;align-items:center;gap:.4em;margin:0 0 1em;padding:.33em .55em;background:var(--milk);border-radius:15px;box-shadow:0 4px 0 #23738424;font-size:clamp(12px,.93vw,17px)}
+.oldTafa img{width:4.3em;height:2.7em;object-fit:cover;border-radius:10px}
+.oldTafa a{white-space:nowrap;padding:.5em .6em;gap:.38em;border-radius:18px;background:#e1f1e9}
+.oldTafa a:first-child{margin-right:auto;padding:0;background:none}
+.oldTafa a:hover{color:#ab5024}
+#districtPins{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+#districtPins button{position:absolute;transform:translate(-50%,-50%);pointer-events:auto;white-space:nowrap;color:#fffce3;background:#205a50eb;border:1px solid #fffce1;border-radius:20px;padding:.29em .57em;font-size:12px;box-shadow:0 2px 4px #533a253b;font-weight:650;line-height:1.24}
+#districtPins button:hover,#districtPins button:focus-visible{background:#ffda71;color:#573617}
+#districtPins.compact button{font-size:10px;padding:.21em .42em}
+#districtList{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+#districtList button,.districtHead button{border-radius:8px;background:#e8f0df;min-height:2.3em;color:#275f50;font-size:clamp(11px,.85vw,14px);white-space:nowrap}
+#districtList button:hover,.districtHead button:hover{background:#ffe197}
+#districtList .on,.districtHead [aria-pressed=true]{background:#217767;color:#fff}
+.districtHead{margin:.8em 0 .54em;display:flex;align-items:center;gap:.42em}
+.districtHead b{margin-right:auto}.districtHead button{padding:.36em .6em}
+#districtTip,#cutInfo{line-height:1.56;font-size:.9em;margin:.7em 0;color:#416052}
+#cutInfo{background:#e3f2e9;border-radius:8px;padding:.55em}
+#walkTabs{display:grid;grid-template-columns:repeat(3,1fr)}
+@media(max-width:1050px) and (min-width:791px),(max-width:510px){.oldTafa{font-size:11px;gap:3px}.oldTafa a{padding:.5em .35em}.oldTafa a svg{display:none}.oldTafa img{width:3.4em}}
+@media(max-width:369px){.oldTafa img{display:none}}
+#districtPins{z-index:3}
+#workCounts.survey span:before{content:'';display:inline-block;width:.75em;height:.75em;border-radius:3px;background:var(--change);margin-right:.3em}
+#buildModes button{padding-inline:0}

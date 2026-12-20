@@ -5,22 +5,23 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#65c7d4">
 <title>星布谷地造岛图鉴 · 全部布局</title>
-<meta name="description" content="花市后街·塔法、花市后街、双瀑天门、等鲸眨眼等八套规划。直接进入交互布置，读地形高度、量格与高差、分层看图、摆放和导出。">
+<meta name="description" content="花市后街·百花溪、花市后街·塔法、花市后街、双瀑天门、等鲸眨眼等九套规划。直接进入交互布置，读地形高度、量格与高差、分层看图、摆放和导出。">
 <link rel="icon" href="assets/ui/mark.svg" type="image/svg+xml">
-<link rel="stylesheet" href="styles.css?v=terrace1">
+<link rel="stylesheet" href="styles.css?v=bloom1">
 <link rel="stylesheet" href="snow/snow.css?v=whale1">
 <script src="relief.js?v=island3" defer></script>
 <script src="whale.js?v=market1" defer></script>
 <script src="market.js?v=market1" defer></script>
 <script src="snow/snow.js?v=whale1" defer></script>
 <script src="anchors.js?v=island3" defer></script>
-<script src="terrain.js?v=terrace1" defer></script>
-<script src="terrace.js?v=terrace1" defer></script>
-<script src="construction.js?v=terrace1" defer></script>
-<script src="oblique.js?v=terrace1" defer></script>
+<script src="terrain.js?v=bloom1" defer></script>
+<script src="bloom.js?v=bloom1" defer></script>
+<script src="terrace.js?v=bloom1" defer></script>
+<script src="construction.js?v=bloom1" defer></script>
+<script src="oblique.js?v=bloom1" defer></script>
 <script src="locator.js?v=market1" defer></script>
-<script src="pier.js?v=market1" defer></script>
-<script src="app.js?v=terrace1" defer></script>
+<script src="pier.js?v=bloom1" defer></script>
+<script src="app.js?v=bloom1" defer></script>
 </head>
 <body>
 <svg style="display:none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -71,12 +72,16 @@
   <section class="winterSet" aria-labelledby="winterTitle">
     <h2 id="winterTitle"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1v22M9 3l3 3 3-3M9 21l3-3 3 3M2.5 6.5l19 11m-19 0 19-11M3 10l4-1-1-4m12 14-1-4 4-1M3 14l4 1-1 4M18 5l-1 4 4 1"/></svg>沐雪季<a href="snow/plans/snow-guide.pdf" download="沐雪季-整岛规划与主景格图.pdf"><svg><use href="#book"/></svg>四岛图册</a></h2>
     <article class="newMarket">
-     <a class="terraCard" href="#plan/tafa" aria-label="花市后街·塔法，进入交互布置">
-       <img width="960" height="490" src="market-tafa.webp" alt="原生河道上的木桥连着雪顶花摊和育花畦">
-       <div><small>塔法原生地形</small><h3>花市后街 · 塔法</h3><p>双桥归家，55 格菜园</p><b>进入交互布置 <svg><use href="#chev"/></svg></b></div>
+     <a class="terraCard" href="#plan/bloom" aria-label="花市后街·百花溪，进入交互布置">
+       <img width="960" height="490" src="market-bloom.webp" alt="百花溪北台地，沿湖走过花圃桥便是育种园">
+       <div><small>塔法整岛改造</small><h3>花市后街 · 百花溪</h3><p>15 个分区 · 4 桥 6 坡</p><b>进入交互布置 <svg><use href="#chev"/></svg></b></div>
      </a>
-     <div class="terraLinks"><a href="#plan/tafa/3d"><svg><use href="#hill"/></svg>3D 斜视</a><a href="#plan/tafa/1/start"><svg><use href="#flag"/></svg>找起点</a><a href="#plan/tafa/6/build"><svg><use href="#grid"/></svg>施工检查</a></div>
+     <div class="terraLinks"><a href="#plan/bloom/3d"><svg><use href="#hill"/></svg>3D 斜视</a><a href="#plan/bloom/1/start"><svg><use href="#flag"/></svg>找起点</a><a href="#plan/bloom/build"><svg><use href="#grid"/></svg>施工检查</a></div>
     </article>
+    <div class="oldTafa">
+     <a href="#plan/tafa"><img width="70" height="38" src="market-tafa.webp" alt="">花市后街 · 塔法原貌 <svg><use href="#chev"/></svg></a>
+     <a href="#plan/tafa/3d">3D 斜视</a><a href="#plan/tafa/1/start">找起点</a><a href="#plan/tafa/6/build">施工检查</a>
+    </div>
     <div class="featured">
     <article class="whaleCard">
      <a class="whaleMain" href="#plan/market" aria-label="花市后街，进入交互布置">
@@ -139,6 +144,7 @@
   <div id="stage" tabindex="0" aria-label="交互布置图。拖动地图平移，用滚轮或双指缩放，点击选格。键盘方向键也可选格。">
    <div id="tiles"></div><canvas id="isometric" hidden aria-hidden="true"></canvas><canvas id="buildMarks" hidden aria-hidden="true"></canvas><canvas id="guideLine" hidden aria-hidden="true"></canvas><div class="point" id="selection"></div><div class="point from" id="measureFrom" hidden></div><div class="hoverpoint" hidden></div>
   </div>
+  <div id="districtPins" hidden></div>
   <div class="top-tools">
    <label class="choose"><svg><use href="#pin"/></svg><select id="zone" aria-label="选择分区"></select><svg class="expand"><use href="#chev"/></svg></label>
    <button id="perspective" type="button" aria-label="切换立体斜视" aria-pressed="false" title="切换立体斜视"><svg viewBox="0 0 24 24"><path d="M12 2 22 7.5v9L12 22 2 16.5v-9ZM2 7.5 12 13l10-5.5M12 13v9"/></svg><b>3D</b><span>斜视</span></button>
@@ -169,7 +175,12 @@
    <section class="tools-pane" data-pane="layers">
     <button id="startHere"><svg><use href="#sight"/></svg><span>从地标找第一格<small id="guideTeaser"></small></span><svg><use href="#chev"/></svg></button>
     <div id="terraTools" hidden>
-     <div class="landPick"><span>底图</span><a href="#plan/tafa">塔法</a><a href="#plan/hexia">禾夏对照</a></div>
+     <div class="landPick"><a href="#plan/bloom">百花溪</a><a href="#plan/tafa">塔法原貌</a><a href="#plan/hexia">禾夏对照</a></div>
+     <div id="districts" hidden>
+      <div class="districtHead"><b>全岛分区</b><button id="districtSwitch" aria-pressed="true">显示地名</button><button id="districtFit">回全岛</button></div>
+      <div id="districtList"></div>
+      <p id="districtTip"></p>
+     </div>
      <button id="buildNow"><svg><use href="#grid"/></svg><span>施工检查</span><svg><use href="#chev"/></svg></button>
      <div class="terraActions"><button data-view="5">花摊</button><button data-view="6">主桥</button><button data-view="3">菜园</button><button id="routesNow">动线</button></div>
      <p class="quiet" id="terraSummary"></p>
@@ -220,7 +231,8 @@
      <div class="buildPair"><b id="checkTitle">施工检查</b><button id="nextIssue">下一处</button></div>
      <div id="issueNote"></div>
      <div id="workCounts"></div>
-     <div class="buildModes" id="buildModes"><button data-kind="bridge">桥梁</button><button data-kind="ramp">斜坡</button><button data-kind="house">建筑</button><button data-kind="ground">地形</button><button data-kind="garden">菜园</button></div>
+     <p id="cutInfo" class="quiet" hidden></p>
+     <div class="buildModes" id="buildModes"><button data-kind="survey" hidden>对照</button><button data-kind="bridge">桥梁</button><button data-kind="ramp">斜坡</button><button data-kind="house">建筑</button><button data-kind="ground">地形</button><button data-kind="garden">菜园</button></div>
      <div class="buildPair"><select id="kit" aria-label="选择建造物件"></select><select id="face" aria-label="选择正门朝向"><option>朝南</option><option>朝西</option><option>朝北</option><option>朝东</option></select><button id="near">找可放处</button></div>
      <div id="fieldMove" class="terraActions" hidden><button data-shift="-1,0">← 西</button><button data-shift="1,0">东 →</button><button data-shift="0,-1">↑ 北</button><button data-shift="0,1">南 ↓</button><button data-shift="0,0">原位</button></div>
      <div class="buildResult" id="buildResult" role="status"></div>
@@ -228,7 +240,7 @@
      <p id="buildNote" role="status"></p>
      <p class="quiet" id="buildHelp"></p>
      <details><summary>图纸、区域负荷与规则来源</summary><div id="buildRules"></div>
-     <p>住宅按建筑包预留，编号为示例户型。桥按整格两岸和 3–6 格净跨筛查。斜坡连接相邻层，坡头嵌入崖面。黄色走道按中线检查。切角保守避让，未模拟半格吸附、全部水体封边、物件碰撞和解锁限制。</p>
+     <p>住宅按建筑包预留，编号为示例户型。桥按整格两岸和 3–6 格净跨筛查。斜坡连接相邻层，坡头嵌入崖面。黄色走道按中线检查。原貌图避让切角，百花溪按整格修直，未模拟半格吸附、全部水体封边、物件碰撞和解锁限制。</p>
      <p><a href="https://gamewith.ai/petitplanet/zh-hans/articles/planet-building-guide" target="_blank" rel="noopener">建造指南 ↗</a>　<a href="https://gamewith.ai/petitplanet/zh-hans/articles/house-location-and-moving" target="_blank" rel="noopener">房型尺寸 ↗</a></p>
      <p>初始地形与参数参考 <a href="https://github.com/Stry233/PetitMaker/tree/b334d02681a93476af30f55582883b2c6470b141" target="_blank" rel="noopener">谷地工坊 ↗</a>。Copyright 2026 PetitMaker contributors · <a href="https://github.com/Stry233/PetitMaker/blob/b334d02681a93476af30f55582883b2c6470b141/LICENSE" target="_blank" rel="noopener">FSL-1.1-ALv2</a>。</p>
      <button id="restoreBuild">恢复预设施工图（可撤销）</button></details>
