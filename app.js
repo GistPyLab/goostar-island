@@ -897,7 +897,7 @@ function pick(n) {
   stage.classList.toggle('placing',activePane==='place' && n!==-1);
   $('#propHelp').textContent=n===-1?'选一种摆设，再点地图放置。再点同一图标可结束摆放。新增摆设保存在当前浏览器。':
     n===-2?'点击新增的摆设中心即可移除。原始方案请在「图层」里切换。':
-    '正在摆放「'+objects[n].name+'」。点地图可连续放置，再点一次图标结束。';
+    '正在摆放「'+objects[n].name+'」'+(terrace?'，每件估算 '+gridPlan.propLoad(n)+' 点':'')+'。点地图可连续放置，再点一次图标结束。';
 }
 objects.forEach(({name,src},i)=>{
   const b=document.createElement('button'), im=new Image();
@@ -907,7 +907,7 @@ objects.forEach(({name,src},i)=>{
   $('#props').append(b);
 });
 function displayThings(note='') {
-  if(terrace){gridPlan.setProps(things);build.refresh()}
+  if(terrace){if(gridPlan.setProps(things))build.propsChanged();build.refresh()}
   repaint();
   all('#tiles .addition').forEach(x=>x.remove());
   const batch=document.createDocumentFragment();
@@ -956,6 +956,10 @@ function put(p) {
   undos.push(things);
   if(undos.length>60) undos.shift();
   things=list; saveThings(msg);
+  if(terrace){
+    const total=gridPlan.area(...p)?.total||0;
+    $('#propStatus').textContent=msg+' 本区估算 '+total+' / 10000。'+historyText();
+  }
 }
 $('#eraser').onclick=()=>pick(picked===-2?-1:-2);
 $('#undo').onclick=()=>{if(undos.length){things=undos.pop(); saveThings('已撤销。');}};

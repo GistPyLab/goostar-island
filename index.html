@@ -7,7 +7,7 @@
 <title>星布谷地造岛图鉴 · 全部布局</title>
 <meta name="description" content="星布谷地造岛图鉴与游戏攻略。查杂交花配方、培育顺序和花田摆法，从花市后街、双瀑天门、等鲸眨眼等九套规划进入交互布置。">
 <link rel="icon" href="assets/ui/mark.svg" type="image/svg+xml">
-<link rel="stylesheet" href="styles.css?v=court1">
+<link rel="stylesheet" href="styles.css?v=load1">
 <link rel="stylesheet" href="snow/snow.css?v=whale1">
 <link rel="stylesheet" href="guides.css?v=petals1">
 <script src="relief.js?v=island3" defer></script>
@@ -16,17 +16,17 @@
 <script src="snow/snow.js?v=whale1" defer></script>
 <script src="anchors.js?v=island3" defer></script>
 <script src="terrain.js?v=persp1" defer></script>
-<script src="bloom.js?v=court1" defer></script>
-<script src="terrace.js?v=court1" defer></script>
-<script src="construction.js?v=court1" defer></script>
+<script src="bloom.js?v=load1" defer></script>
+<script src="terrace.js?v=load1" defer></script>
+<script src="construction.js?v=load1" defer></script>
 <script src="projection.js?v=persp1" defer></script>
 <script src="software.js?v=persp2" defer></script>
-<script src="oblique.js?v=court1" defer></script>
+<script src="oblique.js?v=load1" defer></script>
 <script src="locator.js?v=persp1" defer></script>
 <script src="pier.js?v=persp1" defer></script>
 <script src="flowers.js?v=petals1" defer></script>
 <script src="guides.js?v=petals1" defer></script>
-<script src="app.js?v=court1" defer></script>
+<script src="app.js?v=load1" defer></script>
 </head>
 <body>
 <svg style="display:none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -89,7 +89,7 @@
     <h2 id="winterTitle"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1v22M9 3l3 3 3-3M9 21l3-3 3 3M2.5 6.5l19 11m-19 0 19-11M3 10l4-1-1-4m12 14-1-4 4-1M3 14l4 1-1 4M18 5l-1 4 4 1"/></svg>沐雪季<a href="snow/plans/snow-guide.pdf" download="沐雪季-整岛规划与主景格图.pdf"><svg><use href="#book"/></svg>四岛图册</a></h2>
     <article class="newMarket">
      <a class="terraCard" href="#plan/bloom" aria-label="花市后街·百花溪，进入交互布置">
-       <img width="960" height="490" src="market-court.webp?v=court1" alt="百花溪四树田园，西侧留种花圃与分拣院，东侧六块菜田">
+       <img width="960" height="490" src="market-court.webp?v=load1" alt="百花溪四树田园，西侧留种花圃与分拣院，东侧六块菜田">
        <div><small>塔法整岛改造</small><h3>花市后街 · 百花溪</h3><p>15 个分区 · 4 桥 6 坡</p><b>进入交互布置 <svg><use href="#chev"/></svg></b></div>
      </a>
      <a class="courtLink" href="#plan/bloom/3/3d/build"><svg><use href="#hill"/></svg>四树田园 · 89 格 <svg><use href="#chev"/></svg></a>
@@ -317,16 +317,22 @@
      <div class="terraActions" id="constructionActions"><button id="confirmBuild">确认摆放</button><button id="editMove">移动</button><button id="take">移除</button><button id="buildUndo">撤销</button></div>
      <p id="buildNote" role="status"></p>
      <div id="farmGuide" hidden>
+      <details id="nearLoads" hidden>
+       <summary>周边负荷 · 分拣院和田边树</summary>
+       <p>四棵田边树按塔法花树估算，每棵 300 点。树干在田南的两块区域，各计两棵。下方含同区其他物品。</p>
+       <div id="nearRows"></div>
+      </details>
       <p id="plantGuide"></p>
-      <details id="extrasPanel"><summary>补记花木、摆设等负荷</summary>
-       <p>按游戏橙线核对分区。仅填图中未计入的点数，别重复加上作物、建筑、桥坡和花畦。留空可清零。</p>
+      <details id="extrasPanel"><summary>补记图外物品</summary>
+       <p>花木、家具和手动摆设已计入。旧补记可能重复，请按游戏橙线核对，只填图外物品或同款差额。清空后保存可删除补记。</p>
        <div id="extraFields"></div><button class="secondary" id="saveExtras">保存补记</button>
       </details>
      </div>
      <p class="quiet" id="buildHelp"></p>
      <details><summary>图纸、区域负荷与规则来源</summary><div id="buildRules"></div>
      <p>住宅按建筑包预留，编号为示例户型。桥按整格两岸和 3–6 格净跨筛查。斜坡连接相邻层，坡头嵌入崖面。黄色走道按中线检查。原貌图避让切角，百花溪按整格修直，未模拟半格吸附、全部水体封边、物件碰撞和解锁限制。</p>
-     <p><a href="https://petitcatalog.com/guides/area-load" target="_blank" rel="noopener">作物负荷参考 ↗</a>　<a href="https://gamewith.ai/petitplanet/zh-hans/articles/area-load" target="_blank" rel="noopener">区域上限 ↗</a></p>
+     <p><a href="https://petitcatalog.com/guides/area-load" target="_blank" rel="noopener">植物与建筑 ↗</a>　<a href="https://gamewith.ai/petitplanet/zh-hans/articles/area-load" target="_blank" rel="noopener">区域上限 ↗</a></p>
+     <p><a href="https://petitmaker.com.cn/zh/changelog/" target="_blank" rel="noopener">跨区分摊 ↗</a>　<a href="https://petitcatalog.com/furniture" target="_blank" rel="noopener">家具参考 ↗</a></p>
      <p><a href="https://gamewith.ai/petitplanet/zh-hans/articles/planet-building-guide" target="_blank" rel="noopener">建造指南 ↗</a>　<a href="https://gamewith.ai/petitplanet/zh-hans/articles/house-location-and-moving" target="_blank" rel="noopener">房型尺寸 ↗</a></p>
      <p>初始地形与参数参考 <a href="https://github.com/Stry233/PetitMaker/tree/b334d02681a93476af30f55582883b2c6470b141" target="_blank" rel="noopener">谷地工坊 ↗</a>。Copyright 2026 PetitMaker contributors · <a href="https://github.com/Stry233/PetitMaker/blob/b334d02681a93476af30f55582883b2c6470b141/LICENSE" target="_blank" rel="noopener">FSL-1.1-ALv2</a>。</p>
      <button id="restoreBuild">恢复预设施工图（可撤销）</button></details>

@@ -11,6 +11,20 @@ const Bloom=(()=>{
  // sits along the model's region boundary, leaving each crop on its own side.
  const courtBoxes=[[105,98,6,4],[116,95,6,4],[115,101,7,3],[105,95,2,2],[109,95,2,2],[105,103,6,2]];
  const courtLabels=['日用','同种','轮作','丰硕','奇异','香草'];
+ // Reposition just the original courtyard fittings. Match all source positions
+ // before changing a saved plan so partially customised plans are left alone.
+ function balanceCourt(units){
+  const moves=[
+   ['bed',90,95,90,94],['bed',90,99,90,100],
+   ['table',97,96,91,96],['bench',97,99,90,99],['crate',100,99,94,98],
+   ['lamp',101,94,96,100],['lamp',109,89,109,88],
+   ['sakura',100,104,100,105],['lamp',101,105,102,105]
+  ];
+  const found=moves.map(([kind,x,y])=>units.find(o=>o.kind===kind&&o.x===x&&o.y===y));
+  if(found.some(o=>!o))return false;
+  moves.forEach(([,,,x,y],i)=>Object.assign(found[i],{x,y}));
+  return true;
+ }
  function design(original,units,roads,zones,id,fixed,court){
   const ground=original.split('');
   const oval=(x,y,u,v,a,b)=>((x-u)/a)**2+((y-v)/b)**2<=1;
@@ -157,9 +171,10 @@ const Bloom=(()=>{
    for(const [x,n] of [[75,4],[80,3],[90,0],[95,2]])bed(x,103,x===95?2:4,1,n,'南街花带');
    bench(80,105);bench(91,105);lamp(75,105);lamp(101,105);
    for(const x of [78,100])add('sakura',x,104,1,1,'花廊樱树',{canopy:3});
+   balanceCourt(units);
    zones[3][0]='四树田园 · 89 格';
    zones[12]=['双试种田',105,95,8,'靠近灶台的一排留两块 2 × 2 小田，丰硕在西，奇异在东。两块田中间留出采收道。'];
-   zones[23]=['南街留种园',88,101,4.7,'从平台南沿向南进巷，左手四畦留种，右手在桌旁分拣。往南穿过花带，沿长椅前的小路向西走到南圃坡。'];
+   zones[23]=['南街留种园',88,101,4.7,'从平台南沿向南进巷，左手四畦留种，右手在桌旁分拣。花形地砖上留空，方便往返灶台和菜地。往南穿过花带，沿长椅前的小路向西走到南圃坡。'];
   }
   return {ground:ground.join(''),units,roads};
  }
@@ -212,12 +227,21 @@ const Bloom=(()=>{
    [130,80,13,9,'#f0d49a'],[131,91,7,7,'#d69367'],[137,100,5,6,'#da956d'],
    [39,36,14,3,'#d6b584'],[66,89,13,4,'#c7835a'],[102,86,6,5,'#dba055']
   ];
-  if(m.court)patios.push([96,95,6,6,'#de9a63'],[79,104,5,3,'#edbd83'],[90,104,5,3,'#edbd83'],[102,89,6,4,'#dc9d65']);
+  const adjusted=m.court&&m.units.some(o=>o.kind==='table'&&o.x===91&&o.y===96);
+  if(m.court)patios.push([adjusted?90:96,95,6,6,'#de9a63'],[79,104,5,3,'#edbd83'],[90,104,5,3,'#edbd83'],[102,89,6,4,'#dc9d65']);
   for(const [u,v,w,h,c] of patios)for(let j=0;j<h;j++)for(let i=0;i<w;i++){
     const x=u+i,y=v+j,k=y*169+x;
     if(m.roads.has(k)||!/[0-8]/.test(m.raw[k])||(!i||i===w-1)&&(!j||j===h-1))continue;
     rect(x-.49,y-.49,.98,.98,c+'9c',.08);
     if((i+j)%3===0)rect(x-.4,y-.4,.8,.8,'#fff3c953',.06);
+  }
+  // Flush paving only. Keep the flower motif free of decorative furniture.
+  if(adjusted){
+   for(const [dx,dy] of [[0,0],[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1],[0,2],[0,-2],[2,0],[-2,0]]){
+    const x=99+dx,y=97+dy,t=dx*dx+dy*dy;
+    if(m.used.has(y*169+x)||!/[0-8]/.test(m.raw[y*169+x]))continue;
+    rect(x-.49,y-.49,.98,.98,t===0?'#e39b49':t===1?'#fff7d6':t===2?'#f2cd94':'#f1ac79',.15);
+   }
   }
   for(const x of [86,93,100])for(let a=-2;a<=2;a++)for(let b=-2;b<=2;b++){
    const r=a*a+b*b;
@@ -324,5 +348,5 @@ const Bloom=(()=>{
   c.revision=m.version;
  }
  const courtViews={...views,3:[[113,105],[113,96]],5:[[72,95],[72,90]]};
- return {design,districts,links,routes,courtBoxes,courtLabels,courtRoutes,courtViews,plant,paving,paint,furniture,comparison,views,legend,survey};
+ return {design,districts,links,routes,balanceCourt,courtBoxes,courtLabels,courtRoutes,courtViews,plant,paving,paint,furniture,comparison,views,legend,survey};
 })();

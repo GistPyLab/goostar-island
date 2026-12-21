@@ -86,8 +86,21 @@ assert.equal(m.issues.length,0);
 verifyRoutes(court,m,design.courtViews,design.courtRoutes);
 same(m.farms.map(f=>f.w*f.h),[24,24,21,4,4,12]);
 same(m.farmZones.map(r=>r.count),[44,45]);
-same(m.farmZones.map(r=>r.total),[8800,9000]);
-same(m.farmZones.map(r=>r.left),[1200,1000]);
+same(m.farmZones.map(r=>r.count*200),[8800,9000]);
+same(m.farmZones.map(r=>r.total),[9325,9207.14]);
+same(m.farmZones.map(r=>r.green),[225,0]);
+same(m.farmZones.map(r=>r.decor),[300,0]);
+same(m.farmZones.map(r=>r.building),[0,207.14]);
+assert.equal(m.farmZones[0].parts.get('烹饪台 · 3/6').value,200);
+assert.equal(m.farmZones[1].parts.get('格连商店 · 14/49').value,207.14);
+assert.equal(court.area(120,85).parts.get('格连商店 · 35/49').value,517.86);
+assert.equal(court.area(91,96).total,3375);
+assert.equal(court.area(91,96).parts.get('桌上陶瓷杯').value,100);
+for(const x of [104,114])assert.equal(court.area(x,106).parts.get('田边树 · 塔法花树').value,600);
+assert.equal(court.area(104,106).total,1516.67);
+assert.equal(court.area(114,106).total,2400);
+assert.equal(Math.max(...m.loads.values()),9325);
+same(m.farmZones.map(r=>r.left),[675,792.86]);
 same(m.anchors.rowtree.map(a=>a[0]),[104,111,114,122]);
 for(let x=104;x<124;x++)assert.ok(!m.used.has(idx(x,105)));
 for(let y=93;y<=107;y++)assert.ok(m.roads.has(idx(113,y)));
@@ -102,11 +115,51 @@ assert.equal(saved.get('goostar.terrace.v1.bloom'),classicState);
 assert.equal(vm.runInContext("Terrace.makePlan('bloom',true).model().farms[3].x",sandbox),106);
 court.undo();
 assert.equal(court.model().farms[3].x,105);
-court.apply('loads',{values:{[m.farmZones[1].k]:1001}});
+court.apply('loads',{values:{[m.farmZones[1].k]:793.86}});
 assert.equal(court.model().farmZones[1].left,-1);
 assert.match(court.simulate('f1',[117,95]).reason,/超出 1 点/);
 court.undo();
 assert.equal(court.model().issues.length,0);
+// Props must stay in the budget through replacement, construction and undo.
+const personal=[{p:[99,97],k:2},{p:[99,99],k:3},{p:[98,95],k:4}];
+court.setProps(personal);
+assert.equal(court.model().farmZones[0].total,10000);
+assert.match(court.extra([98,96],6),/超出 100 点/);
+assert.equal(court.extra([99,97],6),'');
+assert.equal(court.simulate('f3',[106,95]).zones[0].total,10000);
+court.setProps([{p:[99,97],k:6}]);
+assert.equal(court.model().farmZones[0].total,9425);
+court.apply('loads',{values:{[m.farmZones[0].k]:575.01}});
+assert.equal(court.model().farmZones[0].left,-.01);
+assert.match(court.extra([97,97],5),/超出 100.01 点/);
+assert.match(court.simulate('f3',[106,95]).reason,/超出 0.01 点/);
+court.undo();assert.equal(court.model().farmZones[0].total,9425);
+court.setProps([]);assert.equal(court.model().farmZones[0].total,9325);
+// Simulate a pre-update 89-cell layout. Validate the overload before
+// migrating and preserve the original save until an explicit edit.
+const courtKey='goostar.terrace.v1.bloom.court',oldCourt=JSON.parse(saved.get(courtKey));
+delete oldCourt.loadRevision;
+for(const [kind,x,y,a,b] of [
+ ['bed',90,94,90,95],['bed',90,100,90,99],['table',91,96,97,96],
+ ['bench',90,99,97,99],['crate',94,98,100,99],['lamp',96,100,101,94],
+ ['lamp',109,88,109,89],['sakura',100,105,100,104],['lamp',102,105,101,105]
+])Object.assign(oldCourt.units.find(o=>o.kind===kind&&o.x===x&&o.y===y),{x:a,y:b});
+const priorData=JSON.stringify(oldCourt),loadCourt=()=>vm.runInContext("Terrace.makePlan('bloom',true)",sandbox);
+saved.set(courtKey,priorData);
+const migrated=loadCourt();
+assert.equal(migrated.model().farmZones[0].total,10325);
+assert.equal(migrated.adaptLegacyFarm(),true);
+assert.equal(migrated.model().farmZones[0].total,9325);
+assert.equal(migrated.model().issues.length,0);
+assert.equal(saved.get(courtKey),priorData);
+const protectedCourt=loadCourt();protectedCourt.model();
+protectedCourt.setProps([{p:[92,96],k:6}]);
+assert.equal(protectedCourt.adaptLegacyFarm(),false);
+assert.equal(protectedCourt.model().balanceBlocked,true);
+assert.equal(saved.get(courtKey),priorData);
+migrated.undo();
+assert.equal(migrated.model().farmZones[0].total,10325);
+assert.equal(loadCourt().adaptLegacyFarm(),false);
 console.log('Courtyard routes, cameras, six beds, move, load and save isolation OK');
 for(let i=0;i<full.raw.length;i++){
  const x=i%169,y=Math.floor(i/169),a=full.raw[i];
@@ -144,8 +197,9 @@ const flat=p=>Array.from(p.model().farms,o=>[o.x,o.y]);
 for(const p of [bloom,tafa]){
  const d=p.model();
  same(d.farmZones.map(r=>r.count),[18,37]);
- same(d.farmZones.map(r=>r.total),[3600,7400]);
- same(d.farmZones.map(r=>r.left),[6400,2600]);
+ same(d.farmZones.map(r=>r.count*200),[3600,7400]);
+ same(d.farmZones.map(r=>r.total),[p===bloom?4575:4700,7607.14]);
+ same(d.farmZones.map(r=>r.left),[p===bloom?5425:5300,2392.86]);
  for(const r of d.farmZones)assert.equal(d.loads.get(r.k),r.total);
  assert.equal(p.simulate('plot',[104,90]).reason,'');
  assert.ok(p.simulate('plot',[105,90]).reason); // path
@@ -153,16 +207,16 @@ for(const p of [bloom,tafa]){
  const old=p.simulate('plot',[114,101]);
  assert.equal(old.zones.length,1);
  const [r]=old.zones;
- assert.equal(r.total-r.beds[3]*200,10200);
- assert.equal(r.total,11000);
- assert.match(old.reason,/超出 1000/);
+ assert.equal((r.count-r.beds[3])*200,10200);
+ assert.equal(r.total,11207.14);
+ assert.match(old.reason,/超出 1207.14/);
  p.apply('plot',old);assert.equal(p.model().side.x,104);
  // Six cells are west of the dividing line, twelve east. A centre-based
  // calculation or a double count of the original bed would fail this.
  const split=p.simulate('plot',[111,101]);
- assert.equal(split.reason,'');
+ assert.match(split.reason,/超出 7.14/); // 9800 crops plus the shop's share
  same(split.zones.map(z=>z.count),[6,49]);
- same(split.zones.map(z=>z.total),[1200,9800]);
+ same(split.zones.map(z=>z.count*200),[1200,9800]);
  assert.ok(p.simulate('plot',[112,101]).reason);
 }
 const legacy=JSON.parse(originalSave);
@@ -182,19 +236,19 @@ assert.deepEqual(flat(create()),[[114,93],[104,90],[124,93],[125,102]]);
 const kept=o=>o.kind!=='farm'||o.n!==1;
 assert.deepEqual(JSON.parse(saved.get(storageKey)).units.filter(kept),legacy.units.filter(kept));
 legacyPlan.undo();
-assert.equal(legacyPlan.model().farmZones[0].total,11000);
+assert.equal(legacyPlan.model().farmZones[0].total,11207.14);
 saved.set(storageKey,originalSave);
 const fresh=create(),east=fresh.model().farmZones[1].k;
-fresh.apply('loads',{values:{[east]:200}});
-assert.equal(fresh.simulate('plot',[111,101]).reason,''); // exactly at 10000
-fresh.apply('loads',{values:{[east]:200.25}});
-assert.match(fresh.simulate('plot',[111,101]).reason,/超出 0.25/);
-assert.equal(create().model().farmZones[1].total,7600.25);
+fresh.apply('loads',{values:{[east]:792.86}});
+assert.equal(fresh.simulate('plot',[111,103]).reason,''); // exactly at 10000
+fresh.apply('loads',{values:{[east]:793.11}});
+assert.match(fresh.simulate('plot',[111,103]).reason,/超出 0.25/);
+assert.equal(create().model().farmZones[1].total,8400.25);
 fresh.apply('loads',{values:{[east]:2601}});
 assert.equal(fresh.model().issues[0].o.kind,'load');
 fresh.undo();fresh.undo();fresh.undo();
-assert.equal(fresh.model().farmZones[1].total,7400);
-assert.equal(tafa.model().farmZones[1].total,7400);
+assert.equal(fresh.model().farmZones[1].total,7607.14);
+assert.equal(tafa.model().farmZones[1].total,7607.14);
 assert.ok(fresh.simulate('allPlots',[115,93]).reason);
 assert.equal(fresh.simulate('allPlots',[114,93]).reason,'');
 console.log('Farm loads, split boundaries, saved layouts and capacity checks OK');
@@ -204,21 +258,21 @@ console.log('Farm loads, split boundaries, saved layouts and capacity checks OK'
 const snapshot=f=>Array.from(f.model().farmZones,z=>z.total);
 const onRoad=fresh.simulate('plot',[121,98]);
 assert.equal(onRoad.blocked.length,8);
-assert.equal(onRoad.zones[0].total,11000);
-assert.deepEqual(snapshot(fresh),[3600,7400]);
+assert.equal(onRoad.zones[0].total,11207.14);
+assert.deepEqual(snapshot(fresh),[4575,7607.14]);
 fresh.apply('plot',onRoad);
-assert.deepEqual(snapshot(fresh),[3600,7400]);
+assert.deepEqual(snapshot(fresh),[4575,7607.14]);
 assert.equal(fresh.adaptLegacyFarm(),false);
 
 saved.set(storageKey,oldJSON);
 const upgrade=create();
 assert.equal(upgrade.adaptLegacyFarm(),true);
-assert.deepEqual(snapshot(upgrade),[3600,7400]);
+assert.deepEqual(snapshot(upgrade),[4575,7607.14]);
 assert.deepEqual(flat(upgrade),[[114,93],[104,90],[124,93],[125,102]]);
 assert.equal(saved.get(storageKey),oldJSON);
 assert.equal(upgrade.adaptLegacyFarm(),false);
 upgrade.undo();
-assert.deepEqual(snapshot(upgrade),[11000]);
+assert.deepEqual(snapshot(upgrade),[11207.14]);
 assert.equal(create().adaptLegacyFarm(),false);
 for(const modify of [
  o=>o.extraLoads={'7,7':6500},

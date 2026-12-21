@@ -14,39 +14,59 @@ function createConstruction(api){
  const zoneColor=(r,i)=>r.left<0?'#b13921':r.left===0?'#99600c':['#157468','#276397','#7c539a','#ad6427'][i%4];
  const anchor=()=>plan.court?plan.model().farms[Number(scope.value.slice(1))||0]:scope.value==='plot'?plan.model().side:plan.model().field;
  let moving=false,shownBudget=null;
+ function loadCard(r,i,name){
+  const el=document.createElement('div');
+  el.className='loadRow'+(r.left<0?' alert':r.left===0?' full':'');
+  el.style.setProperty('--region',zoneColor(r,i));
+  const available=r.left<0?'超出 '+(-r.left):r.left===0?'已满':'余 '+r.left;
+  const group=[['作物',r.count*CROP_LOAD],['花木',r.green],['家具',r.decor],['建筑',r.building],['自摆',r.personal],['补记',r.extra]];
+  const lines=group.filter(([,n])=>n).map(([s,n])=>s+' '+n).join(' · ');
+  const details=document.createElement('details'),summary=document.createElement('summary');
+  el.innerHTML='<header><b>'+name+(r.count?' · '+r.count+' 格':'')+'</b><strong>'+r.total+' / '+LOAD_LIMIT+'</strong></header>'+
+   '<div class="loadBar"><span style="width:'+Math.min(100,100*r.total/LOAD_LIMIT)+'%"></span></div>';
+  summary.innerHTML='<span>'+lines+'</span><b>'+available+'</b>';
+  summary.title='展开逐项负荷';details.append(summary);
+  const item=(label,value)=>{
+   const row=document.createElement('div'),cost=document.createElement('strong');
+   cost.textContent=value;row.append(label,cost);details.append(row);
+  };
+  r.beds.forEach((n,j)=>{if(n)item(labels[j]+'田 · '+n+' 格',n*CROP_LOAD)});
+  for(const t of r.parts.values())item(t.name+(t.count>1?' × '+t.count:''),t.value);
+  if(r.extra)item('手动补记',r.extra);
+  const share=r.stove;
+  if(share){
+   const hint=document.createElement('p'),whole=Number((r.total-share.value+share.rate).toFixed(2));
+   hint.textContent='烹饪台按图示占地分摊。若整件落在本区，合计 '+whole+' 点，'+(whole>LOAD_LIMIT?'超出 '+Number((whole-LOAD_LIMIT).toFixed(2)):'还余 '+Number((LOAD_LIMIT-whole).toFixed(2)))+' 点。';
+   details.append(hint);
+  }
+  if(r.beds.length===4&&r.beds[3]&&r.total-r.beds[3]*CROP_LOAD>LOAD_LIMIT){
+   const warning=document.createElement('p');
+   warning.textContent='即使不种试种角，本区仍需 '+Number((r.total-r.beds[3]*CROP_LOAD).toFixed(2))+' 点。';
+   details.append(warning);
+  }
+  el.append(details);
+  return el;
+ }
  function showBudget(m){
   // Never use a candidate to label saved plots or to associate manual loads.
   if(shownBudget===m)return;
   shownBudget=m;
   const {farmZones:zones,farms}=m;
-  $('#loadRows').replaceChildren(...zones.map((r,i)=>{
-   const el=document.createElement('div'),cap=LOAD_LIMIT;
-   el.className='loadRow'+(r.left<0?' alert':r.left===0?' full':'');
-   el.style.setProperty('--region',zoneColor(r,i));
-   const list=r.beds.map((v,j)=>v?labels[j]+v:'').filter(Boolean).join(' · ');
-   const available=r.left<0?'超出 '+(-r.left):r.left===0?'已满':'余 '+r.left;
-   el.innerHTML='<header><b>'+r.name+' · '+r.count+' 格</b><strong>'+r.total+' / '+cap+'</strong></header>'+
-    '<div class="loadBar"><span style="width:'+Math.min(100,100*r.total/cap)+'%"></span></div>'+
-    '<footer><span>'+list+'</span><b>'+available+'</b></footer>';
-   if(r.fixed||r.extra){
-    const line=document.createElement('footer');
-    line.textContent='作物 '+r.count*CROP_LOAD+' ＋ 已知物件 '+r.fixed+' ＋ 补记 '+r.extra;
-    el.append(line);
-   }
-   if(!m.court&&r.left<0&&r.beds[3]&&r.total-r.beds[3]*CROP_LOAD>LOAD_LIMIT){
-    const note=document.createElement('footer');
-    note.textContent='暂不种试种角，'+(r.count-r.beds[3])+' 格也要 '+(r.total-r.beds[3]*CROP_LOAD)+' 点';
-    el.append(note);
-   }
-   return el;
-  }));
+  $('#loadRows').replaceChildren(...zones.map((r,i)=>loadCard(r,i,r.name)));
+  const neighbors=m.court?[[92,96,'分拣院'],[104,106,'田南西侧'],[114,106,'田南东侧']]
+   .map(([x,y,name])=>[plan.area(x,y),name]).filter(([r])=>r&&!r.count):[];
+  $('#nearLoads').hidden=!neighbors.length;
+  if(neighbors.some(([r])=>r.left<0))$('#nearLoads').open=true;
+  $('#nearRows').replaceChildren(...neighbors.map(([r,s],i)=>loadCard(r,i,s)));
   const side=farms[1],fields=$('#extraFields');
-  const signature=zones.map(r=>r.k+'='+r.extra).join(';');
+  const inputs=new Map(zones.map(r=>[r,r.name]).concat(neighbors));
+  for(const r of m.regions.values())if(r.extra&&!inputs.has(r))inputs.set(r,'原补记区 '+r.k);
+  const signature=[...inputs].map(([r,name])=>name+r.k+'='+r.extra).join(';');
   if(signature!==fields.dataset.regions){
    fields.dataset.regions=signature;
-   fields.replaceChildren(...zones.map(r=>{
+   fields.replaceChildren(...[...inputs].map(([r,name])=>{
     const label=document.createElement('label'),input=document.createElement('input');
-    label.append(r.name+' · 另加点数',input);
+    label.append(name+' · 另加点数',input);
     input.type='number';input.min='0';input.max=String(LOAD_LIMIT);input.step='0.01';input.inputMode='decimal';
     input.dataset.region=r.k;input.placeholder='0';input.value=r.extra||'';return label;
    }));
@@ -54,11 +74,11 @@ function createConstruction(api){
   const steps=(x,y)=>[x&&(x>0?'东':'西')+Math.abs(x)+' 格',y&&(y>0?'南':'北')+Math.abs(y)+' 格'].filter(Boolean).join('、')||'原位';
   if(m.court){
    const f=anchor();
-   $('#plantGuide').textContent='沿灶前路向东 9 格到田口。再往'+steps(f.x-110,f.y-93)+'，这里是'+labels[f.n]+'田左上角。向右 '+f.w+' 列，向下 '+f.h+' 行。虚线按底图估算，分区以游戏橙线为准，花木和家具另计。';
+   $('#plantGuide').textContent='沿灶前路向东 9 格到田口。再往'+steps(f.x-110,f.y-93)+'，这里是'+labels[f.n]+'田左上角。向右 '+f.w+' 列，向下 '+f.h+' 行。虚线为预计分界，请核对游戏橙线。';
    return;
   }
   const near='从田口路口往'+steps(side.x-110,side.y-93)+'找到同种田左上角。向右共 6 列，向下共 3 行。';
-  $('#plantGuide').textContent=near+' 虚线是预计分界，实际以游戏橙线为准。花木和摆设需另计。';
+  $('#plantGuide').textContent=near+' 虚线是预计分界，实际以游戏橙线为准。';
  }
  function editGarden(on){
   moving=on;
@@ -80,13 +100,13 @@ function createConstruction(api){
   info.replaceChildren(title);
   if(!moving){
    // Browsing the plan, including selecting a path, must not simulate a move.
-   const r=m.farmZones.find(a=>x>=a.x&&x<a.x+a.w&&y>=a.y&&y<a.y+a.h);
+   const r=plan.area(x,y);
    const road=m.roads.has(id(x,y));
    const bad=r?.left<0;
    const name=hit?.kind==='farm'?labels[hit.n]+'田 · '+hit.w+' × '+hit.h+' 格':hit?.label||(road?'预留通道':'查看格位');
-   title.textContent=(r?r.name+' · ':'')+name;
+   title.textContent=(r?.name?r.name+' · ':'')+name;
    info.className='buildResult'+(bad?' bad':'');
-   info.append(document.createTextNode(bad?'当前分区超出 '+(-r.left)+' 点。请移出部分田块或减少其他负荷。':road?'这格留作通行，不占作物负荷。':r?'当前分区 '+r.count+' 格作物，'+(r.left?'预计还剩 '+r.left+' 点。':'负荷已满。'):'所选格在菜园分区外，田块位置未变。'));
+   info.append(document.createTextNode(bad?'当前分区超出 '+(-r.left)+' 点。请移出部分田块或减少其他负荷。':road?'这格留作通行，不占作物负荷。':r?'本区合计 '+r.total+' 点，'+(r.left?'预计还剩 '+r.left+' 点。':'负荷已满。'):'本区没有已计入的物品。'));
    test=null;tool=null;
    current={};
    $('#confirmBuild').disabled=true;
@@ -102,7 +122,7 @@ function createConstruction(api){
   $('#trialState').textContent=state;
   title.textContent=target+'试放 · '+(test.unchanged?'仍在原位':bad?'不可放置':'可放置');
   const readings=test.zones.map(r=>r.name+' '+r.total+' / '+LOAD_LIMIT).join('，');
-  const clash=test.blocked.length?'白框标出的 '+test.blocked.length+' 格与道路、地形或物件冲突。':'';
+  const clash=test.blocked.length?'白框标出的 '+test.blocked.length+' 格与道路、地形或物件冲突。':bad&&!over?test.reason:'';
   const excess=over?'超出 '+(-over.left)+' 点。':'';
   info.append(document.createTextNode(test.unchanged?'点地图选新位置，或用箭头微调。':'试放后'+readings+'。'+excess+clash));
   info.className='buildResult'+(test.unchanged?'':bad?' bad':' ok');
@@ -151,7 +171,7 @@ function createConstruction(api){
   const high=Math.max(...m.farmZones.map(r=>r.total)),over=high>LOAD_LIMIT;
   $('#openFarm').classList.toggle('warn',over);
   $('#openFarm').textContent=(over?'菜园超载 · 去调整':'菜园负荷 · 单区最高')+' '+high+' / '+LOAD_LIMIT;
-  $('#buildRules').textContent='当前图单区最高估算 '+peak+' / '+LOAD_LIMIT+'。按模板 16 × 16 分区，种满时每格作物 '+CROP_LOAD+' 点，花畦按每株 75 点只计种植行，桥坡和建筑按中心归区。装饰花木、家具、摊位等未自动计入，可在菜园补记。游戏橙线和实际读数优先。';
+  $('#buildRules').textContent='当前图单区最高估算 '+peak+' / '+LOAD_LIMIT+'。按模板 16 × 16 分区，作物按种满每格 '+CROP_LOAD+' 点，花畦只算种植行，每株或每个花丛标记 75 点。树按树干落格。家具按明细中的参考款，桌面杯子另计。建筑、桥坡和家具按图示占地比例分摊，明细中的分数表示本区占格数 / 总占格数。手动摆设按中心格计一件。摆设款式、占地和分区可能与实机不同，实际以游戏橙线和读数为准。';
  }
  function init(p){
   plan=p;issue=-1;$('#cutInfo').hidden=p.key!=='bloom';modes.querySelector('[data-kind=survey]').hidden=p.key!=='bloom';
@@ -163,7 +183,7 @@ function createConstruction(api){
    b.onclick=()=>{if(classic===p.court)api.gardenVersion(classic)};
   }
   frameButton.hidden=!p.court;
-  $('.farmHeading strong').textContent=p.court?'作物估算 · 200 点/格':'当前布局 · 55 格';
+  $('.farmHeading strong').textContent=p.court?'分区估算 · 点开看明细':'原版估算 · 55 格';
   $('.farmHeading span').hidden=p.court;
   scope.replaceChildren(...(p.court?[...p.model().farms.map(f=>new Option(labels[f.n]+'田 · '+f.w+' × '+f.h,'f'+f.n)),new Option('全部 · 89 格','allPlots')]:classicOptions));
   if(p.key==='bloom')setMode('survey');else setMode('bridge','teak');stats();
@@ -229,7 +249,7 @@ function createConstruction(api){
   const m=plan.model();
   if(building)for(const k of m.changed){const [x,y]=Terrace.xy(k);shape({x,y,w:1,h:1},'#da9823')}
   const gardenView=building&&kind==='garden';
-  for(const {o} of m.issues)if(o.kind!=='load'||!gardenView)shape(o,'#d23628');
+  for(const {o} of m.issues)if(o.kind!=='load'||!gardenView||!o.count)shape(o,'#d23628');
   if(building&&current){
    const o=current.o;
    if(gardenView){
@@ -298,6 +318,8 @@ function createConstruction(api){
  }
  function openGarden(){
   setMode('garden');presentFarm();
+  if(plan.model().courtAdjusted)note.textContent='已将分拣桌椅西移，花树移到南侧。保留你的田块、补记和摆设，可撤销。';
+  if(plan.model().balanceBlocked)note.textContent='新位置与自定义布置冲突，保留了旧图。移走冲突物件后重新打开，或在下方恢复预设。';
   if(plan.model().rebalanced)note.textContent='旧图的 18 格同种田已移到西侧，其他 37 格保留。可撤销。';
  }
  function cancelTrial(){
@@ -342,7 +364,7 @@ function createConstruction(api){
  $('#nextIssue').onclick=()=>{
   const m=plan.model();issue=(issue+1)%m.issues.length;stats();
   const obj=m.issues[issue].o;
-  if(obj.kind==='load')openGarden();else moveTo(obj)
+  if(obj.kind==='load'&&obj.count)openGarden();else moveTo(obj)
  };
  $('#near').onclick=()=>{
   if(!near.length){
@@ -411,5 +433,5 @@ function createConstruction(api){
  }
  $('#routesNow').onclick=()=>showRoute(0);
  all('[data-view]').forEach(b=>b.onclick=()=>api.zone(+b.dataset.view));
- return {init,render,openGarden,showRoute,cancelTrial,stopTrial(){if(moving){editGarden(false);note.textContent=''}},survey:()=>kind==='survey',refresh:()=>{shown=false;near=[];idx=0}};
+ return {init,render,openGarden,propsChanged(){issue=-1;shown=false;stats();api.changed()},showRoute,cancelTrial,stopTrial(){if(moving){editGarden(false);note.textContent=''}},survey:()=>kind==='survey',refresh:()=>{shown=false;near=[];idx=0}};
 }

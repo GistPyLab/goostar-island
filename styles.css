@@ -846,3 +846,17 @@ noscript{display:block;background:#fffbe9;padding:1rem;text-align:center}
  .newMarket .courtLink{bottom:50px;left:7px;padding:.54em .56em;gap:.15em}
 }
 @media(max-width:360px){.courtLink svg:first-child{display:none}}
+
+/* Regional load ledger */
+#nearRows{display:grid;gap:6px;font-variant-numeric:tabular-nums;margin:.5em 0}
+.loadRow details{font-size:.92em;color:#43605a}
+.loadRow details summary{display:flex;align-items:center;gap:.35em;cursor:pointer;line-height:1.6;font-weight:500}
+.loadRow details summary::-webkit-details-marker{display:none}
+.loadRow details summary:before{content:'›';font-size:1.4em;line-height:1;color:var(--region)}
+.loadRow details[open] summary:before{transform:rotate(90deg)}
+.loadRow details summary b{margin-left:auto;white-space:nowrap;color:var(--region)}
+.loadRow details[open] summary{border-bottom:1px solid #dde7dc;margin-bottom:.32em;padding-bottom:.22em}
+.loadRow details div{display:flex;justify-content:space-between;padding:.14em 0 .14em .8em}
+.loadRow details div strong{color:#294d44}
+#nearLoads{margin:.72em 0}
+#nearLoads summary{cursor:pointer}
