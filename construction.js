@@ -6,9 +6,13 @@ function createConstruction(api){
  const group=t=>structures.includes(t)?'house':ramps.includes(t)?'ramp':catalog[t]?'bridge':'ground';
  const earth={up:'垫高一层',down:'削低一层',dig:'挖水面',fill:'填水面',undoCell:'还原此格'};
  let plan,kind='bridge',skip=-1,issue=-1,test,tool,near=[],idx=0,current='',shown=false;
- const scope=$('#gardenScope'),labels=['日用','同种','混种','试种'];
+ const scope=$('#gardenScope'),classicOptions=[...scope.options],classicLabels=['日用','同种','混种','试种'];
+ let labels=classicLabels,frame='auto';
+ const frameButton=document.createElement('button');
+ frameButton.id='courtFrame';
+ $('.farmHeading').append(frameButton);
  const zoneColor=(r,i)=>r.left<0?'#b13921':r.left===0?'#99600c':['#157468','#276397','#7c539a','#ad6427'][i%4];
- const anchor=()=>scope.value==='plot'?plan.model().side:plan.model().field;
+ const anchor=()=>plan.court?plan.model().farms[Number(scope.value.slice(1))||0]:scope.value==='plot'?plan.model().side:plan.model().field;
  let moving=false,shownBudget=null;
  function showBudget(m){
   // Never use a candidate to label saved plots or to associate manual loads.
@@ -29,7 +33,7 @@ function createConstruction(api){
     line.textContent='作物 '+r.count*CROP_LOAD+' ＋ 已知物件 '+r.fixed+' ＋ 补记 '+r.extra;
     el.append(line);
    }
-   if(r.left<0&&r.beds[3]&&r.total-r.beds[3]*CROP_LOAD>LOAD_LIMIT){
+   if(!m.court&&r.left<0&&r.beds[3]&&r.total-r.beds[3]*CROP_LOAD>LOAD_LIMIT){
     const note=document.createElement('footer');
     note.textContent='暂不种试种角，'+(r.count-r.beds[3])+' 格也要 '+(r.total-r.beds[3]*CROP_LOAD)+' 点';
     el.append(note);
@@ -48,6 +52,11 @@ function createConstruction(api){
    }));
   }
   const steps=(x,y)=>[x&&(x>0?'东':'西')+Math.abs(x)+' 格',y&&(y>0?'南':'北')+Math.abs(y)+' 格'].filter(Boolean).join('、')||'原位';
+  if(m.court){
+   const f=anchor();
+   $('#plantGuide').textContent='沿灶前路向东 9 格到田口。再往'+steps(f.x-110,f.y-93)+'，这里是'+labels[f.n]+'田左上角。向右 '+f.w+' 列，向下 '+f.h+' 行。虚线按底图估算，分区以游戏橙线为准，花木和家具另计。';
+   return;
+  }
   const near='从田口路口往'+steps(side.x-110,side.y-93)+'找到同种田左上角。向右共 6 列，向下共 3 行。';
   $('#plantGuide').textContent=near+' 虚线是预计分界，实际以游戏橙线为准。花木和摆设需另计。';
  }
@@ -66,7 +75,7 @@ function createConstruction(api){
  function gardenStatus(m,p,hit){
   const info=$('#buildResult'),title=document.createElement('b');
   const [x,y]=p,side=m.side,[westX,westY]=m.boxes[1];
-  $('#westPlot').hidden=moving||side.x===westX&&side.y===westY;
+  $('#westPlot').hidden=m.court||moving||side.x===westX&&side.y===westY;
   showBudget(m);
   info.replaceChildren(title);
   if(!moving){
@@ -87,7 +96,7 @@ function createConstruction(api){
   test=plan.simulate(tool,p);
   current=test;
   const over=test.zones.find(r=>r.left<0),bad=!!test.reason;
-  const target=tool==='plot'?'同种田':tool==='garden'?'主田':'整园';
+  const target=m.court&&tool!=='allPlots'?labels[test.o.n]+'田':tool==='plot'?'同种田':tool==='garden'?'主田':'整园';
   const state=test.unchanged?'试放 · 请选择新位置':over?'试放超出 '+(-over.left)+' 点':bad?'试放位置有冲突':'试放中 · 尚未保存';
   $('#farmTrial').classList.toggle('bad',bad&&!test.unchanged);
   $('#trialState').textContent=state;
@@ -108,7 +117,9 @@ function createConstruction(api){
   const survey=k==='survey';
   $('#farmPanel').hidden=$('#farmGuide').hidden=k!=='garden';
   $('[data-pane=build]').classList.toggle('gardenMode',k==='garden');
-  if(k==='garden')scope.value='plot';
+  if(k==='garden'){
+   scope.value=plan.court?'f0':'plot';shownBudget=null;frame='auto';
+  }
   $('#extrasPanel').open=false;
   $('#workCounts').classList.toggle('survey',survey);
   $('#confirmBuild').parentElement.hidden=survey;
@@ -134,7 +145,7 @@ function createConstruction(api){
   $('#workCounts').innerHTML=['垫高','削低','填水','挖水'].map((a,i)=>'<span style="--change:'+Bloom.legend[i]+'">'+a+'<b>'+m.cost[i]+'</b>'+(i<2?'格层':'格')+'</span>').join('');
   $('#buildNow span').textContent='施工检查 · '+(n?n+' 处需复核':m.key==='bloom'?'地形对照与工程量':'桥梁 / 斜坡 / 建筑');
   $('#terraSummary').textContent=(m.key==='bloom'?'对照塔法初始图统计净改动。桌椅、箱子和花木为布置示意。':m.key==='tafa'?'塔法社区初始图，按平台南沿定位。未读取个人存档。':'沿用塔法布局对照禾夏。红色区域需重新选址。')+
-   ' 菜园 55 格 · '+m.anchors.bridge.length+' 桥 '+m.anchors.ramp.length+' 坡 · 改动 '+plan.edited()+' 格。';
+   ' 菜园 '+m.farms.reduce((a,f)=>a+f.w*f.h,0)+' 格 · '+m.anchors.bridge.length+' 桥 '+m.anchors.ramp.length+' 坡 · 改动 '+plan.edited()+' 格。';
   $('#buildUndo').disabled=!plan.undoable();
   const peak=Math.max(0,...m.loads.values());
   const high=Math.max(...m.farmZones.map(r=>r.total)),over=high>LOAD_LIMIT;
@@ -144,6 +155,17 @@ function createConstruction(api){
  }
  function init(p){
   plan=p;issue=-1;$('#cutInfo').hidden=p.key!=='bloom';modes.querySelector('[data-kind=survey]').hidden=p.key!=='bloom';
+  labels=p.court?Bloom.courtLabels:classicLabels;
+  $('#gardenEdition').hidden=p.key!=='bloom';
+  for(const b of $('#gardenEdition').children){
+   const classic=b.dataset.edition==='classic';
+   b.setAttribute('aria-pressed',String(classic!==p.court));
+   b.onclick=()=>{if(classic===p.court)api.gardenVersion(classic)};
+  }
+  frameButton.hidden=!p.court;
+  $('.farmHeading strong').textContent=p.court?'作物估算 · 200 点/格':'当前布局 · 55 格';
+  $('.farmHeading span').hidden=p.court;
+  scope.replaceChildren(...(p.court?[...p.model().farms.map(f=>new Option(labels[f.n]+'田 · '+f.w+' × '+f.h,'f'+f.n)),new Option('全部 · 89 格','allPlots')]:classicOptions));
   if(p.key==='bloom')setMode('survey');else setMode('bridge','teak');stats();
   for(const a of all('.landPick a'))a.classList.toggle('on',a.hash==='#plan/'+p.key);
   for(const a of all('.landPick a'))a.onclick=e=>{
@@ -230,11 +252,14 @@ function createConstruction(api){
     if(Number.isFinite(x+y)&&Math.hypot(pin[1][0]-pin[0][0],pin[1][1]-pin[0][1])>7){
      g.beginPath();g.arc(x,y,5,0,7);g.fillStyle='#78472c';g.fill();g.lineWidth=2;g.strokeStyle='#fff9e8';g.stroke();
      g.font='bold 12px system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';
-     g.beginPath();g.roundRect(x-22,y+9,44,21,8);g.fillStyle='#78472c';g.fill();g.fillStyle='white';g.fillText('田口',x,y+19);
+     if(!m.court||Math.hypot(pin[1][0]-pin[0][0],pin[1][1]-pin[0][1])>12){
+      const labelY=y+(m.court?-19:19);
+      g.beginPath();g.roundRect(x-22,labelY-10,44,21,8);g.fillStyle='#78472c';g.fill();g.fillStyle='white';g.fillText('田口',x,labelY);
+     }
     }
     g.restore();
     if(!moving)return;
-    const moved=current.farms.filter(f=>tool==='allPlots'||(f.n===1)===(tool==='plot'));
+    const moved=current.farms.filter(f=>tool==='allPlots'||(m.court?tool==='f'+f.n:(f.n===1)===(tool==='plot')));
     for(const f of moved){
      const old=m.farms[f.n],color=current.reason?'#d23628':'#008559';
      if(old.x!==f.x||old.y!==f.y)shape(old,'#52635c');
@@ -264,7 +289,9 @@ function createConstruction(api){
   api.select(p,6);status(p);api.redraw();
  }
  function positionFarm(p){
-  api.select(p,4.6,[...plan.model().farms.map(f=>centre(f)),p]);update();
+  if(plan.court&&frame==='auto')frame=$('#planner').clientWidth>1060?'full':'beds';
+  frameButton.textContent=frame==='full'?'放大田块':'庭院全景';
+  api.select(p,4.6,[...plan.model().farms.map(f=>centre(f)),p],plan.court?frame:null);update();
  }
  function presentFarm(){
   const f=anchor();positionFarm([f.x,f.y]);
@@ -289,7 +316,8 @@ function createConstruction(api){
   const k=e.target.dataset.kind;if(!k)return;
   if(k==='garden')openGarden();else{setMode(k);update()}
  };
- scope.onchange=()=>{note.textContent='';presentFarm()};
+ frameButton.onclick=()=>{frame=frame==='full'?'beds':'full';positionFarm(api.point())};
+ scope.onchange=()=>{note.textContent='';shownBudget=null;presentFarm()};
  $('#westPlot').onclick=()=>{
   scope.value='plot';editGarden(true);positionFarm(plan.model().boxes[1].slice(0,2));
   note.textContent=test.unchanged?'同种田已在西侧推荐位。':test.reason?'推荐位有冲突，可用箭头微调。':'只调整同种田，另外 37 格保持不动。';
@@ -351,7 +379,7 @@ function createConstruction(api){
   ['北街 · 山脚串门','从晒谷场经东侧小巷北上，折向西侧山脚小屋。正门前不种大树，给后排房屋留视线。',14,[[89,93],[101,93],[101,62],[78,62],[78,86],[70,86],[70,93],[89,93]],['晒谷场','灶前','','北街','河巷','','花摊','']]
  ];
  function showRoute(i){
-  const full=plan.key==='bloom',choices=full?[routes[0],...Bloom.routes,routes[1]]:routes;
+  const full=plan.key==='bloom',choices=full?[routes[0],...(plan.court?Bloom.courtRoutes:Bloom.routes),routes[1]]:routes;
   const dialog=$('#walkBook'),[name,text,zone,points,labels]=choices[i],c=$('#pathView'),g=c.getContext('2d');
   if(!dialog.open)dialog.showModal();
   $('#walkHead').textContent=name;$('#walkDesc').textContent=text;

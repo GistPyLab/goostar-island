@@ -37,6 +37,7 @@ const layers = [
   ['水系高地','#82cfcf'],['道路与桥梯','#e9ae62'],['种植区','#bed166'],
   ['房屋建筑','#ca7759'],['树木','#569c5a'],['花木与灯椅','#ec96ae'],['坐标网格','#b6ced0']
 ];
+const mainGarden=islandPlans.bloom,classicGarden=Terrace.makePlan('bloom');
 const plans={
  bloom:{title:'花市后街 · 百花溪',zones:islandPlans.bloom.zones},
  tafa:{title:'花市后街 · 塔法',zones:islandPlans.tafa.zones},
@@ -84,7 +85,7 @@ const plans={
 const selector=$('#project'), sceneCanvas=$('#isometric');
 let viewer=null, spatial=false, frameID=0, orbitDrag=null, loaded=false;
 for(const [id,plan] of Object.entries(plans)) selector.add(new Option(plan.title,id));
-const planURL=(id=key,zone=0)=>'#plan'+(id==='gate'?'':'/'+id)+(zone?'/'+zone:'')+(spatial?'/3d':'');
+const planURL=(id=key,zone=0)=>'#plan'+(id==='gate'?'':'/'+(id==='bloom'&&islandPlans.bloom===classicGarden?'bloom55':id))+(zone?'/'+zone:'')+(spatial?'/3d':'');
 selector.onchange=()=>{location.hash=planURL(selector.value)+(guiding()?'/start':'');};
 let locationKey, rendering=0, reliefOn=false, reliefCanvas, numbers;
 let pins = [], pinEls = [], initialized = false, activePane = 'layers';
@@ -150,7 +151,7 @@ let manualCell=false, source=null, choosing=false, vertical=false, progress=0;
 let guideLegs=[], sections=[], guideText='', lastRun=null, choices=[];
 const guiding=()=>activePane==='start';
 const gridGuide=$('#guideLine');
-const guideKey=()=>'goostar.island.guide.v1.'+key;
+const guideKey=()=>'goostar.island.guide.v1.'+key+(gridPlan?.court?'.court':'');
 const zoneId=()=>Number(zoneSelect.value)||0;
 const suggested=()=>market||terrace?zones[zoneId()||1].slice(1,3):zoneId()<=1?A.slice():zones[zoneId()].slice(1,3);
 const targetName=()=>market||terrace?zones[zoneId()||1][0]:zoneId()<=1?(whale?'双瀑入口 A 点':snow?zones[1][0]:'双瀑天门 A 点'):zones[zoneId()][0];
@@ -416,7 +417,7 @@ function setupDistricts(){
   for(const [i,label] of Bloom.districts){
     for(const parent of [districtPins,$('#districtList')]){
       const el=document.createElement('button');
-      el.textContent=label;el.title=zones[i][0];el.dataset.district=i;
+      el.textContent=gridPlan.court&&i===3?'四树田园':label;el.title=zones[i][0];el.dataset.district=i;
       el.onclick=()=>changeZone(i);parent.append(el);
     }
   }
@@ -693,8 +694,8 @@ function loadMap(id) {
   names=zones.map(([s],i)=>(i?two(i)+'　':'')+s);
   zoneSelect.replaceChildren();
   names.forEach((s,i)=>zoneSelect.add(new Option(s,i)));
-  locationKey='goostar.island.notes.v1'+(key==='gate'?'':'.'+key);
-  storeKey='goostar.island.objects.v1'+(key==='gate'?'':'.'+key);
+  locationKey='goostar.island.notes.v1'+(key==='gate'?'':'.'+key)+(gridPlan?.court?'.court':'');
+  storeKey='goostar.island.objects.v1'+(key==='gate'?'':'.'+key)+(gridPlan?.court?'.court':'');
   pins=[];things=[];undos=[];writable=true;$('#note').value='';$('#pinStatus').textContent='';
   readThings();
   if(terrace){
@@ -1137,7 +1138,7 @@ all('dialog').forEach(dialog=>{
 });
 
 const pier=createPierCamera(sceneCanvas,({width,height,eye,removeScreen,showExtras},output)=>{
-  viewer.render({...modelState(),width,height,eye,removeScreen,survey:null,gaze:key==='bloom'?Bloom.views[zoneId()]?.[1]:null,things:showExtras?things:[],relief:null,numbers:null},output);
+  viewer.render({...modelState(),width,height,eye,removeScreen,survey:null,gaze:key==='bloom'?(gridPlan.court?Bloom.courtViews:Bloom.views)[zoneId()]?.[1]:null,things:showExtras?things:[],relief:null,numbers:null},output);
 },error=>{
   sceneCanvas.hidden=!spatial;
   if(error)viewFallback(error);else repaint();
@@ -1157,7 +1158,7 @@ function openPier(){
       $('#pierTitle').lastChild.textContent=site+'平视';
       $('#pierFrame').setAttribute('aria-label',site+'平视，左右拖动可移动机位');
       $('.pier-foot p').textContent='左右拖动，沿'+site+'移动。关闭后点选其他分区可更换机位。';
-      pier.openAt(0,things.length>0,Bloom.views[i][0],plans[key].title+' · '+site);return;
+      pier.openAt(0,things.length>0,(gridPlan.court?Bloom.courtViews:Bloom.views)[i][0],plans[key].title+' · '+site);return;
     }
     if(terrace){pier.openAt(0,things.length>0,gridPlan.model().camera,plans[key].title);return}
     pier.openAt(zoneId()===(market?25:8)?4:-4,things.length>0,gridPlan.references[0].p,plans[key].title);
@@ -1191,10 +1192,17 @@ window.addEventListener('message',e=>{
 });
 marketJump.onclick=()=>marketBook.close();
 const build=createConstruction({
-  point:()=>cur,redraw:draw,select(p,z,plots){
+  gardenVersion(classic){
+    location.hash='#plan/'+(classic?'bloom55':'bloom')+'/3'+(spatial?'/3d':'')+'/build';
+  },
+  point:()=>cur,redraw:draw,select(p,z,plots,frame){
     selectPoint(p);
     if(!plots||!cw||!ch){focusPoint(p,z);return}
     const xs=plots.map(q=>q[0]),ys=plots.map(q=>q[1]);
+    if(frame){
+      const full=frame==='full';
+      xs.push(full?79:105,full?126:124);ys.push(93,full?107:104);
+    }
     const l=Math.min(...xs)-8,r=Math.max(...xs)+4,t=Math.min(...ys)-4,b=Math.max(...ys)+4;
     const fit=fitScale(),w=Math.max(180,cw-42),h=Math.max(94,ch-(cw<600?155:182));
     if(spatial){
@@ -1223,9 +1231,13 @@ $('#buildNow').onclick=()=>{if(key!=='bloom'&&!zoneId()&&!manualCell)changeZone(
 function route() {
   build.stopTrial();
   const guides=/^#guide(?:\/flowers)?\/?$/.test(location.hash);
-  const preview=/^#plan\/(whale|market|tafa|hexia|bloom)\//.test(location.hash)&&location.hash.endsWith('/eye');
-  const match=(preview?location.hash.slice(0,-4):location.hash).match(/^#plan(?:\/(gate|plum|crystal|bear|moon|whale|market|tafa|hexia|bloom))?(?:\/(\d+))?(\/3d)?(\/start|\/build)?$/);
-  const plan=!!match,id=plan?(match[1]||'gate'):(key||'gate');
+  const preview=/^#plan\/(whale|market|tafa|hexia|bloom|bloom55)\//.test(location.hash)&&location.hash.endsWith('/eye');
+  const match=(preview?location.hash.slice(0,-4):location.hash).match(/^#plan(?:\/(gate|plum|crystal|bear|moon|whale|market|tafa|hexia|bloom|bloom55))?(?:\/(\d+))?(\/3d)?(\/start|\/build)?$/);
+  const plan=!!match,classic=match?.[1]==='bloom55',id=classic?'bloom':plan?(match[1]||'gate'):(key||'gate');
+  if(plan&&id==='bloom'){
+    islandPlans.bloom=classic?classicGarden:mainGarden;
+    plans.bloom.zones=islandPlans.bloom.zones;
+  }
   pier.close();
   all('dialog[open]').forEach(el=>el.close());
   document.body.classList.toggle('planning',plan);
@@ -1275,7 +1287,7 @@ function route() {
   });
   window.scrollTo(0,0);
   if(plan){
-    if(!initialized||key!==id){
+    if(!initialized||key!==id||gridPlan!==islandPlans[id]){
       spatial=false;sceneCanvas.hidden=true;tiles.hidden=false;
       loadMap(id);
     }

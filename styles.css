@@ -832,3 +832,17 @@ noscript{display:block;background:#fffbe9;padding:1rem;text-align:center}
  .loadRow{padding:.35em .65em}
  .loadBar{height:4px;margin:.26em 0}
 }
+
+/* South market and the two independent garden layouts */
+.newMarket .courtLink{position:absolute;left:12px;bottom:12px;border-radius:30px;display:inline-flex;align-items:center;gap:.3em;padding:.55em .85em;background:#fff9e6;color:#195e53;box-shadow:0 2px 8px #22544e40;font-size:clamp(12px,.9vw,16px);font-weight:800}
+.newMarket .courtLink:hover{background:#ffea99}
+.courtLink svg{width:1.15em;height:1.15em}
+#gardenEdition{display:flex;gap:4px;background:#e3ede2;border-radius:12px;padding:4px;margin-top:10px}
+#gardenEdition button{flex:1 0 auto;padding:.54em .2em;background:transparent;border:none;border-radius:9px;font-size:.92em;color:#355f55;font-weight:700}
+#gardenEdition button[aria-pressed=true]{background:#19695e;color:#fffbed;box-shadow:0 2px 4px #19463420}
+#gardenEdition button[aria-pressed=false]:hover{background:#fff9e3}
+#courtFrame{padding:.35em .8em;background:#d7eee0;border-radius:14px;color:#19675c;font-weight:700}
+@media(min-width:791px) and (max-width:1070px),(max-width:550px){
+ .newMarket .courtLink{bottom:50px;left:7px;padding:.54em .56em;gap:.15em}
+}
+@media(max-width:360px){.courtLink svg:first-child{display:none}}

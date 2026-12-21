@@ -7,7 +7,7 @@
 <title>星布谷地造岛图鉴 · 全部布局</title>
 <meta name="description" content="星布谷地造岛图鉴与游戏攻略。查杂交花配方、培育顺序和花田摆法，从花市后街、双瀑天门、等鲸眨眼等九套规划进入交互布置。">
 <link rel="icon" href="assets/ui/mark.svg" type="image/svg+xml">
-<link rel="stylesheet" href="styles.css?v=farm2">
+<link rel="stylesheet" href="styles.css?v=court1">
 <link rel="stylesheet" href="snow/snow.css?v=whale1">
 <link rel="stylesheet" href="guides.css?v=petals1">
 <script src="relief.js?v=island3" defer></script>
@@ -16,17 +16,17 @@
 <script src="snow/snow.js?v=whale1" defer></script>
 <script src="anchors.js?v=island3" defer></script>
 <script src="terrain.js?v=persp1" defer></script>
-<script src="bloom.js?v=persp1" defer></script>
-<script src="terrace.js?v=farm2" defer></script>
-<script src="construction.js?v=farm2" defer></script>
+<script src="bloom.js?v=court1" defer></script>
+<script src="terrace.js?v=court1" defer></script>
+<script src="construction.js?v=court1" defer></script>
 <script src="projection.js?v=persp1" defer></script>
 <script src="software.js?v=persp2" defer></script>
-<script src="oblique.js?v=persp2" defer></script>
+<script src="oblique.js?v=court1" defer></script>
 <script src="locator.js?v=persp1" defer></script>
 <script src="pier.js?v=persp1" defer></script>
 <script src="flowers.js?v=petals1" defer></script>
 <script src="guides.js?v=petals1" defer></script>
-<script src="app.js?v=petals1" defer></script>
+<script src="app.js?v=court1" defer></script>
 </head>
 <body>
 <svg style="display:none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -89,9 +89,10 @@
     <h2 id="winterTitle"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1v22M9 3l3 3 3-3M9 21l3-3 3 3M2.5 6.5l19 11m-19 0 19-11M3 10l4-1-1-4m12 14-1-4 4-1M3 14l4 1-1 4M18 5l-1 4 4 1"/></svg>沐雪季<a href="snow/plans/snow-guide.pdf" download="沐雪季-整岛规划与主景格图.pdf"><svg><use href="#book"/></svg>四岛图册</a></h2>
     <article class="newMarket">
      <a class="terraCard" href="#plan/bloom" aria-label="花市后街·百花溪，进入交互布置">
-       <img width="960" height="490" src="market-bloom.webp?v=persp1" alt="百花溪北台地，沿湖走过花圃桥便是育种园">
+       <img width="960" height="490" src="market-court.webp?v=court1" alt="百花溪四树田园，西侧留种花圃与分拣院，东侧六块菜田">
        <div><small>塔法整岛改造</small><h3>花市后街 · 百花溪</h3><p>15 个分区 · 4 桥 6 坡</p><b>进入交互布置 <svg><use href="#chev"/></svg></b></div>
      </a>
+     <a class="courtLink" href="#plan/bloom/3/3d/build"><svg><use href="#hill"/></svg>四树田园 · 89 格 <svg><use href="#chev"/></svg></a>
      <div class="terraLinks"><a href="#plan/bloom/3d"><svg><use href="#hill"/></svg>3D 透视</a><a href="#plan/bloom/1/start"><svg><use href="#flag"/></svg>找起点</a><a href="#plan/bloom/build"><svg><use href="#grid"/></svg>施工检查</a></div>
     </article>
     <div class="oldTafa">
@@ -300,10 +301,13 @@
      <div class="buildModes" id="buildModes"><button data-kind="survey" hidden>对照</button><button data-kind="bridge">桥梁</button><button data-kind="ramp">斜坡</button><button data-kind="house">建筑</button><button data-kind="ground">地形</button><button data-kind="garden">菜园</button></div>
      <div class="buildPair"><select id="kit" aria-label="选择建造物件"></select><select id="face" aria-label="选择正门朝向"><option>朝南</option><option>朝西</option><option>朝北</option><option>朝东</option></select><button id="near">找可放处</button></div>
      <div id="farmPanel" hidden>
+      <div id="gardenEdition" role="group" aria-label="切换菜园版本，各自保存">
+       <button data-edition="court">四树田园 · 89 格</button><button data-edition="classic">原版 · 55 格</button>
+      </div>
       <div class="farmHeading"><strong>当前布局 · 55 格</strong><span>每格 200 · 每区 10000</span></div>
       <div id="loadRows" aria-live="polite"></div>
       <div class="buildPair">
-       <select id="gardenScope" aria-label="选择移动的田块"><option value="plot">同种田 · 18 格</option><option value="garden">主田 · 37 格</option><option value="allPlots">全部 · 55 格</option></select>
+       <select id="gardenScope" aria-label="选择田块"><option value="plot">同种田 · 18 格</option><option value="garden">主田 · 37 格</option><option value="allPlots">全部 · 55 格</option></select>
        <button id="startPlot">移动田块</button>
       </div>
      </div>

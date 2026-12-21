@@ -7,7 +7,11 @@ const Bloom=(()=>{
   [15,'渔湖'],[17,'育种圃'],[18,'采果园'],[19,'木料林'],[20,'手作院'],[21,'茶歇湾'],
   [22,'迎宾市集'],[5,'花市'],[14,'友邻巷'],[3,'菜园'],[23,'留种园'],[24,'雪人场'],[25,'野餐坡'],[26,'花色展园'],[27,'观瀑台']
  ];
- function design(original,units,roads,zones,id,fixed){
+ // Top left and footprint in the local planning grid. The fine path at x=113
+ // sits along the model's region boundary, leaving each crop on its own side.
+ const courtBoxes=[[105,98,6,4],[116,95,6,4],[115,101,7,3],[105,95,2,2],[109,95,2,2],[105,103,6,2]];
+ const courtLabels=['日用','同种','轮作','丰硕','奇异','香草'];
+ function design(original,units,roads,zones,id,fixed,court){
   const ground=original.split('');
   const oval=(x,y,u,v,a,b)=>((x-u)/a)**2+((y-v)/b)**2<=1;
   // Full squares, with a low buffer before the template beach. Shape the banks
@@ -125,6 +129,38 @@ const Bloom=(()=>{
    ['花色展园',136,85,5.8,'把已经稳定的花色分成四块，按色相排出两对深浅色。下方放打包桌，从这里沿池边去喝茶。'],
    ['东溪观瀑台',144,53,4.3,'沿东池右岸走到直道尽头。凳子在岸上，面前不栽高树。东溪只做一层直落，上下两岸都可从果园方向抵达。']
   );
+  if(court){
+   // Rebuild only the strip south of the market. Keep the platform, the
+   // stairways and the original stove / home loop as fixed landmarks.
+   for(let i=units.length-1;i>=0;i--){
+    const o=units[i];
+    if(o.kind==='farm'||(o.x===87&&o.y===108)||(o.x>73&&o.x<128&&o.y>93&&o.y<=106))units.splice(i,1);
+   }
+   for(let y=94;y<=106;y++)for(let x=74;x<128;x++)roads.delete(id(x,y));
+   for(let x=111;x<128;x++)roads.delete(id(x,91));
+   for(let y=94;y<=105;y++)roads.delete(id(128,y));
+   road([73,93],[128,93]);road([128,106],[128,107],[73,107]);
+   road([124,99],[128,99]);
+   road([88,93],[88,101]);road([73,101],[103,101]);
+   for(const x of [103,113,124])road([x,93],[x,107]);
+   road([113,100],[124,100]);road([120,91],[120,93]);
+   courtBoxes.forEach(([x,y,w,h],n)=>add('farm',x,y,w,h,courtLabels[n]+'田 · '+w*h+' 格',{n}));
+   // One, two, one. The service walk at y=105 stays clear.
+   for(const x of [104,111,114,122])add('rowtree',x,106,1,1,'田边小树',{paint:'#91bd51'});
+   // Paired seed beds and a packing table with space on each side.
+   for(const [j,x] of [77,83].entries())for(const [k,y] of [95,98].entries())
+    bed(x,y,4,2,[[0,2],[3,4]][j][k],'留种畦');
+   crate(74,96);lamp(75,94);lamp(87,100);
+   bed(90,95,5,1,5,'分拣院花带');bed(90,99,5,1,2,'分拣院花带');
+   table(97,96,'花束分拣桌');bench(97,99);crate(100,99);lamp(101,94);
+   // A low border frames the benches without blocking the sight line south.
+   for(const [x,n] of [[75,4],[80,3],[90,0],[95,2]])bed(x,103,x===95?2:4,1,n,'南街花带');
+   bench(80,105);bench(91,105);lamp(75,105);lamp(101,105);
+   for(const x of [78,100])add('sakura',x,104,1,1,'花廊樱树',{canopy:3});
+   zones[3][0]='四树田园 · 89 格';
+   zones[12]=['双试种田',105,95,8,'靠近灶台的一排留两块 2 × 2 小田，丰硕在西，奇异在东。两块田中间留出采收道。'];
+   zones[23]=['南街留种园',88,101,4.7,'从平台南沿向南进巷，左手四畦留种，右手在桌旁分拣。往南穿过花带，沿长椅前的小路向西走到南圃坡。'];
+  }
   return {ground:ground.join(''),units,roads};
  }
  const routes=[
@@ -140,6 +176,15 @@ const Bloom=(()=>{
   ['南街 · 冬日赶集','从广场向南到留种园，往东下石阶到活动场，绕回南圃坡，沿花畦向北逛早市。',24,
     [[89,93],[88,93],[88,106],[110,106],[110,117],[93,117],[73,117],[73,93],[89,93]],
     ['广场','','留种园','','南滩阶','活动场','','花市','']]
+ ];
+ const courtRoutes=[
+  ...routes.slice(0,2),
+  [...routes[2].slice(0,3),
+   [...routes[2][3].slice(0,8),[128,106],[128,107],[103,107],[103,93],[110,93],[110,81]],
+   [...routes[2][4].slice(0,8),'','','田南','','田口','']],
+  ['南街 · 冬日赶集','从广场往南经过留种园和分拣院，沿菜田西边转向南滩阶。逛完活动场走西边的南圃坡回花市。',24,
+   [[89,93],[88,93],[88,101],[103,101],[103,107],[110,107],[110,117],[93,117],[73,117],[73,93],[89,93]],
+   ['广场','','留种园','分拣院','','','南滩阶','活动场','','花市','']]
  ];
  function plant(put){
   // Windbreaks, tree-lined back streets and alternating low accents.
@@ -167,6 +212,7 @@ const Bloom=(()=>{
    [130,80,13,9,'#f0d49a'],[131,91,7,7,'#d69367'],[137,100,5,6,'#da956d'],
    [39,36,14,3,'#d6b584'],[66,89,13,4,'#c7835a'],[102,86,6,5,'#dba055']
   ];
+  if(m.court)patios.push([96,95,6,6,'#de9a63'],[79,104,5,3,'#edbd83'],[90,104,5,3,'#edbd83'],[102,89,6,4,'#dc9d65']);
   for(const [u,v,w,h,c] of patios)for(let j=0;j<h;j++)for(let i=0;i<w;i++){
     const x=u+i,y=v+j,k=y*169+x;
     if(m.roads.has(k)||!/[0-8]/.test(m.raw[k])||(!i||i===w-1)&&(!j||j===h-1))continue;
@@ -181,6 +227,10 @@ const Bloom=(()=>{
  function paint(index,m,{rect,dot,line}){
   for(const o of m.units){
    const x=o.x+(o.w-1)*.5,y=o.y+(o.h-1)*.5;
+   if(index===4&&o.kind==='rowtree'){
+    dot(x+.13,y+.18,1.1,'#47714369');dot(x,y,1.05,'#59874a');dot(x-.06,y-.13,.91,o.paint);
+    dot(x-.31,y-.41,.44,'#b8d961');dot(x+.36,y+.08,.16,'#e5ed95');
+   }
    if(index===4&&['fruit','timber'].includes(o.kind)){
     const fruit=o.kind==='fruit',green=fruit?'#659443':o.paint;
     dot(x+.16,y+.2,1.64,'#37553b47');dot(x,y,1.55,green);dot(x-.24,y-.31,1.1,'#fbffb337');
@@ -202,6 +252,13 @@ const Bloom=(()=>{
  }
  function furniture(b,name,x,y,z,paint){
   const box=(...args)=>b.box(...args),ring=(...args)=>b.ring(...args);
+  if(name==='rowtree'){
+   ring(x,y,z,.19,.15,1.35,'#91603c',6);
+   ring(x,y,z+.93,.74,1.12,.63,'#578542',8);
+   ring(x,y,z+1.55,1.12,.91,.87,paint,8);
+   ring(x,y,z+2.41,.91,.55,.25,'#bddc69',8);
+   return true;
+  }
   if(name==='fruit'||name==='timber'){
    ring(x,y,z,.26,.2,2.3,'#775134',7);
    const fruit=name==='fruit',c=fruit?'#629643':paint;
@@ -266,5 +323,6 @@ const Bloom=(()=>{
   }
   c.revision=m.version;
  }
- return {design,districts,links,routes,plant,paving,paint,furniture,comparison,views,legend,survey};
+ const courtViews={...views,3:[[113,105],[113,96]],5:[[72,95],[72,90]]};
+ return {design,districts,links,routes,courtBoxes,courtLabels,courtRoutes,courtViews,plant,paving,paint,furniture,comparison,views,legend,survey};
 })();

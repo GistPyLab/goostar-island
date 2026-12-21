@@ -283,6 +283,12 @@ function scenery(b,land,name,[x,y,w,d,paint,label,rot]){
      box(x+.44*Math.cos(a),y+2.1*Math.sin(a),z+2.2+2.1*Math.cos(a),1.8,.66,.66,wood);
      b.quad([x,y,z+2.1],[x+.1,y,z+2.26],[x+.1,y+2*Math.sin(a),z+2.38+2*Math.cos(a)],[x,y+2*Math.sin(a),z+2.2+2*Math.cos(a)],rgb(dark));
    }
+ }else if(name==='seedling'&&label==='crop'){
+   const h=.42+rnd*.16;
+   ring(x,y,z,.24,.17,h,'#397547',6);
+   for(const side of [-1,1])ring(x+.2*side,y-.06*side,z+.15,.11,.195,h*.57,side<0?'#58913e':'#85b845',6);
+   ring(x,y,z+h*.6,.27,.3,.22,paint,7);
+   ring(x,y,z+h*.6+.22,.3,.155,.14,paint,7);
  }else if(name==='seedling'){
    ring(x,y,z,w*.52,w,d*.63,'#518356',6);
    ring(x,y,z+d*.61,w,w*.64,d*.44,paint,7);

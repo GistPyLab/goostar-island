@@ -41,7 +41,7 @@ assert.equal(again.raw,data().raw);
 console.log('Terrace geometry, edits, undo and storage OK');
 
 // The full conversion uses a design baseline, while earthwork is measured against Tafa.
-const {bloom,design}=vm.runInContext('({bloom:islandPlans.bloom,design:Bloom})',sandbox);
+const {bloom,design}=vm.runInContext('({bloom:Terrace.makePlan("bloom"),design:Bloom})',sandbox);
 const full=bloom.model(),idx=(x,y)=>169*y+x;
 assert.equal(full.issues.length,0);
 assert.equal(full.anchors.house.length,14);
@@ -52,6 +52,7 @@ assert.equal(bloom.edited(),7901);
 same(full.cost,[1531,14161,408,620]);
 assert.equal(full.units.filter(o=>o.kind==='farm').reduce((n,o)=>n+o.w*o.h,0),55);
 assert.equal(bloom.simulate('garden',[114,93]).reason,'');
+function verifyRoutes(bloom,full,views,routes){
 const walk=new Set(full.roads);
 for(const [i,j] of full.used){
  const o=full.units[j];
@@ -64,20 +65,49 @@ for(const i of full.doors.keys())assert.ok(reached.has(i));
 for(const [k,s] of design.districts){
  const [,x,y]=bloom.zones[k];
  assert.ok(reached.has(idx(x,y)),s);
- const [[u,v]]=design.views[k],level=full.raw[idx(u,v)];
+ const [[u,v]]=views[k],level=full.raw[idx(u,v)];
  assert.match(level,/^[0-3]$/);
  for(let a=u-4;a<=u+4;a++){
    assert.equal(full.raw[idx(a,v)],level,s);
    assert.ok(!full.used.has(idx(a,v)),s);
  }
 }
-for(const [name,,,segments] of design.routes){
+for(const [name,,,segments] of routes){
  for(let i=1;i<segments.length;i++){
   const [a,b]=segments[i-1],[x,y]=segments[i];
   assert.ok(x===a||y===b,name);
   for(let t=0;t<=Math.abs(x-a)+Math.abs(y-b);t++)assert.ok(reached.has(idx(a+t*Math.sign(x-a),b+t*Math.sign(y-b))),name);
  }
 }
+}
+verifyRoutes(bloom,full,design.views,design.routes);
+const court=vm.runInContext('islandPlans.bloom',sandbox),m=court.model();
+assert.equal(m.issues.length,0);
+verifyRoutes(court,m,design.courtViews,design.courtRoutes);
+same(m.farms.map(f=>f.w*f.h),[24,24,21,4,4,12]);
+same(m.farmZones.map(r=>r.count),[44,45]);
+same(m.farmZones.map(r=>r.total),[8800,9000]);
+same(m.farmZones.map(r=>r.left),[1200,1000]);
+same(m.anchors.rowtree.map(a=>a[0]),[104,111,114,122]);
+for(let x=104;x<124;x++)assert.ok(!m.used.has(idx(x,105)));
+for(let y=93;y<=107;y++)assert.ok(m.roads.has(idx(113,y)));
+for(const f of m.farms)assert.equal(court.simulate('f'+f.n,[f.x,f.y]).reason,'');
+assert.equal(court.simulate('allPlots',[105,98]).reason,'');
+assert.ok(court.simulate('f3',[109,95]).reason);
+assert.ok(court.simulate('f3',[113,95]).reason);
+const classicState=saved.get('goostar.terrace.v1.bloom');
+court.apply('f3',court.simulate('f3',[106,95]));
+assert.equal(court.model().farms[3].x,106);
+assert.equal(saved.get('goostar.terrace.v1.bloom'),classicState);
+assert.equal(vm.runInContext("Terrace.makePlan('bloom',true).model().farms[3].x",sandbox),106);
+court.undo();
+assert.equal(court.model().farms[3].x,105);
+court.apply('loads',{values:{[m.farmZones[1].k]:1001}});
+assert.equal(court.model().farmZones[1].left,-1);
+assert.match(court.simulate('f1',[117,95]).reason,/超出 1 点/);
+court.undo();
+assert.equal(court.model().issues.length,0);
+console.log('Courtyard routes, cameras, six beds, move, load and save isolation OK');
 for(let i=0;i<full.raw.length;i++){
  const x=i%169,y=Math.floor(i/169),a=full.raw[i];
  if('XB'.includes(data().raw[i])||(x>=79&&x<99&&y>=64&&y<91)||(x>=26&&x<=42&&y>=133))assert.equal(a,data().raw[i]);
@@ -98,7 +128,7 @@ bloom.apply('undoCell',bloom.simulate('undoCell',pt));
 assert.equal(bloom.model().changed.length,0);
 assert.equal(bloom.model().raw,full.raw);
 assert.equal(tafa.edited(),0);
-assert.equal(saved.size,2);
+assert.equal(saved.size,3);assert.ok(saved.has('goostar.terrace.v1.bloom.court'));
 for(const [x,y] of design.links){
  const remove=bloom.simulate('remove',[x,y]);assert.equal(remove.reason,'');
  bloom.apply('remove',remove);assert.ok(bloom.model().issues.length>0);

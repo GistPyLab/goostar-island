@@ -15,7 +15,7 @@ const catalog={
 };
 const structures=['yun','sa','me','shop','hall'], ramps=['slope','grass','steps','teakStep'];
 const palette=['#487a8d','#cb7448','#457c64','#996484','#498b86','#b66d45'];
-const crops=['#67994c','#dd9c36','#a05e82','#d56a45'];
+const crops=['#67994c','#dd9c36','#a05e82','#d56a45','#8863ae','#a3bb49'];
 const roadRuns=[
  [[34,123],[34,116],[52,116],[52,105]],[[52,101],[52,87],[59,87]],
  [[67,87],[70,87],[70,93],[113,93]],[[89,91],[89,93]],
@@ -33,7 +33,7 @@ for(const line of roadRuns)for(let n=1;n<line.length;n++){
 for(let x=87;x<=91;x++)for(let y=92;y<=94;y++)roads.add(id(x,y));
 // Crop load applies to each planted cell, not to a plot's centre or its paths.
 const LOAD_LIMIT=10000,CROP_LOAD=200,CHUNK=16;
-const boxes=[[114,93,6,4],[104,90,6,3],[124,93,3,3],[125,102,2,2]];
+const classicBoxes=[[114,93,6,4],[104,90,6,3],[124,93,3,3],[125,102,2,2]];
 function presets(){
  const a=[],add=(kind,x,y,w,h,label,misc={})=>a.push({kind,x,y,w,h,label,...misc});
  const home=(type,x,y,label,paint)=>{const [name,w,h]=catalog[type];add('house',x,y,w,h,label||name,{type,paint,rot:0})};
@@ -45,17 +45,18 @@ function presets(){
  add('ramp',73,112,1,3,'南圃坡',{type:'slope',rot:2});
  for(const [i,x] of [66,71,75].entries())add('stall',x,89,4,3,['早花','种子','切花'][i]);
  add('stove',103,88,3,2,'灶台');
- boxes.forEach(([x,y,w,h],n)=>add('farm',x,y,w,h,['日用 24','同种 18','混种 9','试种 4'][n],{n}));
+ classicBoxes.forEach(([x,y,w,h],n)=>add('farm',x,y,w,h,['日用 24','同种 18','混种 9','试种 4'][n],{n}));
  for(const x of [66,75])for(const y of [98,101])add('bed',x,y,4,2,'育花畦');
  for(const [x,y] of [[57,85],[68,85],[81,92],[95,92],[102,92],[109,89],[112,97],[53,106],[71,105],[50,115],[102,80],[98,61],[115,82],[42,115],[85,94],[82,61]])add('lamp',x,y,1,1,'街灯');
  for(const [x,y] of [[80,89],[55,90],[93,96],[69,106]]){if(!fixed(x,y))add('bench',x,y,3,1,'长椅')}
  return a;
 }
-function makePlan(key){
+function makePlan(key,court=false){
+ const boxes=court?Bloom.courtBoxes:classicBoxes;
  const expanded=key==='bloom',base=initialIslands[expanded?'tafa':key],title=expanded?'百花溪':key==='tafa'?'塔法':'禾夏对照';
  const original=base.map.split(',').map(c=>c[0].repeat(Number(c.slice(1)))).join('');
  const corners=new Set(base.edge);
- const store='goostar.terrace.v1.'+key;
+ const store='goostar.terrace.v1.'+key+(court?'.court':'');
  const A=[89,91],B=[34,123];
  const zones=[
  ['全岛总图',84,69,1,'北山保留原貌，生活区沿广场同层展开。先走东边的收菜环线，再沿西边两座短桥逛花市。'],
@@ -76,7 +77,7 @@ function makePlan(key){
  ['北岭水源',47,44,2.7,'高处原生水域和山体只用于观景。先保留水源、原岸和落差，再决定要不要扩建北山。'],
  ['果树小径',118,78,5.3,'从家门前顺路逛一排果树，低处留出采摘空间。树冠大小以游戏为准。']
  ];
- const blueprint=expanded?Bloom.design(original,presets(),new Set(roads),zones,id,fixed):null;
+ const blueprint=expanded?Bloom.design(original,presets(),new Set(roads),zones,id,fixed,court):null;
  const planned=blueprint?.ground||original,planRoads=blueprint?.roads||roads;
  const references=[
   {id:'south',p:A,name:'A · 平台南沿外第一格',hint:'面对友邻中心，找到平台南沿正中。中线夹在两格时选偏东的一格，外侧第一整格平地算 0。'},
@@ -183,7 +184,7 @@ function makePlan(key){
     const [u,v]=k.split(',').map(Number),left=base.origin[0]+u*CHUNK,top=base.origin[1]+v*CHUNK;
     const x0=Math.max(left,0),y0=Math.max(top,0);
     rows.set(k,{k,x:x0,y:y0,w:Math.min(W,left+CHUNK)-x0,h:Math.min(H,top+CHUNK)-y0,
-     count:0,beds:[0,0,0,0],fixed:data.fixedLoads.get(k)||0,extra:state.extraLoads?.[k]||0});
+     count:0,beds:boxes.map(()=>0),fixed:data.fixedLoads.get(k)||0,extra:state.extraLoads?.[k]||0});
    }
    const r=rows.get(k);r.count++;r.beds[o.n]++;
    addLoad(loads,k,CROP_LOAD);
@@ -195,7 +196,29 @@ function makePlan(key){
   }
   return {loads,zones};
  }
+ function isGardenTool(tool){
+  return tool==='allPlots'||(court?/^f[0-5]$/.test(tool):tool==='garden'||tool==='plot');
+ }
+ function moveBeds(x,y,tool){
+  const all=tool==='allPlots',n=all?0:Number(tool.slice(1)),from=data.farms[n];
+  const dx=x-from.x,dy=y-from.y,blocked=[];
+  const farms=data.farms.map(f=>all||f.n===n?{...f,x:f.x+dx,y:f.y+dy}:f);
+  for(const f of farms){
+   if(!all&&f.n!==n)continue;
+   const level=get(f.x,f.y);
+   each(f,(a,b)=>{
+    const k=id(a,b),unit=state.units[data.used.get(k)];
+    const overlap=farms.some(t=>t!==f&&a>=t.x&&a<t.x+t.w&&b>=t.y&&b<t.y+t.h);
+    if(!walkable(a,b)||get(a,b)!==level||unit&&unit.kind!=='farm'||overlap||
+       data.props.has(k)||planRoads.has(k)||data.doors.has(k))blocked.push({x:a,y:b,w:1,h:1});
+   });
+  }
+  const {zones}=budget(farms),over=zones.find(r=>r.left<0);
+  const reason=blocked.length?blocked.length+' 格碰到田块、地形、通道或物件':over?over.name+'负荷 '+over.total+' / '+LOAD_LIMIT+'，超出 '+(-over.left)+' 点':'';
+  return {o:farms[n],farms,zones,reason,blocked,unchanged:!dx&&!dy};
+ }
  function garden(x,y,mode){
+  if(court)return moveBeds(x,y,mode);
   const single=mode==='plot';
   const first=single?data.side:data.field,dx=x-first.x,dy=y-first.y;
   const farms=data.farms.map(f=>mode!=='allPlots'&&(f.n===1)!==single?f:{...f,x:f.x+dx,y:f.y+dy});
@@ -239,13 +262,16 @@ function makePlan(key){
   }
   const farms=state.units.filter(o=>o.kind==='farm').sort((a,b)=>a.n-b.n),[field,side]=farms;
   paths=new Set(planRoads);
-  for(let i=-1;i<=13;i++)paths.add(id(field.x+i,field.y+5));
-  for(let i=0;i<=11;i++)paths.add(id(field.x+7,field.y+i));
+  if(!court)for(let i=-1;i<=13;i++)paths.add(id(field.x+i,field.y+5));
+  if(!court)for(let i=0;i<=11;i++)paths.add(id(field.x+7,field.y+i));
   zones[12][1]=farms[3].x;zones[12][2]=farms[3].y;
   const offset=(x,y)=>[x!==110&&(x<110?'西':'东')+Math.abs(x-110)+' 格',y!==93&&(y>93?'南':'北')+Math.abs(y-93)+' 格'].filter(Boolean).join('、')||'原位';
-  zones[3][4]='灶前向东 9 格到田口。由田口往'+offset(field.x,field.y)+'是日用田第一株。同种田从田口往'+offset(side.x,side.y)+'起，向右 6 列、向下 3 行。';
+  if(court){
+   zones[3][4]='从灶前东行 9 格到田口，再向东 3 格是细田埂。由田口往'+offset(field.x,field.y)+'种日用田，往'+offset(side.x,side.y)+'种同种田。南边四棵树之间留出中间通道。';
+   zones[12][4]='从田口往'+offset(farms[3].x,farms[3].y)+'种丰硕，往'+offset(farms[4].x,farms[4].y)+'种奇异。每块 2 × 2，按左上角定位。';
+  }else zones[3][4]='灶前向东 9 格到田口。由田口往'+offset(field.x,field.y)+'是日用田第一株。同种田从田口往'+offset(side.x,side.y)+'起，向右 6 列、向下 3 行。';
   references.find(r=>r.id==='z3').hint=zones[3][4];
-  data={earthCells,original,raw:raw.join(''),levels,cost,used:new Map(),doors:new Map(),issues:[],fixedLoads:new Map(),farms,side,units:state.units,
+  data={court,earthCells,original,raw:raw.join(''),levels,cost,used:new Map(),doors:new Map(),issues:[],fixedLoads:new Map(),farms,side,units:state.units,
     props:data?.props||new Set(),version:++version,anchors:{house:[[88,67.5,11,8,'#31746b','友邻中心']],seedling:[],stall:[],bridge:[],ramp:[],lamp:[],bench:[],stove:[],leaf:[],pine:[],sakura:[],gold:[],flowers:[]},
     gaze:[72,90],camera:[72,96],roads:paths,field,boxes,key,changed:Object.keys(state.edits).map(Number)};
   state.units.forEach((o,j)=>{
@@ -261,9 +287,9 @@ function makePlan(key){
    else if(o.kind==='bridge')an.bridge.push([x,y,o.w-.1,o.h-.1,Number(get(o.x,o.y))||0]);
    else if(o.kind==='ramp')an.ramp.push([x,y,o.w,o.h,o.rot]);
    else if(o.kind==='farm'||o.kind==='bed')each(o,(a,b,i,k)=>{
-    if(o.kind==='farm'||!k)an.seedling.push([a,b,.4,o.kind==='farm'?.55:.9,o.kind==='farm'?crops[o.n]:o.petal||['#ef9172','#f2c456','#ec82a0','#f7efea'][i]]);
+    if(o.kind==='farm'||!k)an.seedling.push([a,b,.4,o.kind==='farm'?.55:.9,o.kind==='farm'?crops[o.n]:o.petal||['#ef9172','#f2c456','#ec82a0','#f7efea'][i],court&&o.kind==='farm'?'crop':'']);
    });
-   else (an[o.kind]??=[]).push([x,y,o.w,o.h,o.paint]);
+   else (an[o.kind]??=[]).push([x,y,o.canopy||o.w,o.h,o.paint]);
   });
   const report=budget(farms);
   data.loads=report.loads;data.farmZones=report.zones;
@@ -283,6 +309,7 @@ function makePlan(key){
   }
   const taken=new Set();
   const plant=(x,y,k,w)=>{
+   if(court&&x>=74&&x<=128&&y>=94&&y<=112)return;
    if(!walkable(x,y)||data.used.has(id(x,y))||paths.has(id(x,y))||data.doors.has(id(x,y))||data.props.has(id(x,y)))return;
    const r=w>2?2:0;
    for(let i=x-r;i<=x+r;i++)for(let j=y-r;j<=y+r;j++)if(taken.has(id(i,j))||data.used.has(id(i,j))||fixed(i,j)||paths.has(id(i,j)))return;
@@ -340,7 +367,7 @@ function makePlan(key){
  }
  function simulate(tool,p,rot=0,skip=-1){
   const [x,y]=p,t=get(x,y),i=id(x,y),o={x,y,w:1,h:1,kind:'cell'};
-  if(['garden','plot','allPlots'].includes(tool))return garden(x,y,tool);
+  if(isGardenTool(tool))return garden(x,y,tool);
   if(catalog[tool])return snap(tool,p,rot,skip);
   if(tool==='remove'){
    const j=data.used.get(i),obj=state.units[j];
@@ -377,7 +404,7 @@ function makePlan(key){
     if(Number.isFinite(v)&&v>0)state.extraLoads[k]=v;else delete state.extraLoads[k];
    }
   }
-  else if(['garden','plot','allPlots'].includes(tool)){
+  else if(isGardenTool(tool)){
    for(const o of data.farms){
     const f=test.farms[o.n];o.x=f.x;o.y=f.y;
    }
@@ -396,7 +423,7 @@ function makePlan(key){
  // layout in memory, leaving its saved copy intact until the next explicit edit.
  function adaptLegacyFarm(){
   const m=model();
-  if(key==='hexia'||state.farmRevision||m.farms.length!==4||
+  if(court||key==='hexia'||state.farmRevision||m.farms.length!==4||
      m.farmZones.length!==1||m.farmZones[0].left>=0)return false;
   const originalPositions=m.farms.every((o,n)=>{
    const [x,y,w,h]=boxes[n];
@@ -421,7 +448,7 @@ function makePlan(key){
   if(k<4)for(let a=p[0]-1;a<=p[0]+1;a++)for(let b=p[1]-1;b<=p[1]+1;b++)if(state.units[data.used.get(id(a,b))]?.kind==='house')return '树木与房屋之间请留一格。';
   return '';
  }
- return {key,title,zones,A,B,references,defaultBase,width:W,height:H,door,model,simulate,apply,hints,extra,adaptLegacyFarm,
+ return {court,key,title,zones,A,B,references,defaultBase,width:W,height:H,door,model,simulate,apply,hints,extra,adaptLegacyFarm,
   layer:(i,canvas)=>paint(i,canvas,model()),undo(){if(history.length){state=history.pop();save()}},
   undoable:()=>history.length,saved:()=>canSave,edited:()=>model().earthCells,
   setProps(things){data.props=new Set(things.map(t=>id(...t.p)))},
@@ -457,8 +484,15 @@ function paint(index,canvas,m){
  }
  if(index===1){
   if(m.key==='bloom')Bloom.paving(m,{rect,dot});
-  for(const j of roads){const [x,y]=xy(j);rect(x-.5,y-.5,1,1,'#c59461')}
-  for(const j of roads){const [x,y]=xy(j);rect(x-.43,y-.43,.86,.86,'#ffe5ac',.08)}
+  // A continuous brick rim and half-width paths between beds.
+  for(const inset of [0,.07])for(const j of roads){
+   const [x,y]=xy(j),south=m.court&&x>=73&&x<=124&&y>=93&&y<=107;
+   const narrow=south&&x===113&&y>93&&y<107;
+   const cross=south&&((y===100&&x>113&&x<124)||(y===101&&x>73&&x<103&&x!==88));
+   const dx=(narrow?.2:0)+inset,dy=(cross?.2:0)+inset;
+   const rim=south&&(x===73||x===124||x===103||y===93||y===107);
+   rect(x-.5+dx,y-.5+dy,1-2*dx,1-2*dy,inset?(rim?'#efbc83':'#ffe5ac'):rim?'#b7754d':'#c59461',inset?.08:0);
+  }
   for(const [x,y] of [[95,93],[107,93],[110,87],[104,81],[101,87],[83,93],[77,93],[52,110]])rect(x-.44,y-.44,.88,.88,'#9e6e52',.1);
   for(const o of m.units)if(o.kind==='bridge'||o.kind==='ramp'){
    const [x,y]=centre(o),b=o.kind==='bridge',r=b?(o.orient?0:1):o.rot;
@@ -477,7 +511,8 @@ function paint(index,canvas,m){
    rect(x-.44,y-.44,.88,.88,o.kind==='farm'?crops[o.n]:'#718f48',.13);
    dot(x-.09,y-.07,.29,o.kind==='farm'?'#fff0a195':o.petal||['#ffe89b','#ef877f','#fff4dd','#da8aaa'][i]);
   });
-  if(o.n===3){text('丰',o.x,o.y,.72,'white');text('奇',o.x+1,o.y,.72,'white')}
+  if(m.court&&(o.n===3||o.n===4))text(o.n===3?'丰':'奇',o.x+.5,o.y+.5,1.04,'white');
+  else if(o.n===3){text('丰',o.x,o.y,.72,'white');text('奇',o.x+1,o.y,.72,'white')}
  }
  if(index===3){
   for(const [x,y,w,h,color,label,rot=0] of an.house) pivot(x,y,rot,()=>{
@@ -512,4 +547,4 @@ function paint(index,canvas,m){
 }
 return {makePlan,catalog,structures,ramps,names,centre,xy,id,LOAD_LIMIT,CROP_LOAD};
 })();
-for(const id of ['tafa','hexia','bloom'])islandPlans[id]=Terrace.makePlan(id);
+for(const id of ['tafa','hexia','bloom'])islandPlans[id]=Terrace.makePlan(id,id==='bloom');
