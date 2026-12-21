@@ -5,10 +5,11 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#65c7d4">
 <title>星布谷地造岛图鉴 · 全部布局</title>
-<meta name="description" content="花市后街·百花溪、花市后街·塔法、花市后街、双瀑天门、等鲸眨眼等九套规划。直接进入交互布置，读地形高度、量格与高差、分层看图、摆放和导出。">
+<meta name="description" content="星布谷地造岛图鉴与游戏攻略。查杂交花配方、培育顺序和花田摆法，从花市后街、双瀑天门、等鲸眨眼等九套规划进入交互布置。">
 <link rel="icon" href="assets/ui/mark.svg" type="image/svg+xml">
 <link rel="stylesheet" href="styles.css?v=farm2">
 <link rel="stylesheet" href="snow/snow.css?v=whale1">
+<link rel="stylesheet" href="guides.css?v=petals1">
 <script src="relief.js?v=island3" defer></script>
 <script src="whale.js?v=market1" defer></script>
 <script src="market.js?v=market1" defer></script>
@@ -23,7 +24,9 @@
 <script src="oblique.js?v=persp2" defer></script>
 <script src="locator.js?v=persp1" defer></script>
 <script src="pier.js?v=persp1" defer></script>
-<script src="app.js?v=farm2" defer></script>
+<script src="flowers.js?v=petals1" defer></script>
+<script src="guides.js?v=petals1" defer></script>
+<script src="app.js?v=petals1" defer></script>
 </head>
 <body>
 <svg style="display:none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -49,6 +52,10 @@
  <symbol id="icon-plus" viewBox="0 0 24 24"><path d="M4 12h16M12 4v16"/></symbol>
  <symbol id="icon-minus" viewBox="0 0 24 24"><path d="M4 12h16"/></symbol>
  <symbol id="sky" viewBox="0 0 24 24"><path d="m12 3 10 5-10 5L2 8zM2 12l10 5 10-5M2 16l10 5 10-5"/></symbol>
+ <symbol id="fg-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></symbol>
+ <symbol id="fg-check" viewBox="0 0 24 24"><path d="m5 12 4.5 4.5 9.5-10"/></symbol>
+ <symbol id="fg-arrow" viewBox="0 0 24 24"><path d="M3 12h17m-6-6 6 6-6 6"/></symbol>
+ <symbol id="fg-plant" viewBox="0 0 24 24"><path d="M12 21v-6Q12 7 3 8q0 8 9 7M12 14Q10 4 21 3q0 10-9 11M7 21h10"/></symbol>
 </svg>
 <header id="nav">
  <a class="brand" href="#home" aria-label="星布谷地 · 首页"><img src="assets/ui/mark.svg" alt=""><img src="assets/ui/brand.svg" alt="星布谷地"></a>
@@ -56,9 +63,11 @@
   <a href="#home" class="nav-home active" aria-current="page"><svg><use href="#map"/></svg>全部布局</a>
   <a href="#plan" class="nav-plan"><svg><use href="#grid"/></svg>交互布置</a>
   <button class="nav-gallery"><svg><use href="#camera"/></svg><span>九景图鉴</span></button>
+  <a href="#guide/flowers" class="nav-guide"><svg><use href="#book"/></svg>攻略</a>
  </nav>
  <label class="project" hidden><svg><use href="#map"/></svg><select id="project" aria-label="切换星球布局"></select><svg><use href="#chev"/></svg></label>
  <a href="assets/guide.pdf" class="download" download="双瀑天门-全岛布置与九景参考.pdf" aria-label="下载十页施工图册" title="下载施工图册 PDF"><svg><use href="#download"/></svg><span>下载图册</span></a>
+ <button id="fgSheets" hidden aria-haspopup="dialog"><svg><use href="#download"/></svg>配方长图</button>
 </header>
 <main id="cover">
  <div class="sky" aria-hidden="true"></div>
@@ -70,6 +79,11 @@
    <div class="gatePreview"><a href="#plan" aria-label="进入双瀑天门交互布置"><img src="assets/island/overview.webp" alt="双瀑天门全岛地图" fetchpriority="high"></a>
    <a class="gate" href="#plan/1" aria-label="定位西南入口双瀑天门"><span>双瀑入口</span><svg viewBox="0 0 54 65" aria-hidden="true"><path d="M51 26.8C51 42 35 56 27 63 18 56 3 42 3 26.8a24 24 0 1 1 48 0Z" fill="#ed7042" stroke="#fffae6" stroke-width="4"/><path d="M20 39V16c6-5 10 4 18-.2v14c-7 4-12-5-18 0" stroke-linecap="round" stroke-linejoin="round" fill="#fff7df" stroke="#fff7df" stroke-width="2.2"/></svg></a></div>
    <div class="wideActions"><a href="#plan" class="action"><svg><use href="#map"/></svg>进入交互布置</a><button data-gallery="0"><svg><use href="#camera"/></svg>九景图鉴</button></div>
+   <a class="fg-banner" href="#guide/flowers">
+    <span class="fg-bunch" aria-hidden="true"></span>
+    <span><small>星球攻略</small><b>杂交花图鉴</b></span>
+    <span class="fg-caption">13 种花 · 49 条配方</span><svg><use href="#chev"/></svg>
+   </a>
   </article>
   <section class="winterSet" aria-labelledby="winterTitle">
     <h2 id="winterTitle"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1v22M9 3l3 3 3-3M9 21l3-3 3 3M2.5 6.5l19 11m-19 0 19-11M3 10l4-1-1-4m12 14-1-4 4-1M3 14l4 1-1 4M18 5l-1 4 4 1"/></svg>沐雪季<a href="snow/plans/snow-guide.pdf" download="沐雪季-整岛规划与主景格图.pdf"><svg><use href="#book"/></svg>四岛图册</a></h2>
@@ -141,6 +155,52 @@
   </section>
  </div>
 </main>
+<main id="guides" hidden>
+ <div class="fg-hero">
+  <div class="fg-intro">
+   <span class="fg-overline"><svg><use href="#book"/></svg>星球攻略</span>
+   <h1>杂交花图鉴</h1>
+   <p>两株同种的成花紧挨着摆，斜角也算。<br>周围留空再浇水，次日有机会长出新花。</p>
+   <div class="fg-actions">
+    <button id="fgLearn" aria-haspopup="dialog"><svg><use href="#fg-plant"/></svg>花田怎么摆</button>
+    <a href="#plan/bloom/17">去百花溪育种圃<svg><use href="#fg-arrow"/></svg></a>
+   </div>
+  </div>
+ </div>
+ <div class="fg-body">
+  <div class="fg-filter">
+   <label class="fg-search"><svg><use href="#fg-search"/></svg><input id="fgQuery" type="search" placeholder="搜索花名、亲本或星系" aria-label="搜索花名、亲本或星系" autocomplete="off"></label>
+   <select id="fgSpecies" aria-label="筛选花种"></select>
+   <div id="fgGrade" role="group" aria-label="筛选花朵品质"></div>
+   <button id="fgMissing" aria-pressed="false"><svg><use href="#fg-check"/></svg>只看未收集</button>
+  </div>
+  <p id="fgNotice" hidden role="status"></p>
+  <div class="fg-columns">
+   <aside aria-label="花种目录">
+    <div class="fg-progress"><div>花色收集 <strong id="fgCount"></strong></div><progress id="fgProgress" aria-label="已收集花色"></progress></div>
+    <div id="fgList"></div>
+   </aside>
+   <div class="fg-recipes">
+    <div class="fg-summary"><span id="fgTotal" aria-live="polite"></span><span id="fgCompact"></span><button id="fgReset" hidden>清除筛选</button></div>
+    <div id="fgResults"></div>
+   </div>
+  </div>
+  <footer class="fg-notes">
+   <span>配方与花样参考 <a href="https://wiki.biligame.com/xbgd/杂交" target="_blank" rel="noopener">星布谷地 BWIKI · 杂交</a> 和 <a href="https://www.taptap.cn/moment/881670720705269402" target="_blank" rel="noopener">花卉图鉴</a></span>
+   <span>2026.12.21 核对 · 收集记录仅保存在当前浏览器</span>
+  </footer>
+ </div>
+ <button id="fgTop" hidden aria-label="回到配方筛选"><svg><use href="#chev"/></svg></button>
+</main>
+<dialog id="fgDetail" aria-labelledby="fgHeading">
+ <div class="fg-modalhead"><h2 id="fgHeading"></h2><button class="dismiss" aria-label="关闭攻略"><svg><use href="#close"/></svg></button></div>
+ <div id="fgArticle"></div>
+</dialog>
+<dialog id="fgAlbum" aria-labelledby="fgAlbumTitle">
+ <div class="fg-modalhead"><h2 id="fgAlbumTitle">配方长图</h2><button class="dismiss" aria-label="关闭长图"><svg><use href="#close"/></svg></button></div>
+ <div class="fg-pages"><select id="fgSheet" aria-label="选择长图"></select><a id="fgSave" download><svg><use href="#download"/></svg>保存本张</a></div>
+ <div class="fg-paper"><img id="fgPage" alt=""></div>
+</dialog>
 <main id="planner" hidden>
  <div id="maproom">
   <div id="stage" tabindex="0" aria-label="交互布置图。拖动地图平移，用滚轮或双指缩放，点击选格。键盘方向键也可选格。">

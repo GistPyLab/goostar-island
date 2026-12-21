@@ -2,6 +2,15 @@
 
 [全部布局](https://gistpylab.github.io/goostar-island/)　·　[花市后街 · 百花溪](https://gistpylab.github.io/goostar-island/#plan/bloom)　·　[花市后街 · 塔法](https://gistpylab.github.io/goostar-island/#plan/tafa)　·　[花市后街原版](https://gistpylab.github.io/goostar-island/#plan/market)　·　[等鲸眨眼](https://gistpylab.github.io/goostar-island/#plan/whale)　·　[双瀑天门](https://gistpylab.github.io/goostar-island/#plan)　·　[梅隐雪泉乡](https://gistpylab.github.io/goostar-island/#plan/plum)　·　[六芒萤雪谷](https://gistpylab.github.io/goostar-island/#plan/crystal)　·　[抱抱熊拼布镇](https://gistpylab.github.io/goostar-island/#plan/bear)　·　[弦月灯港](https://gistpylab.github.io/goostar-island/#plan/moon)
 
+## 星球攻略
+
+[杂交花图鉴](https://gistpylab.github.io/goostar-island/#guide/flowers)　·　[百花溪六畦育种圃](https://gistpylab.github.io/goostar-island/#plan/bloom/17)
+
+- 通过首页花卡或顶部「攻略」查询 13 个花种的 48 个目标花色。星漫风铃草可用两种组合，共 49 条配方。按目标、亲本或星系搜索，结合品质和未收集筛选。勾选记录保存在当前浏览器的 `goostar.flowers.v1`，与造岛存档分开。
+- 选中配方即可从基础花逐步查看亲本和摆法。两株起步、四角围种和百花溪一畦都是摆放示例。图中的空格用于出苗，不保证次日一定出目标花。育种圃入口打开原有规划，不会自动在地图种花。
+- 四张配方长图和花朵图标收在 `assets/flowers`。图册原稿整理于 2026-12-18，配方及图标来源为[星布谷地 BWIKI](https://wiki.biligame.com/xbgd/杂交)，摆法参考[花卉图鉴](https://www.taptap.cn/moment/881670720705269402)。2026-12-21 复核配方和品质。
+- `flowers.js` 维护配方、顺序和图标索引，`guides.js` 与 `guides.css` 负责浏览和交互。运行 `node tests/flowers.test.cjs` 检查亲本、花种数量、多步配方、收集去重和相邻格。
+
 ## 菜园分区与负荷
 
 [百花溪菜园](https://gistpylab.github.io/goostar-island/#plan/bloom/3/build)　·　[塔法原貌菜园](https://gistpylab.github.io/goostar-island/#plan/tafa/3/build)　·　[百花溪透视检查](https://gistpylab.github.io/goostar-island/#plan/bloom/3/3d/build)

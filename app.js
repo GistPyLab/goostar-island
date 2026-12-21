@@ -562,6 +562,11 @@ function jump(i) {
     $('#pierOpen span').textContent=site;
     $('#pierOpen').title=$('#pierOpen').ariaLabel=site+'平视';
     $('#districtTip').textContent=area[4];
+    if([17,23,26].includes(i)){
+      const guide=document.createElement('a');
+      guide.href='#guide/flowers';guide.innerHTML=icon('book')+'查杂交花配方';
+      $('#districtTip').append(' ',guide);
+    }
     for(const el of all('#districtList button'))toggle(el,+el.dataset.district===i);
   }
   const scene=snow||gridPlan?-1:scenes.findIndex(a=>a[0]===i);
@@ -1217,13 +1222,19 @@ $('#openFarm').onclick=()=>{changeZone(3);switchPane('build',true)};
 $('#buildNow').onclick=()=>{if(key!=='bloom'&&!zoneId()&&!manualCell)changeZone(6);switchPane('build',true)};
 function route() {
   build.stopTrial();
+  const guides=/^#guide(?:\/flowers)?\/?$/.test(location.hash);
   const preview=/^#plan\/(whale|market|tafa|hexia|bloom)\//.test(location.hash)&&location.hash.endsWith('/eye');
   const match=(preview?location.hash.slice(0,-4):location.hash).match(/^#plan(?:\/(gate|plum|crystal|bear|moon|whale|market|tafa|hexia|bloom))?(?:\/(\d+))?(\/3d)?(\/start|\/build)?$/);
   const plan=!!match,id=plan?(match[1]||'gate'):(key||'gate');
   pier.close();
   all('dialog[open]').forEach(el=>el.close());
   document.body.classList.toggle('planning',plan);
-  $('#cover').hidden=plan;$('#planner').hidden=!plan;
+  document.body.classList.toggle('reading',guides);
+  $('#cover').hidden=plan||guides;$('#planner').hidden=!plan;
+  $('#guides').hidden=!guides;
+  $('#fgSheets').hidden=!guides;
+  $('.download').hidden=guides;
+  if(guides)window.openFlowerGuide();
   $('.project').hidden=!plan;selector.value=id;
   $('.nav-plan').href=planURL(id);
   const modern=plan&&['tafa','hexia','bloom'].includes(id),winter=plan&&id!=='gate';
@@ -1255,9 +1266,10 @@ function route() {
     dl.href='#';dl.removeAttribute('download');dl.title='导出当前布置图';dl.setAttribute('aria-label',dl.title);
     dl.querySelector('span').textContent='导出布置图';dl.onclick=e=>{e.preventDefault();$('#saveMap').click()};
   }
-  document.title=plan?plans[id].title+' · 交互布置':'星布谷地造岛图鉴 · 全部布局';
-  ['home','plan'].forEach(k=>{
-    const nav=$('.nav-'+k),active=plan===(k==='plan');
+  document.title=guides?'杂交花图鉴 · 星布谷地攻略':plan?plans[id].title+' · 交互布置':'星布谷地造岛图鉴 · 全部布局';
+  const page=guides?'guide':plan?'plan':'home';
+  ['home','plan','guide'].forEach(k=>{
+    const nav=$('.nav-'+k),active=k===page;
     nav.classList.toggle('active',active);
     if(active)nav.setAttribute('aria-current','page');else nav.removeAttribute('aria-current');
   });
