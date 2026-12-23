@@ -8,7 +8,8 @@ const mix=(a,b,k)=>a.map((v,i)=>v+(b[i]-v)*k);
 const noise=(x,y)=>{const s=Math.sin(x*15.47+y*73.71)*3581.317;return s-Math.floor(s)};
 const water=t=>t==='F'||t==='W';
 const season=['#f3e8c8','#dbe7bf','#c2dcb8','#a4cbb2','#8fb8a8','#339bae','#f6dcae','#a08a69','#74a69a','#608f8c','#517c82','#42717b'];
-const palettes={hillside:season,hillside77:season,bloom:season,tafa:season,hexia:season,
+const wood=['#b6d4a2','#a7c975','#81b56b','#468860','#54886f','#2ca4aa','#ecce91','#996043','#74a69a','#608f8c','#517c82','#42717b'];
+const palettes={forest:wood,forest89:wood,hillside:season,hillside77:season,bloom:season,tafa:season,hexia:season,
  market:['#e2eace','#cddfbe','#aac9af','#8ab89b','#739282','#358d98','#f3dfb9','#9d8c65'],
  whale:['#edf5f4','#d2e7ed','#a7cbd8','#89b8cd','#6893ad','#207b99','#f2dbb5','#7795a5'],
  gate:['#b6da79','#a9d370','#9cc968','#8bbb65','#74ac5e','#48b9cc','#f8db9c','#b37d52'],
@@ -19,7 +20,7 @@ const palettes={hillside:season,hillside77:season,bloom:season,tafa:season,hexia
 };
 class Terrain {
  constructor(key,raw,w,h){
-  this.plan=islandPlans[key]?.model();this.key=key;this.w=w;this.h=h;this.raw=raw;this.snow=key!=='gate';this.night=key==='moon';
+  this.plan=islandPlans[key]?.model();this.key=key;this.w=w;this.h=h;this.raw=raw;this.snow=key!=='gate'&&!this.plan?.forest;this.night=key==='moon';
   this.colors=palettes[key].map(rgb);
   // The original gate plan gives no water altitudes. Match the two cascades to
   // the drawn terraces for display only. Measurements never use these estimates.
@@ -308,8 +309,9 @@ function scenery(b,land,name,[x,y,w,d,paint,label,rot]){
    const s=snow?.72:1;
    box(x,y,z,4.4*s,2.4*s,1.12,wood);
    for(const i of [-1,1])box(x+i*1.94*s,y,z,.18,.18,2.65,dark);
-   for(let i=-2;i<=2;i++)box(x+i*s,y,z+2.3,s,2.96*s,.6,i%2?'#fff0c6':land.plan?.gaze?(x<70?'#cc6254':x<75?'#528264':'#cf8e35'):land.key==='market'?'#70935d':'#df6843');
-   if(land.key==='market'||land.plan?.gaze){
+   for(let i=-2;i<=2;i++)box(x+i*s,y,z+2.3,s,2.96*s,.6,i%2?'#fff0c6':land.plan?.forest?(x<60?'#275e54':x<70?'#2a8773':x<74?'#ed612d':x<120?'#dfa138':'#366f73'):land.plan?.gaze?(x<70?'#cc6254':x<75?'#528264':'#cf8e35'):land.key==='market'?'#70935d':'#df6843');
+   if(land.plan?.forest&&x===47.5&&y===84){for(let j=0;j<10;j++)box(x-1.42+j*.31,y+.45,z+1.12,.24,.58,.45+.18*(j%3),['#cd5f38','#e3c05a','#387a6c'][j%3]);}
+   else if(land.key==='market'||land.plan?.gaze){
      for(let j=-2;j<=2;j++){
        ring(x+j*.59,y+(land.plan?.gaze?.68:-.32),z+1.1,.24,.34,.58,'#477347',7);
        ring(x+j*.59,y+(land.plan?.gaze?.68:-.32),z+1.6,.36,.19,.33,['#c74655','#f89f45','#fdf5dd','#e06796','#a373be'][j+2],7);

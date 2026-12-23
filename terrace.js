@@ -64,10 +64,10 @@ function presets(){
  for(const [x,y] of [[80,89],[55,90],[93,96],[69,106]]){if(!fixed(x,y))add('bench',x,y,3,1,'长椅')}
  return a;
 }
-function makePlan(key,court=false){
- const lite=key==='hillside77',hillside=lite||key==='hillside';
- const boxes=lite?Bloom.courtBoxes.map(([x,y,w,h],n)=>[x,y,w,n<2?h-1:h]):court?Bloom.courtBoxes:classicBoxes;
- const expanded=hillside||key==='bloom',base=initialIslands[expanded?'tafa':key],title=hillside?'半山花埠':expanded?'百花溪':key==='tafa'?'塔法':'禾夏对照';
+function makePlan(key,court=false,presetOnly=false){
+ const forest=key==='forest'||key==='forest89',lite=key==='hillside77'||key==='forest',hillside=forest||lite||key==='hillside';
+ const boxes=forest?ForestPlan.units.filter(o=>o.kind==='farm').sort((a,b)=>a.n-b.n).map(o=>[o.x,o.y,o.w,o.h-(lite&&o.n<2?1:0)]):lite?Bloom.courtBoxes.map(([x,y,w,h],n)=>[x,y,w,n<2?h-1:h]):court?Bloom.courtBoxes:classicBoxes;
+ const expanded=hillside||key==='bloom',base=initialIslands[expanded?'tafa':key],title=forest?'森林里的立体花市':hillside?'半山花埠':expanded?'百花溪':key==='tafa'?'塔法':'禾夏对照';
  const original=base.map.split(',').map(c=>c[0].repeat(Number(c.slice(1)))).join('');
  const corners=new Set(base.edge);
  const store='goostar.terrace.v1.'+key+(court?'.court':'');
@@ -92,7 +92,7 @@ function makePlan(key,court=false){
  ['果树小径',118,78,5.3,'从家门前顺路逛一排果树，低处留出采摘空间。树冠大小以游戏为准。']
  ];
  const baseline=expanded?Bloom.design(original,presets(),new Set(roads),zones,id,fixed,court):null;
- const blueprint=hillside?Hillside.design(zones,lite):baseline;
+ const blueprint=forest?Forest.design(zones,lite):hillside?Hillside.design(zones,lite):baseline;
  const planned=blueprint?.ground||original,planRoads=blueprint?.roads||roads;
  const references=[
   {id:'south',p:A,name:'A · 平台南沿外第一格',hint:'面对友邻中心，找到平台南沿正中。中线夹在两格时选偏东的一格，外侧第一整格平地算 0。'},
@@ -104,7 +104,7 @@ function makePlan(key,court=false){
  function load(){
   state=baseState();
   try{
-   const saved=JSON.parse(localStorage.getItem(store));
+   const saved=presetOnly?null:JSON.parse(localStorage.getItem(store));
    if(saved&&saved.edits&&Array.isArray(saved.units)&&boxes.every(([, ,w,h],n)=>saved.units.some(o=>o?.kind==='farm'&&o.n===n&&o.w===w&&o.h===h))&&saved.units.every(o=>o&&inMap(o.x,o.y)&&Number.isInteger(o.w)&&Number.isInteger(o.h)&&o.w>0&&o.w<20&&o.h>0&&o.h<20&&typeof o.label==='string'))state=saved;
   }catch{canSave=false}
   if(state.extraLoads)state.extraLoads=Object.fromEntries(Object.entries(state.extraLoads).filter(([k,v])=>/^\d+,\d+$/.test(k)&&Number.isFinite(v)&&v>=0&&v<=LOAD_LIMIT));
@@ -184,12 +184,12 @@ function makePlan(key,court=false){
  function endKind(n){return String(n).match(/^[a-i]$/)?'W':n}
  // Template origins include the coast padding. Reuse the same bounds for the
  // overlay, saved load adjustments, previews, undo and confirmed construction.
- function region(x,y){
+ function region(x,y,dx=0,dy=0){
   const [a,b]=base.origin;
-  return [Math.floor((x-a)/CHUNK),Math.floor((y-b)/CHUNK)].join(',');
+  return [Math.floor((x-a-dx)/CHUNK),Math.floor((y-b-dy)/CHUNK)].join(',');
  }
- function zoneRow(k){
-  const [u,v]=k.split(',').map(Number),left=base.origin[0]+u*CHUNK,top=base.origin[1]+v*CHUNK;
+ function zoneRow(k,dx=0,dy=0){
+  const [u,v]=k.split(',').map(Number),left=base.origin[0]+u*CHUNK+dx,top=base.origin[1]+v*CHUNK+dy;
   const x=Math.max(left,0),y=Math.max(top,0);
   return {k,x,y,w:Math.min(W,left+CHUNK)-x,h:Math.min(H,top+CHUNK)-y,count:0,beds:boxes.map(()=>0),
    green:0,decor:0,building:0,personal:0,extra:state.extraLoads?.[k]||0,parts:new Map()};
@@ -204,9 +204,10 @@ function makePlan(key,court=false){
  }
  // Re-evaluate the procedural borders as well as fixed props during a trial.
  // This keeps the preview consistent when a bed covers or clears a flower.
- function budget(farms,units=state.units,things=personal){
+ function budget(farms,units=state.units,things=personal,dx=0,dy=0){
+  const atRegion=(x,y)=>region(x,y,dx,dy);
   const rows=new Map(),loads=new Map(),occupied=new Set(),doors=new Set(),placed=new Set(things.map(t=>id(...t.p)));
-  const row=k=>{if(!rows.has(k))rows.set(k,zoneRow(k));return rows.get(k)};
+  const row=k=>{if(!rows.has(k))rows.set(k,zoneRow(k,dx,dy));return rows.get(k)};
   const charge=(k,[name,rate,category],cells=1,size=1,user=false)=>{
    const r=row(k),group=user?'personal':category,share=hillside?rate:rate*cells/size;
    if(hillside)r.sharedAdjustment=(r.sharedAdjustment||0)+rate*(1-cells/size);
@@ -218,7 +219,7 @@ function makePlan(key,court=false){
   };
   function distribute(o,item){
    const hits=new Map();
-   each(o,(a,b)=>{const k=region(a,b);hits.set(k,(hits.get(k)||0)+1)});
+   each(o,(a,b)=>{const k=atRegion(a,b);hits.set(k,(hits.get(k)||0)+1)});
    for(const [k,n] of hits)charge(k,item,n,o.w*o.h);
   }
   // The fixed hub is drawn separately from the editable houses.
@@ -228,23 +229,25 @@ function makePlan(key,court=false){
    each(o,(x,y)=>occupied.add(id(x,y)));
    if(o.kind==='house')doors.add(id(...door(o)));
    if(o.kind==='bed'){
-    for(let x=o.x;x<o.x+o.w;x++)charge(region(x,o.y),items.flowers);
+    for(let x=o.x;x<o.x+o.w;x++)charge(atRegion(x,o.y),items.flowers);
     continue;
    }
    const type=o.kind==='fruit'?(o.paint==='#e6613e'?'apple':'mango'):
     o.kind==='timber'?(o.paint==='#388362'?'pine':'leaf'):o.kind;
    const c=catalog[o.type];
-   distribute(o,c?[c[0],c[3],'building']:items[type]);
-   if(o.kind==='table')charge(region(o.x+o.w-1,o.y+1),items.cup);
+   if(forest&&o.book)distribute(o,['书摊陈列 · 摆件预留',250,'decor']);
+   if(forest&&o.type==='hillStep')distribute(o,['花阶 · 按高值预留',150,'building']);
+   else distribute(o,c?[c[0],c[3],'building']:items[type]);
+   if(o.kind==='table')charge(atRegion(o.x+o.w-1,o.y+1),items.cup);
   }
   for(const f of farms)each(f,(x,y)=>{
    if(!inMap(x,y))return;
    occupied.add(id(x,y));
-   const r=row(region(x,y));r.count++;r.beds[f.n]++;
+   const r=row(atRegion(x,y));r.count++;r.beds[f.n]++;
   });
   const plants=borderPlants(occupied,doors,placed,lanes(farms[0]));
-  for(const [x,y,k] of plants)charge(region(x,y),items[k]);
-  for(const {p,k} of things)charge(region(...p),items[propTypes[k]],1,1,true);
+  for(const [x,y,k] of plants)charge(atRegion(x,y),items[k]);
+  for(const {p,k} of things)charge(atRegion(...p),items[propTypes[k]],1,1,true);
   for(const k of Object.keys(state.extraLoads||{}))row(k);
   for(const r of rows.values()){
    r.fixed=roundLoad(r.green+r.decor+r.building+r.personal);
@@ -334,14 +337,17 @@ function makePlan(key,court=false){
   paths=lanes(field);
   zones[12][1]=farms[3].x;zones[12][2]=farms[3].y;
   const offset=(x,y)=>[x!==110&&(x<110?'西':'东')+Math.abs(x-110)+' 格',y!==93&&(y>93?'南':'北')+Math.abs(y-93)+' 格'].filter(Boolean).join('、')||'原位';
-  if(court){
+  if(forest){
+   zones[3][4]='灶前东行 9 格到田口。以下均从田口量到第一株。日用田 '+offset(field.x,field.y)+'，同种田 '+offset(side.x,side.y)+'，轮作田 '+offset(farms[2].x,farms[2].y)+'，香草田 '+offset(farms[5].x,farms[5].y)+'。';
+   zones[12][4]='从田口量到左上角，丰硕田 '+offset(farms[3].x,farms[3].y)+'，奇异田 '+offset(farms[4].x,farms[4].y)+'。各留 2 × 2。';
+  }else if(court){
    zones[3][4]='从灶前东行 9 格到田口，再向东 3 格是细田埂。由田口往'+offset(field.x,field.y)+'种日用田，往'+offset(side.x,side.y)+'种同种田。南边四棵树之间留出中间通道。';
    zones[12][4]='从田口往'+offset(farms[3].x,farms[3].y)+'种丰硕，往'+offset(farms[4].x,farms[4].y)+'种奇异。每块 2 × 2，按左上角定位。';
   }else zones[3][4]='灶前向东 9 格到田口。由田口往'+offset(field.x,field.y)+'是日用田第一株。同种田从田口往'+offset(side.x,side.y)+'起，向右 6 列、向下 3 行。';
   references.find(r=>r.id==='z3').hint=zones[3][4];
-  data={court,hillside,lite,expanded,earthCells,original,raw:raw.join(''),levels,cost,used:new Map(),doors:new Map(),issues:[],farms,side,units:state.units,
+  data={court,forest,hillside,lite,expanded,earthCells,original,raw:raw.join(''),levels,cost,used:new Map(),doors:new Map(),issues:[],farms,side,units:state.units,
     props:new Set(personal.map(t=>id(...t.p))),version:++version,anchors:{house:[[88,67.5,11,8,'#31746b','友邻中心']],seedling:[],stall:[],bridge:[],ramp:[],lamp:[],bench:[],stove:[],leaf:[],pine:[],sakura:[],gold:[],flowers:[]},
-    gaze:hillside?[72,77]:[72,90],camera:hillside?[71,93]:[72,96],roads:paths,field,boxes,key,changed:Object.keys(state.edits).map(Number)};
+    gaze:forest?[72,78]:hillside?[72,77]:[72,90],camera:forest?[70,93]:hillside?[71,93]:[72,96],roads:paths,field,boxes,key,changed:Object.keys(state.edits).map(Number)};
   state.units.forEach((o,j)=>{
    each(o,(x,y)=>data.used.set(id(x,y),j));if(o.kind==='house')data.doors.set(id(...door(o)),j);
   });
@@ -546,7 +552,7 @@ function makePlan(key,court=false){
   const withNew=personal.filter(t=>id(...t.p)!==i).concat({p,k});
   return limitReason(budget(data.farms,state.units,withNew));
  }
- return {court,hillside,lite,expanded,key,title,zones,A,B,references,defaultBase,width:W,height:H,door,model,simulate,apply,hints,extra,adaptLegacyFarm,
+ return {audit:(dx,dy)=>budget(model().farms,state.units,personal,dx,dy),court,forest,hillside,lite,expanded,key,title,zones,A,B,references,defaultBase,width:W,height:H,door,model,simulate,apply,hints,extra,adaptLegacyFarm,
   layer:(i,canvas)=>paint(i,canvas,model()),undo(){if(history.length){state=history.pop();save()}},
   undoable:()=>history.length,saved:()=>canSave,edited:()=>model().earthCells,
   setProps(things){
@@ -625,8 +631,8 @@ function paint(index,canvas,m){
    rect(-.58,b*.27,1.16,b*.22,'#8c5633',.1);rect(-.52,b*.48,1.04,.35,'#fff7c4',.04);
    pivot(0,-b*.094,-rot,()=>text(label,0,0,Math.min(1.55,a*.8/label.length),'white'));
   });
-  for(const [x,y] of an.stall){rect(x-2,y-1.5,4,3,'#a16634',.16);for(let i=0;i<6;i++)rect(x-1.91+i*.64,y-1.4,.63,2.1,i%2?'#fff1c3':x<70?'#cc6254':x<75?'#528264':'#cf8e35',.08);
-   for(let i=0;i<5;i++)dot(x-1.45+i*.72,y+1,.31,['#f29c4c','#ffdf83','#ffd1d1','#d6575d','#f79271'][i])}
+  for(const [x,y] of an.stall){rect(x-2,y-1.5,4,3,'#a16634',.16);for(let i=0;i<6;i++)rect(x-1.91+i*.64,y-1.4,.63,2.1,i%2?'#fff1c3':m.forest?(x<60?'#275e54':x<70?'#2a8773':x<74?'#ed612d':x<120?'#dfa138':'#366f73'):x<70?'#cc6254':x<75?'#528264':'#cf8e35',.08);
+   if(m.forest)text(m.units.find(o=>o.kind==='stall'&&o.x===x-1.5&&o.y===y-1)?.label||'摊',x,y+.93,.84,'#fff');else for(let i=0;i<5;i++)dot(x-1.45+i*.72,y+1,.31,['#f29c4c','#ffdf83','#ffd1d1','#d6575d','#f79271'][i])}
   for(const [x,y] of an.stove){rect(x-1.5,y-1,3,2,'#a95e38',.2);for(const i of [-1,1])dot(x+i*.6,y,.44,'#463f36')}
  }
  if(index===4)for(const k of ['pine','gold','leaf','sakura'])for(const [x,y,w] of an[k]){

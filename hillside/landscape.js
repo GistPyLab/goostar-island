@@ -1,13 +1,14 @@
 import * as T from './three.min.js'
-const data={...HillReference,now:HillPlan}
+const tour=globalThis.forestTour,data=tour||{...HillReference,now:HillPlan}
 export const W=169,H=140,K=(x,y)=>y*W+x,XY=i=>[i%W,Math.floor(i/W)]
-export const scenes=[
+export const earlier=[
  {name:'桥头花阶',title:'赶早市，转上切花台',at:[71.43,92.83,71.91,76,5,80],air:[70,78.9,32,.515,.78],box:[57,61,82,96],txt:'桥东留出两格宽的巷口。早花和种子摊仍在平街，切花摊搬上第 2 层。正阶旁落一小道水，到切花台向左折，再上 05 号花院。',pin:[70,87],first:'从 A 向南 2 格，到晒谷场后向西 19 格，再向北 6 格到正阶脚。'},
  {name:'西岸院落',title:'两处院落共用一条花廊',at:[48.6,91,49.5,76,4,89],air:[50,80,35,.52,.72],box:[36,65,65,94],txt:'06 和 10 号共享西岸花台。把木料林一侧抬起来，院前做一条花廊。东坡上、西坡下，去木工院可以一直沿低街走。',pin:[53,87],first:'从花市桥西端向西 7 格，正对西院东坡。先放两个坡脚，再收房前的花边。'},
  {name:'东池茶湾',title:'花园看水，茶摊看花',at:[135.36,74.21,133,61,-3,78],air:[134,65,36,.52,.83],box:[116,47,149,87],txt:'把池岸和茶摊一起降一层。岸边留长凳，沿两侧坡道回到花色展园。先试岸线再接北侧来水。窄水口不能落水时，保持封闭池塘。',pin:[130,76],first:'从田口向东 18 格，接东路向北 15 格，再东 2 格、北 2 格到西阶上沿。'},
  {name:'北街花圃',title:'回家走北街，分苗在坡脚',at:[88.56,62.67,88.6,47,8,88],air:[87,42,61,-.29,1.07],box:[66,15,110,67],txt:'02、03 号北移 5 格，门前一道坡直下北街，01、04 号留在低街。六畦育种圃再高一层，分苗桌留在坡下。每畦第二行留给新花。',pin:[88,62],first:'从友邻平台北沿中点直上北街，先放正中的直阶。沿左院西边的路北行，到横街便是育种圃坡脚。'},
  {name:'野餐坡',title:'把吃饭的桌子摆到田埂上方',at:[132.02,99.1,140,102.7,-1,88],air:[136,101,32,-.41,.86],box:[119,86,150,115],txt:'野餐桌分在坡顶两边，中间的台地当作防风背坡。桌椅避开了原田区。东侧直路保持原高，赶路不必翻过野餐坡。',pin:[135,110],first:'从田口往东 18 格接东路，向南 17 格，在支路向东 7 格。'},
  {name:'四树田园',title:'留给日常的一块平地',at:[113.1,105,113.5,92,0,86],air:[110,95,40,-.08,1.03],box:[86,74,132,110],txt:'田口、灶前、家门和商店保持同层。田间四棵树、六块田不动。满种前先量分区线，细田埂左右分别核算。',pin:[110,93],first:'从 A 南行 2 格，向东 12 格到灶前，再东 9 格到田口。田口东边第 3 格为细田埂。'}]
+export const scenes=tour?.scenes||earlier
 export const plans=[data.old,data.now],diff=data.dif
 for(const q of plans){
  q.h=Array.from(q.land,c=>c==='X'?-2:c==='B'?-1:c>='a'?c.charCodeAt(0)-97:+c)
@@ -45,9 +46,22 @@ function rod(a,b,r,c,r2=r,n=6){
  }
 }
 function tree(x,y,z,u){
- const a=u.kind==='rowtree'?.73:1,bark=C(0x925336)
+ const a=tour?(u.kind==="rowtree"?.82:1.02+R()*.17):u.kind==='rowtree'?.73:1,bark=C(0x925336)
  rod([x,y,z],[x,y,z+2.88*a],.23*a,bark,.12)
+ if(tour&&u.kind==='pine'){
+  for(let j=0;j<5;j++){
+   let z0=z+.7+j*.72,lo=1.4-j*.206,c=C([0x165947,0x206d50,0x287855,0x378961,0x469452][j])
+   for(let i=0;i<14;i++){
+    let a=i*tau/14,b=(i+1)*tau/14,h=z0+1.42
+    const v=t=>[x+lo*cos(t),y+lo*sin(t),z0+.12*sin(t*7+1.2)]
+    tri(v(a),v(b),[x,y,h],M(c,.8),M(c,.94),M(c,1.3))
+    tri(v(b),v(a),[x,y,z0+.27],M(c,.68))
+   }
+  }
+  return
+ }
  let base=C(u.kind==='pine'||u.kind==='timber'?0x358466:0x639a3f)
+ if(tour)base=C([0x417d40,0x61993f,0x72a63d,0x35854b][(u.x+u.y*3)%4])
  for(let l=0;l<8;l++){
  let b=tau*l/8,xx=x+a*cos(b)*1.03,yy=y+a*sin(b)*1.04,h=z+a*(2.54+.39*R())
  rod([x,y,z+1.1*a],[xx,yy,h],.113*a,bark,.037)
@@ -55,20 +69,22 @@ function tree(x,y,z,u){
  if(u.kind==='fruit')ball(xx+a*cos(b)*.79,yy+a*sin(b)*.79,h-.43,.18,.17,.18,C(u.paint))
  }
  ball(x,y,z+3.5*a,1.55*a,1.46*a,1.26*a,M(base,1.17),10,6,.24)
- for(let i=0;i<53;i++){
+ for(let i=0;i<(tour?24:53);i++){
  let t=R()*tau,r=R()*1.92*a,w=(.14+.34*R())*a
  ball(x+r*cos(t),y+r*sin(t),z+4.62*a-.421*r*r/a-.29*R(),w,w,.8*w,M(base,1.08+.38*R()),5,3,.23)
  }
 }
 function flower(x,y,z,c){
+ if(tour)z+=.025
  let green=C(0x578e35)
+ if(tour)ball(x,y,z+.17,.49,.44,.23,M(green,.95+R()*.28),8,4,.28)
  for(let i=0;i<6;i++){
  let a=i*tau/6
  const leaf=(r,t,h)=>[x+r*cos(a+t),y+r*sin(a+t),z+h]
  quad(leaf(0,0,0),leaf(.29,-.46,.16),leaf(.47,0,.27+.15*R()),leaf(.24,.5,.23),M(green,.65),green,M(green,1.5),green)
  }
- for(let i=0;i<4;i++){
-  let b=i*2.4,X=x+(i?.29*cos(b):0),Y=y+(i?.26*sin(b):0),h=z+.51+R()*.12+(i?0:.18),r=i?.189:.258
+ for(let i=0;i<(tour?6:4);i++){
+  let b=i*2.4,X=x+(i?.29*cos(b):0),Y=y+(i?.26*sin(b):0),h=z+.51+R()*.12+(i?0:.18),r=tour?(i?.235:.315):i?.189:.258
   rod([x,y,z],[X,Y,h],.035,green,.021,4)
   for(let j=0;j<7;j++){
    let f=j*tau/7+b,S=(u,t,d=0)=>[X+r*u*cos(f+t),Y+r*(u*sin(f+t)*.72+d),h+r*(u*sin(f+t)*.68+d*.85)]
@@ -110,7 +126,7 @@ function house(x,y,z,o){
  box(x,f-.183,z,1.55,.66,.18,C(0xdbad72))
 }
 function stall(x,y,z,o){
- const w=o.w*.98,d=o.h*.85,oak=C(0x804421),cot=C(0xfff2cc),paint=C(o.label==='切花'?0xd76130:o.label==='早花'?0x287767:o.label==='种子'?0xe99125:0xa94f32)
+ const w=o.w*.98,d=o.h*.85,oak=C(0x804421),cot=C(0xfff2cc),paint=C(tour&&o.book?0x246e62:tour&&o.label==='花茶摊'?0x247567:o.label==='切花'?0xd76130:o.label==='早花'?0x287767:o.label==='种子'?0xe99125:0xa94f32)
  for(let i of [-1,1])for(let j of [-1,1])box(x+i*(w*.456),y+j*(d*.441),z,.09,.1,1.98,oak)
  box(x,y+.28,z,w*.87,d*.55,.8,C(0xb97242));box(x,y+.28,z+.8,w*.95,d*.61,.112,C(0xe3ac66))
  for(let j=0;j<9;j++){
@@ -122,6 +138,18 @@ function stall(x,y,z,o){
    tri([l,a,z+1.754],[r,a,z+1.754],[(l+r)/2,a,z+1.62],c)
   }
  }
+ if(o.book){
+  const edge=C(0x794329)
+  for(let z0 of [.02,.58,1.12])box(x,y-.76,z+z0,3.65,.52,.08,edge)
+  for(let j=-1;j<=1;j++)box(x+j*1.78,y-.76,z,.094,.5,1.7,edge)
+  for(let j=0;j<17;j++)for(let f of [0,1,2,3]){
+   if((j+f)%7===0)continue
+   let X=x+(j-8)*.19,Y=f===3?y+.32:y-.76,H=.29+.16*R(),Z=z+(f===3?.92:.10+.54*f)
+   box(X,Y,Z,.17,.34,H,C([0xe3a83f,0xb64f35,0xeed09a,0x429690,0x724c42,0x748352][(j+f*3)%6]))
+   box(X,Y+.178,Z+.06,.158,.017,.028,cot)
+  }
+  return
+ }
  for(let j=-1;j<=1;j++){
   let X=x+j*w*.286
   box(X,y+.46,z+.89,.81,.62,.2,C(0x854b27))
@@ -129,7 +157,7 @@ function stall(x,y,z,o){
  }
 }
 function make(p,site,air,unit){
- let S=scenes[site],X=(S.box[0]+S.box[2])/2,Y=(S.box[1]+S.box[3])/2,rz=(air?0:15),A=max(0,S.box[0]-rz),B=min(W-1,S.box[2]+rz),F=max(0,S.box[1]-rz),G=min(H-1,S.box[3]+rz)
+ let S=tour&&p===plans[0]?earlier[site]:scenes[site],X=(S.box[0]+S.box[2])/2,Y=(S.box[1]+S.box[3])/2,rz=(air?0:tour?8:15),A=max(0,S.box[0]-rz),B=min(W-1,S.box[2]+rz),F=max(0,S.box[1]-rz),G=min(H-1,S.box[3]+rz)
  seed=8;type=0;pos=[];kind=[];col=[]
  const wet=p.wet,h=p.h,at=(a,b)=>a<A||a>B||b<F||b>G?-2.75:h[K(a,b)]*unit-(wet(K(a,b))?.13:0)
  for(let y=F;y<=G;y++)for(let x=A;x<=B;x++){
@@ -186,13 +214,14 @@ function make(p,site,air,unit){
   const {w,h:d,kind:k}=u,x=u.x+w*.5-.5,y=u.y+d*.5-.5,i=K(u.x,u.y),z=h[i]*unit
   if(u.x>B||u.x+w-1<A||u.y>G||u.y+d-1<F)continue; if(air&&(u.x<A||u.x+w-1>B||u.y<F||u.y+d-1>G))continue
   seed=i*6842783>>>0;type=5
+  if(k==='farm'&&tour&&p===plans[1]&&tour.lite&&u.n<2){u={...u,h:u.h-1}}
   if(k==='house'||k==='hub')house(x,y,z,u)
   else if(k==='stall')stall(x,y,z,u)
   else if(['rowtree','pine','leaf','sakura','gold','timber','fruit'].includes(k))tree(x,y,z,u)
   else if(k==='bed'||k==='flowers')for(let i=0;i<w;i++)flower(u.x+i,u.y,z,C(u.petal||[0xfff7dd,0xf49c26,0xff8e45][u.x%3]))
   else if(k==='farm'){
-   box(x,y,z,w-.05,d-.05,.06,C(0x9b6338))
-   for(let a=0;a<w;a++)for(let b=0;b<d;b++){
+   let rows=u.h;box(x,y+(rows-d)/2,z,w-.05,rows-.05,.06,C(0x9b6338))
+   for(let a=0;a<w;a++)for(let b=0;b<rows;b++){
     let X=u.x+a,Y=u.y+b
     for(let j=0;j<5;j++)ball(X+.15*cos(j*tau/5),Y+.15*sin(j*tau/5),z+.23,.179,.177,.126,C(0x59a03f),5,3)
     ball(X,Y,z+.38,.178,.176,.183,C([0x9ac35e,0x86528a,0xf1bf32,0xd9693a,0xfc813c,0x9ab530][u.n]))
@@ -221,7 +250,18 @@ function make(p,site,air,unit){
     for(let i of [-1,1])for(let j of [-1,1])box(x+i*w*.368,y+j*d*.309,z,.1,.1,Z-z,C(0x514539))
     box(x,y,Z,w-.09,d-.16,.11,C(0xa65e34))
     if(k==='bench')box(x,y-d*.39,Z+.13,w-.09,.12,.56,C(0xbe6f3d))
-    else box(x+.56,y,Z+.14,.29,.28,.32,C(0x64a682))
+    else if(tour){
+      for(let l=0;l<8;l++)box(x-w*.5+(l+.5)*w/8,y,Z+.114,w/8-.025,d-.19,.024,C(0xe89453,.86+R()*.18))
+      box(x+.63,y,Z+.127,1.28,d-.11,.015,C(0xffefc5))
+      rod([x+.43,y,Z+.13],[x+.43,y,Z+.52],.16,C(0x27958a),.22,12)
+      rod([x+.43,y,Z+.52],[x+.43,y,Z+.53],.18,C(0x703020),.18,12)
+      rod([x+.58,y,Z+.45],[x+.8,y,Z+.37],.044,C(0x27958a))
+      rod([x+.58,y,Z+.2],[x+.8,y,Z+.37],.044,C(0x27958a))
+    }else box(x+.56,y,Z+.14,.29,.28,.32,C(0x64a682))
+  }else if(tour&&k==='crate'){
+    for(let h=0;h<5;h++)box(x,y,z+h*.17,w-.19,d-.19,.157,C(h===4?0xca8449:0xab6532))
+    for(let v of [-1,1])for(let j of [-1,1])box(x+v*(w*.5-.11),y+j*(d*.5-.11),z,.125,.137,.886,C(0x774128))
+    box(x,y+d*.5-.088,z+.35,.4,.11,.175,C(0xe9bb6a))
   }else box(x,y,z,w-.16,d-.16,.8,C(0xaa6944))
  }
  let g=new T.BufferGeometry()
@@ -278,11 +318,18 @@ export function setup(canvas){
  ctx.filter='blur(4px)';seed=151
  for(let j=0;j<11;j++){let x=R()*1380-80,y=R()*220+18
   for(let k=0;k<13;k++){let t=R()-.5,w=R()*33+17;ctx.beginPath();ctx.ellipse(x+t*251,y+abs(t)*39,w*1.5,w*.56,0,0,tau);ctx.fillStyle='#fffffff0';ctx.fill()}}
+ if(tour){
+ m.fragmentShader=m.fragmentShader.replace('gl_FragColor=vec4(v,1.);',[
+ 'float foliage = smoothstep(.22,.83,.69*noise(p.xy*.72)+.31*noise(p.xy*4.6));',
+ 'if(K<1.5 || K>3.5) v *= mix(vec3(.79,.89,.95),vec3(1.18,1.11,1.02),foliage);',
+ 'v=clamp((v-.43)*1.09+.44,0.,1.);',
+ 'v+=vec3(.035,.025,.01)*(1.-shadow); gl_FragColor=vec4(v,1.);'].join('\n'))
+ }
  let texture=new T.CanvasTexture(c);texture.colorSpace=T.SRGBColorSpace
  return function show(j,opts={}){
- let S=scenes[j],{old=0,air=false,w=1120,angle=0,tilt=0,slide=0,zoom=1,curve=.38,unit=2.15}=opts
+ let S=tour&&opts.old?earlier[j]:scenes[j],{old=0,air=false,w=1120,angle=0,tilt=0,slide=0,zoom=1,curve=.38,unit=2.15}=opts
  let [a,b,tx,ty,t,fov]=S.at,[x,y,span,ang,elev]=S.air,pl=plans[old?0:1]
- let key=[j,old,air,unit].join('-')
+ if(tour)tour.lite=opts.lite;let key=[j,old,air,unit,tour&&opts.lite].join('-')
  let H=round(w*9/16)
  if(canvas.width!==w||canvas.height!==H)renderer.setSize(w,H,false)
  if(label!==key){
@@ -300,6 +347,7 @@ export function setup(canvas){
   cam.lookAt(x,y,2.35);cam.fov=42;s.background=new T.Color('#f6efdb')
  }else{
   let r=Math.atan2(tx-a,b-ty)+angle,elev=pl.h[K(round(a),round(b))];if(j===0&&!old&&opts.walk>=0){let v=stop(opts.walk);a=v[0];b=v[1];elev=v[2];r=v[3]+angle;t=v[4];fov=89}
+  if(opts.pose){const v=opts.pose;a=v.x;b=v.y;r=v.yaw*Math.PI/180+angle;t=v.tilt;fov=v.fov||87;elev=v.grade}
   let xx=a+slide*cos(r),yy=b+slide*sin(r),z=elev*unit+1.57
   U.eye.value.set(xx,yy)
   cam.position.set(xx,yy,z);cam.lookAt(xx+sin(r),yy-cos(r),z+Math.tan(t*Math.PI/180+tilt))

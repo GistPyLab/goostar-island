@@ -1,0 +1,10 @@
+.forestCard .terraCard small{background:#ffdfa5;color:#75431f}
+.forestCard .terraCard h3{color:#114e3e;white-space:normal}
+.forestCard .terraCard img{object-position:50% 50%}
+.forestCard .courtLink{background:#144d40;color:#ffefd1}
+.forestCard .courtLink:hover{color:#124334}
+.landPick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+.landPick a{text-align:center;align-content:center}
+.landPick a:first-child{grid-column:span 2}
+#hillTools #hillWalk span{font-size:.97em}
+@media(max-width:650px){.forestCard .terraCard h3{font-size:clamp(14px,4.1vw,19px)}}

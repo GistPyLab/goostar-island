@@ -103,7 +103,7 @@ export function mapDraw(c,pl,b,opt={}){
    line(c,daily,'#006c67',mini?.4:.14,[.41,.26])
   }
  }
- if(!mini&&j===5&&mode===0)for(let i=0;i<2;i++){
+ if(!globalThis.forestTour&&!mini&&j===5&&mode===0)for(let i=0;i<2;i++){
   let x=97+16*i+sx,y=89+sy,clr=i?'#2259a6':'#006658'
   c.setLineDash([.44,.19]);rect(c,x-.5,y-.5,16,16,null,0,clr,.15);c.setLineDash([])
   rect(c,x+2.95,y-.98,9.1,1.28,clr,.49);text(c,(i?'东田区  ':'西田区  ')+budgets[[sx,sy,farm]][i].full,x+7.5,y-.34,.9,'#fff',700,'center')
@@ -114,6 +114,7 @@ export function mapDraw(c,pl,b,opt={}){
  for(let [x,y,name] of [[89,91,'A'],[34,123,'B']])if(x>=l&&x<=r&&y>=t&&y<=d)badge(c,name,x,y,mini?2.21:.86,'#526399')
  if(!mini&&marker){
   let S=scenes[j],[x,y,tx,ty,,f]=S.at,rad=Math.atan2(ty-y,tx-x)
+  if(opt.pose){x=opt.pose.x;y=opt.pose.y;rad=opt.pose.yaw*Math.PI/180-Math.PI/2;f=opt.pose.fov||87}
   if(opt.walk>=0&&j===0&&pl===plans[1]){let q=stop(opt.walk);x=q[0];y=q[1];rad=q[3]-Math.PI/2;f=89}c.beginPath();c.moveTo(x,y);c.arc(x,y,3.47,rad-f*Math.PI/360,rad+f*Math.PI/360);c.closePath();c.fillStyle='#ca3f2047';c.fill()
   disc(c,x,y,.48,rust,'#fff',.139)
  }

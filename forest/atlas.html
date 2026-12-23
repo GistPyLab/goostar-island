@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>林间漫游 · 森林里的立体花市</title>
+<link rel="stylesheet" href="atlas.css?v=2">
+<script type="importmap">{"imports":{"../hillside/landscape.js":"../hillside/landscape.js?v=f2","../hillside/plates.js":"../hillside/plates.js?v=f2"}}</script>
+</head>
+<body><main>
+<header><div class="tabs" id="tabs"><button data-panel="view">林间漫游</button><button data-panel="earth">施工对照</button><button data-panel="farm">区域负荷</button></div>
+<div class="switch" id="editions"><button data-lite="1">留行 77 格</button><button data-lite="0">满种 89 格</button></div></header>
+<section id="tour">
+<nav id="sceneList" aria-label="六处选景"></nav>
+<div class="columns">
+<article id="preview">
+<div class="row"><div class="switch"><button id="eye">平视</button><button id="air">3D 透视</button></div>
+<button id="flip">对照半山花埠</button></div>
+<div id="viewer"><img id="pic" alt=""><canvas id="scene" hidden aria-label="可拖动转向的模型"></canvas>
+<span class="ribbon" id="ribbon">预设平视</span>
+<button id="live" aria-pressed="false">开启实时 3D</button></div>
+<div id="motion" hidden><div class="row"><label id="slideLabel">横移 <input type="range" id="slide" min="-2.5" max="2.5" step=".1" value="0"></label>
+<label id="curveLabel">弧度 <input type="range" id="curve" min="0" max="1.1" step=".02" value=".38"></label>
+<label>变焦 <input type="range" id="zoom" min=".65" max="1.8" step=".05" value="1"></label><button id="reset">复位</button></div></div>
+<div id="hint" aria-live="polite"></div>
+<div id="walkbar"><div class="row"><button id="play">沿路走 ▶</button><input id="walk" type="range" min="0" step=".1" aria-label="沿路走动"><output id="meters"></output></div><div id="stops"></div></div>
+</article>
+<article id="mapcard">
+<div class="row"><div class="switch"><button id="local">局部</button><button id="full">全岛</button></div>
+<select id="mode" aria-label="地图图层"><option>布置</option><option>高度</option><option>相对半山花埠</option></select><button id="big">放大</button></div>
+<div id="mapHost"><canvas id="mapcanvas" aria-label="高度与施工图，点格查看与起点距离"></canvas><span>北 ↑</span></div>
+<div id="legend"></div><div id="pos"></div>
+<div class="row" id="mapButtons"><button id="pin">本处起点</button><button id="anchor">找 A 点</button><button id="mesh">格线</button><button id="save">保存图纸</button></div>
+</article>
+<article id="compare" hidden><small>从半山花埠改建</small><h2 id="ctitle"></h2><p id="cinfo"></p>
+<div class="kpis" id="deltas"></div><h3>先后顺序</h3><ol><li>标出坡头、坡脚和房门，保留回程。</li><li>先搭连续台地，再从最低处逐级试水。</li><li>核对区域负荷，最后种花、移树、摆家具。</li></ol>
+<p class="muted">数量是相对半山花埠的预设净变化。编辑器里的工程量则以塔法初始地形为基准。若水口不能吸附，保留低岸和静池。</p></article>
+</div>
+<div class="note"><div><small id="accent"></small><h2 id="title"></h2><p id="desc"></p><a id="source" rel="noopener noreferrer" target="_blank"></a></div>
+<div><h3>从地标找起点</h3><p id="start"></p><h3>施工提醒</h3><p id="method"></p></div></div>
+<div class="note" id="routeNote"><div><h3>从街口到 05 号院门 · 29 格</h3><canvas id="profile" width="1500" height="363"></canvas></div>
+<div><h3>先搭通道，再做水景</h3><p>全岛沿用 4 个桥位，15 处坡各留 2 × 6 格，坡头和坡脚再各留一步。这里是施工预留尺寸。坡较短时，把多出的平地铺成路。</p><p>桥放在两侧同高直岸，按实机可吸附的长度调整。先试桥头一小段，确认通过后再做第二层。新增林带用绿叶树和杉树，色彩主要来自花和摊篷。</p></div></div>
+</section>
+<section id="loads" hidden>
+<div class="budgetHead"><div><small>16 × 16 分区　/　整件计入</small><h2 id="loadTitle">核对区界，先找橙线</h2></div>
+<div class="switch"><button id="preset">预设布局</button><button id="mine">当前布置</button></div></div>
+<div id="stats" class="kpis"></div>
+<div class="columns">
+<article class="audit">
+<div class="row"><b>全岛单区最高值</b><button id="zero">原位</button><button id="worst">看最紧位置</button></div>
+<p class="muted">在图上选择一种对齐方式。横轴朝东，纵轴朝南。每个小格表示一套区界，颜色越暖，余量越少。</p>
+<div id="matrix" role="group" aria-label="256 种偏移的单区负荷"></div>
+<div class="row"><label>东西 <select id="sx"></select></label><label>南北 <select id="sy"></select></label><span id="cellRead"></span></div>
+<div class="key"><span>低于 8,000</span><span>8,000 以上</span><span>9,000 以上</span><span>超限</span></div>
+</article>
+<article class="audit">
+<div class="row"><b id="sample">选中区界</b><button id="showAll">所有区域</button></div>
+<p id="locate" class="muted"></p>
+<div id="rows"></div><p class="muted">点开每行看作物、花木、家具和建筑明细。位置按相对 A 点的区域左上角标记。</p>
+</article></div>
+<div class="note"><div><h3>六块预设田怎么排</h3><p>以田口为零点，每块从西北角第一株开始。两块 2 × 2 试种田和日用田保持原位。香草放在家门东侧，同种田沿商店东街种，轮作田过了四棵树再种。</p><div id="farmList"></div><button id="toFarm">查看预设田位图 →</button></div>
+<div><h3>在游戏里怎么核对</h3><p>田口向东 3 格、向北 4 格，找到预设东田区的西北角。打开游戏里的区域负荷，数橙色边界与预设相差几格。把差值填到上方，向西、向北为负，向东、向南为正。相差 8 格时选负 8 即可。</p><p>作物按每格 200 点，花按每株 75 点，树按树干落格，桌杯单算。每处预留坡按 150 点，书摊陈列另留 250 点。建筑和家具跨界时，在所涉各区都计整件。手动小摆件按中心格计。花色和篷布作配色参考。只计图中物品，实机读数优先。</p><p id="manual" class="muted"></p></div></div>
+</section>
+<footer>塔法 · 花市后街　/　平视与透视基于同一套预设格图。弧度和树冠为视觉近似，实际通行与吸附请在游戏内试放。原方案、留行版和满种版独立保存。 <a href="https://gamewith.ai/petitplanet/zh-hans/articles/planet-building-guide" target="_blank" rel="noopener">桥与坡说明 ↗</a></footer>
+</main>
+<script>const islandPlans={}</script>
+<script src="../terrain.js"></script><script src="../bloom.js"></script><script src="../terrace.js?v=woodland2"></script>
+<script src="../hillside/data.js"></script><script src="../hillside/preset.js"></script>
+<script src="layout.js?v=f2"></script><script src="scenes.js?v=f2"></script><script type="module" src="atlas.js?v=f2"></script>
+</body></html>
