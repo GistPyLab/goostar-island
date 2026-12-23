@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#65c7d4">
 <title>星布谷地造岛图鉴 · 全部布局</title>
-<meta name="description" content="星布谷地造岛图鉴与游戏攻略。查杂交花配方、培育顺序和花田摆法，从森林里的立体花市、半山花埠、百花溪、双瀑天门、等鲸眨眼等规划进入交互布置。">
+<meta name="description" content="星布谷地造岛图鉴与游戏攻略。查杂交花配方、培育顺序和花田摆法，从开扇谷、森林里的立体花市、半山花埠、百花溪、双瀑天门、等鲸眨眼等规划进入交互布置。">
 <link rel="icon" href="assets/ui/mark.svg" type="image/svg+xml">
 <link rel="stylesheet" href="styles.css?v=woodland2">
 <link rel="stylesheet" href="snow/snow.css?v=whale1">
@@ -17,20 +17,21 @@
 <script src="anchors.js?v=island3" defer></script>
 <script src="terrain.js?v=persp1" defer></script>
 <script src="bloom.js?v=load1" defer></script>
-<script src="terrace.js?v=woodland2" defer></script>
+<script src="terrace.js?v=fan1" defer></script>
 <script src="hillside/data.js?v=1" defer></script>
 <script src="hillside/preset.js?v=1" defer></script>
-<script src="forest/layout.js?v=f2" defer></script>
-<script src="construction.js?v=woodland2" defer></script>
+<script src="forest/layout.js?v=fan1" defer></script>
+<script src="valley/layout.js?v=fan1" defer></script>
+<script src="construction.js?v=fan1" defer></script>
 <script src="projection.js?v=persp1" defer></script>
 <script src="software.js?v=persp2" defer></script>
-<script src="oblique.js?v=woodland2" defer></script>
+<script src="oblique.js?v=fan1" defer></script>
 <script src="locator.js?v=persp1" defer></script>
 <script src="pier.js?v=persp1" defer></script>
 <script src="flowers.js?v=petals1" defer></script>
 <script src="guides.js?v=petals1" defer></script>
-<script src="app.js?v=woodland2" defer></script>
-<link rel="stylesheet" href="forest/entry.css?v=f2">
+<script src="app.js?v=fan1" defer></script>
+<link rel="stylesheet" href="forest/entry.css?v=fan1">
 </head>
 <body>
 <svg style="display:none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -91,6 +92,14 @@
   </article>
   <section class="winterSet" aria-labelledby="winterTitle">
     <h2 id="winterTitle"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1v22M9 3l3 3 3-3M9 21l3-3 3 3M2.5 6.5l19 11m-19 0 19-11M3 10l4-1-1-4m12 14-1-4 4-1M3 14l4 1-1 4M18 5l-1 4 4 1"/></svg>沐雪季<a href="snow/plans/snow-guide.pdf" download="沐雪季-整岛规划与主景格图.pdf"><svg><use href="#book"/></svg>四岛图册</a></h2>
+    <article class="newMarket hillsideCard forestCard valleyCard">
+     <a class="terraCard" href="#plan/valley/15" aria-label="花市后街·开扇谷，进入交互布置">
+       <img src="valley/cover.webp" width="960" height="540" fetchpriority="high" alt="白花小径尽头，三面瀑布围着一对花台">
+       <div><small>花市后街 · 西北渔湖</small><h3>开扇谷</h3><p>向前走三格，看三面瀑布</p><b>进入交互布置 <svg><use href="#chev"/></svg></b></div>
+     </a>
+     <a class="courtLink" href="#plan/valley/15/walk"><svg><use href="#camera"/></svg>平视入谷 <svg><use href="#chev"/></svg></a>
+     <div class="terraLinks"><a href="#plan/valley/15/3d">3D 透视</a><a href="#plan/valley/15/start">找起点</a><a href="#plan/valley/15/atlas">施工图册</a></div>
+    </article>
     <article class="newMarket hillsideCard forestCard">
      <a class="terraCard" href="#plan/forest" aria-label="花市后街·森林里的立体花市，进入交互布置">
        <img src="forest/cover.webp?v=f2" width="1120" height="630" fetchpriority="high" alt="双层花瀑旁的橙色棚顶与林间阶梯">
@@ -260,7 +269,7 @@
    <section class="tools-pane" data-pane="layers">
     <button id="startHere"><svg><use href="#sight"/></svg><span>从地标找第一格<small id="guideTeaser"></small></span><svg><use href="#chev"/></svg></button>
     <div id="terraTools" hidden>
-     <div class="landPick"><a href="#plan/forest">林间花市</a><a href="#plan/hillside">半山花埠</a><a href="#plan/bloom">百花溪</a><a href="#plan/tafa">塔法原貌</a><a href="#plan/hexia">禾夏对照</a></div>
+     <div class="landPick"><a href="#plan/valley">开扇谷</a><a href="#plan/forest">林间花市</a><a href="#plan/hillside">半山花埠</a><a href="#plan/bloom">百花溪</a><a href="#plan/tafa">塔法原貌</a><a href="#plan/hexia">禾夏对照</a></div>
      <div id="hillTools" hidden>
       <button id="hillWalk"><svg><use href="#camera"/></svg><span>沿街走 · 六处平视与对照</span><svg><use href="#chev"/></svg></button>
       <a href="#plan/hillside/5/start" id="hillStart">从 A 找正阶</a><button id="hillDelta">看挖填图</button>
@@ -413,7 +422,7 @@
  <div class="modal-head"><h2 id="hillHeading">半山花埠 · 预设对照</h2>
   <button id="hillGo">在图上布置 <svg><use href="#chev"/></svg></button>
   <button id="hillClose" class="dismiss" aria-label="关闭预览">×</button></div>
- <iframe title="花阶漫游与负荷对照" id="hillAtlas"></iframe>
+ <iframe title="花阶漫游与负荷对照" id="hillAtlas" allowfullscreen></iframe>
 </dialog>
 <dialog id="marketBook" aria-labelledby="marketTitle">
  <div class="modal-head"><h2 id="marketTitle"><svg><use href="#map"/></svg>花市后街</h2>

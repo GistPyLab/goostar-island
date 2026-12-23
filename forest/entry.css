@@ -5,6 +5,8 @@
 .forestCard .courtLink:hover{color:#124334}
 .landPick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
 .landPick a{text-align:center;align-content:center}
-.landPick a:first-child{grid-column:span 2}
+.valleyCard .terraCard small{background:#ccf3e9;color:#146458}
+.valleyCard .courtLink{background:#116769;color:#fffbde}
+.valleyCard .courtLink:hover{color:#124334}
 #hillTools #hillWalk span{font-size:.97em}
 @media(max-width:650px){.forestCard .terraCard h3{font-size:clamp(14px,4.1vw,19px)}}

@@ -165,9 +165,9 @@ const Forest=(()=>{
   [110,93,5.5,'从 A 点南行 2 格，向东 12 格到灶前，再向东 9 格到田口。日用田和两块试种田留在原位，同种田往东走，轮作田到南街，香草田靠近家门。']
  ];
  const details=()=>Hillside.districts.map(([i,name])=>[i,labels[ids.indexOf(i)]||name]);
- function design(zones,lite){
+ function design(zones,lite,layout=ForestPlan){
   Hillside.design(zones,lite);
-  const {units,roads,land}=ForestPlan;
+  const {units,roads,land}=layout;
   const list=units.filter(o=>o.label&&o.kind!=='hub').map(o=>{
    if(o.fresh&&o.kind==='ramp')return {...o,type:'hillStep'};
    if(lite&&o.kind==='farm'&&o.n<2)return {...o,h:o.h-1,label:o.label.replace('24','18')};

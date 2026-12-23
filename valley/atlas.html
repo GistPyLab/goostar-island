@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>开扇谷 · 花市后街地形图册</title>
+<link rel="stylesheet" href="atlas.css"></head><body>
+<header><div class="brand"><svg class="fan" viewBox="0 0 40 34" aria-hidden="true"><path fill="#27725d" d="m20 33-19-19Q4 8 9 6Z"/><path fill="#62a683" d="M20 32 11 5q4-3 8-3Z"/><path fill="#e0a13f" d="M21 32V2q5 0 8 3Z"/><path fill="#d2653a" d="M22 32 31 6q4 2 8 8Z"/><circle r="2.5" cx="20" cy="30" fill="#153e36"/></svg>花市后街<small>塔法 · 地形图册</small></div><nav><a href="#view">看景</a><a href="#plan">施工格图</a><a href="#audit">负荷核算</a></nav></header>
+<main><section id="view" class="hero">
+<div class="stage"><div class="modes"><div class="seg" id="mode"><button data-k="photo">效果对照</button><button data-k="walk">平视行走</button><button data-k="air">3D 地形</button></div><span id="meta" class="metas">同一条路 · 相隔 3 格</span></div>
+<div class="scene" id="scene"><img id="still" alt="开扇谷的三面瀑布与中央花台" src="open.webp"><canvas id="scene3" hidden aria-label="开扇谷三维预览"></canvas><div class="tag" id="tag">前进 3 格 · 展开全景</div><button class="expand" id="wide" title="全屏查看" aria-label="全屏查看"><svg viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5"/></svg></button></div>
+<div id="photo" class="filmbar"><div class="choices" id="ph"><button>入谷前</button><button>向前 3 格</button></div><button class="a" id="goWalk">从坡脚走一遍　→</button></div>
+<div id="walk" class="filmbar" hidden><div class="sl"><span id="where">0.0 格</span><input type="range" min="0" max="7" step="0.1" id="distance" value="0" aria-label="从坡脚前进的格数"><button id="auto" class="a">自动走</button></div><div class="choices" id="angles"><button>望西</button><button>正前</button><button>望东</button><button>全景</button></div></div>
+<div id="air" class="filmbar" hidden><div class="choices" id="variants"><button>完整布局</button><button>只看地形</button><button>改造前</button></div><div class="choices"><button aria-label="缩小" id="less">−</button><button id="reset">复位</button><button aria-label="放大" id="more">＋</button></div></div>
+<p class="line2" id="caption"></p></div>
+<aside class="lead"><div class="eyebrow">塔法西北　/　渔湖坡上</div><h1>开扇谷</h1><h3>走三格，水景向两边打开。</h3><p class="intro">下阶时，两边山嘴把视线收在正瀑上。沿白花小路走进池岸，先向右看金黄花带，再向左看珊瑚花台，左右各藏着一道侧瀑。</p>
+<div class="stats"><div><b>31 × 31</b><span>占地格数</span></div><div><b>3</b><span>地形层级</span></div><div><b>4</b><span>落水口</span></div></div>
+<div class="way"><i>1</i><strong>坡脚 · 收景</strong><small>两座山嘴之间留 3 格，正对水口。</small></div>
+<div class="way"><i>2</i><strong>半途 · 先见东瀑</strong><small>西边多伸一格，让两侧错时出现。</small></div>
+<div class="way"><i>3</i><strong>白花口 · 开扇</strong><small>转头看两侧，沿横路去花摊或看水台。</small></div>
+<a href="#plan" class="link">查看每一格的做法　↓</a></aside>
+</section>
+<section id="plan">
+<div class="title"><div><div class="eyebrow">01　/　放样与施工</div><h2>先定三格窄口，再挖池</h2></div><p>图上方为北。字母和数字只在本图使用。点击任意格，查看相对起点的步数、目标高度和物件。选「挖填」可对照花市后街原布局。</p></div>
+<div class="planning"><div class="board">
+<div class="layout-top"><div id="levels" class="gtools"><button>总图</button><button>1 层</button><button>2 层</button><button>3 层</button><button>挖填</button></div><div class="flags"><label><input id="props" type="checkbox" checked>花木家具</label><label><input id="temp" type="checkbox">临时土路</label><label><input id="loads" type="checkbox">负荷区</label></div></div>
+<canvas width="1650" height="1650" id="grid" tabindex="0" aria-label="开扇谷三十一格见方施工图，选择格子或用方向键移动"></canvas>
+<div class="keys" id="keys"></div><div id="selected" class="read" aria-live="polite"></div>
+<div class="action"><button type="button" id="toIsland" class="btn" hidden>在全岛定位</button><a class="planFile" href="plan.webp" download="开扇谷-施工总图.webp">下载施工总图</a><button id="save" class="btn">保存当前格图 PNG</button><button id="csv" class="a">导出 961 格施工表</button></div></div>
+<div class="guide">
+<div class="port"><canvas width="676" height="560" id="island" aria-label="塔法全岛位置"></canvas><div><h3>从渔湖坡顶找起点</h3><p>由南向北登上原有渔湖坡，认准左侧坡道，踏出坡顶的第一格平地就是 <button class="a" data-pos="40,46">P31</button>。从这里向北，隔一行平台接入谷阶。</p></div></div>
+<details open><summary><span>01</span>留住入口的错位</summary><p>把北侧泉台升到 3 层，街面保留 2 层，中间挖到 1 层。西山嘴抵达 <button class="a" data-pos="38,35">N20</button>，东山嘴只到 <button class="a" data-pos="42,36">R21</button>。中间 O、P、Q 三列保持畅通。</p><p>先在 <button class="a" data-pos="40,38">P23</button> 试视线，向北走到 <button class="a" data-pos="40,35">P20</button> 再左右转头。若侧瀑露得太早，先微调站位，别急着填平窄口。</p></details>
+<details open><summary><span>02</span>四段坡，各留 2 × 6 格</summary><p>中间 <button class="a" data-pos="40,44">P24–Q29</button> 向北下谷。两翼 <button class="a" data-pos="30,36">F21–G26</button>、<button class="a" data-pos="48,36">X21–Y26</button> 向南上街，西侧 <button class="a" data-pos="26,31">B16–C21</button> 向北登顶。</p><p>箭头指上坡方向。四处都只跨一层，坡头坡脚各空一格。先试游戏里的坡件，短坡从崖口向低处放，多出的长度铺平。</p></details>
+<details><summary><span>03</span>花台先种，水路最后合拢</summary><p>先保留两条 2 层的<button class="a" id="showTemp">临时土路</button>。走 K14–L19 和 T14–U20 去种树、放花，从北向南退着拆，恢复图上的 1 层池岸和水面。</p><p>两座花台完工后隔水，适合常驻花木。需要天天照料的花留在近岸。用常绿阔叶和杉树，颜色靠花带。若树种不下，先撤掉相邻的一株花，仍不够就取消该树。</p></details>
+<details><summary><span>04</span>水从一处落，分成三面</summary><p>上池从 <button class="a" data-pos="40,22">N7–R7</button> 落入 2 层横渠。横渠中间 <button class="a" data-pos="40,26">N11–R11</button> 宽 5 格，西端 <button class="a" data-pos="31,29">G13–G15</button>、东端 <button class="a" data-pos="49,29">Y13–Y15</button> 各宽 3 格。三面都落进 1 层内池。</p><p>先试正瀑下段，再做左右，最后接上池。保留东面通向原河道的一支，不挪原有花圃桥。</p></details>
+<details><summary><span>05</span>把两条回程接回花市</summary><p>从 <button class="a" data-pos="40,34">P19</button> 向西接花摊和收纳箱，向东接观瀑长凳与原湖岸边。自南沿赶去花圃桥，直接走 2 层外街，避开四段新坡。</p><p>原湖边的三条长凳、两盏灯、两个箱子和花木需先收起。新图安排一处切花摊、两张长凳、两只箱子，农田和住宅保持原位。</p></details>
+<p class="warn"><b>先试水口。</b> 若侧向落水无法吸附，把 F13–G15、Y13–Z15 保留为 2 层实岸，留下中央双段瀑布。若上段也接不上，将 3 层泉池改成草坪，只留中央下段。</p>
+</div></div></section>
+<section id="audit"><div id="live" hidden></div><div class="title"><div><div class="eyebrow">02　/　建造核算</div><h2>把花木和家具一起算进去</h2></div><p>下方为开扇谷 77 格农田预设，按花市后街的估算规则，每个负荷区为 16 × 16 格。以下两项峰值只统计与本设计相交的区块，包含同区的外围原有物件。</p></div>
+<div class="checks"><div><h3>默认分区的最高值</h3><div class="metric">5,150 <small>/ 10,000</small></div><div class="scale"><i style="width:51.5%"></i></div><p>48 格花、2 棵阔叶、1 棵杉，加上 2 段坡、1 座展台、1 张长凳与 1 只箱子。</p></div>
+<div><h3>256 种分区位置中最高</h3><div class="metric">5,550 <small>/ 10,000</small></div><div class="scale"><i style="width:55.5%;background:#b66a35"></i></div><p>还剩 4,450 点估算余量。区界西移 2 格、南移 1 格时，峰值区落在 G11–V26。</p><button class="a" id="seeWorst">在格图上定位峰值区</button></div>
+<div><h3>与原方案的地形差异</h3><div class="metric">468 <small>/ 961 格</small></div><div class="scale"><i style="width:48.7%;background:#92a273"></i></div><p>每格每升降一层计一次。共升高 161 次、降低 282 次。另有 78 格水改陆、89 格陆改水，和升降可能重合。这两个数字不代表游戏操作次数。</p></div></div>
+<p class="note">全区布置合计 96 格花、13 棵阔叶、10 棵杉树、4 段坡、1 座展台、2 条长凳和 2 只箱子。单价分别按 75、300、200、150、250、100、100 点，跨区物件在涉及的每区都按整件计。未计新增摆设和个人岛上的其他存量。网站模型的层高、曲率、家具外观与吸附范围均为近似，实际以游戏中的分区橙线、负荷读数和放置提示为准。</p></section>
+</main><footer><span>塔法底图参考 PetitMaker 贡献者 · b334d02　/　《花市后街》森林里的立体花市 · 局部改造提案</span><a href="../#plan/valley/15" target="_top">进入交互布置</a></footer>
+<script src="layout.js"></script>
+<script src="tour.js"></script>
+<script src="engine.js"></script>
+<script src="atlas.js"></script>
+<script src="audit.js"></script>
+</body></html>

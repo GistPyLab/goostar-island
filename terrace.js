@@ -65,9 +65,9 @@ function presets(){
  return a;
 }
 function makePlan(key,court=false,presetOnly=false){
- const forest=key==='forest'||key==='forest89',lite=key==='hillside77'||key==='forest',hillside=forest||lite||key==='hillside';
+ const valley=key==='valley'||key==='valley89',forest=valley||key==='forest'||key==='forest89',lite=key==='valley'||key==='hillside77'||key==='forest',hillside=forest||lite||key==='hillside';
  const boxes=forest?ForestPlan.units.filter(o=>o.kind==='farm').sort((a,b)=>a.n-b.n).map(o=>[o.x,o.y,o.w,o.h-(lite&&o.n<2?1:0)]):lite?Bloom.courtBoxes.map(([x,y,w,h],n)=>[x,y,w,n<2?h-1:h]):court?Bloom.courtBoxes:classicBoxes;
- const expanded=hillside||key==='bloom',base=initialIslands[expanded?'tafa':key],title=forest?'森林里的立体花市':hillside?'半山花埠':expanded?'百花溪':key==='tafa'?'塔法':'禾夏对照';
+ const expanded=hillside||key==='bloom',base=initialIslands[expanded?'tafa':key],title=valley?'开扇谷':forest?'森林里的立体花市':hillside?'半山花埠':expanded?'百花溪':key==='tafa'?'塔法':'禾夏对照';
  const original=base.map.split(',').map(c=>c[0].repeat(Number(c.slice(1)))).join('');
  const corners=new Set(base.edge);
  const store='goostar.terrace.v1.'+key+(court?'.court':'');
@@ -92,13 +92,14 @@ function makePlan(key,court=false,presetOnly=false){
  ['果树小径',118,78,5.3,'从家门前顺路逛一排果树，低处留出采摘空间。树冠大小以游戏为准。']
  ];
  const baseline=expanded?Bloom.design(original,presets(),new Set(roads),zones,id,fixed,court):null;
- const blueprint=forest?Forest.design(zones,lite):hillside?Hillside.design(zones,lite):baseline;
+ const blueprint=valley?Valley.design(zones,lite):forest?Forest.design(zones,lite):hillside?Hillside.design(zones,lite):baseline;
  const planned=blueprint?.ground||original,planRoads=blueprint?.roads||roads;
  const references=[
   {id:'south',p:A,name:'A · 平台南沿外第一格',hint:'面对友邻中心，找到平台南沿正中。中线夹在两格时选偏东的一格，外侧第一整格平地算 0。'},
   {id:'pier',p:B,name:'B · 车站上岸',hint:'从车站木栈桥向北，对准中线，草地边缘第一格算 0。'},
   ...[1,2,3,6].map(i=>({id:'z'+i,p:zones[i].slice(1,3),name:zones[i][0]+'（已定）',hint:zones[i][4]}))];
- const defaultBase=p=>({...(hillside?{21:'z3',25:'z3',28:'z6'}:{}),2:'z1',3:'z2',4:'z3',7:'pier',9:'pier',12:'z3'})[zones.findIndex(z=>z[1]===p[0]&&z[2]===p[1])]||'south';
+ if(valley)references.push({id:'lake',p:[40,46],name:'渔湖坡顶 · P31',hint:'从南往北登上渔湖坡，按左侧坡道走。坡顶外第一整格算 0，向北 8 格到入谷阶脚，再走 3 格到白花口。'});
+ const defaultBase=p=>valley&&Valley.inside(...p)&&!(p[0]===40&&p[1]===46)?'lake':({...(hillside?{21:'z3',25:'z3',28:'z6'}:{}),2:'z1',3:'z2',4:'z3',7:'pier',9:'pier',12:'z3'})[zones.findIndex(z=>z[1]===p[0]&&z[2]===p[1])]||'south';
  let paths, state,personal=[],history=[],data,version=0,canSave=true;
  const baseState=()=>({loadRevision:1,units:expanded?structuredClone(blueprint.units):presets(),edits:{}});
  function load(){
@@ -345,7 +346,7 @@ function makePlan(key,court=false,presetOnly=false){
    zones[12][4]='从田口往'+offset(farms[3].x,farms[3].y)+'种丰硕，往'+offset(farms[4].x,farms[4].y)+'种奇异。每块 2 × 2，按左上角定位。';
   }else zones[3][4]='灶前向东 9 格到田口。由田口往'+offset(field.x,field.y)+'是日用田第一株。同种田从田口往'+offset(side.x,side.y)+'起，向右 6 列、向下 3 行。';
   references.find(r=>r.id==='z3').hint=zones[3][4];
-  data={court,forest,hillside,lite,expanded,earthCells,original,raw:raw.join(''),levels,cost,used:new Map(),doors:new Map(),issues:[],farms,side,units:state.units,
+  data={court,forest,valley,hillside,lite,expanded,earthCells,original,raw:raw.join(''),levels,cost,used:new Map(),doors:new Map(),issues:[],farms,side,units:state.units,
     props:new Set(personal.map(t=>id(...t.p))),version:++version,anchors:{house:[[88,67.5,11,8,'#31746b','友邻中心']],seedling:[],stall:[],bridge:[],ramp:[],lamp:[],bench:[],stove:[],leaf:[],pine:[],sakura:[],gold:[],flowers:[]},
     gaze:forest?[72,78]:hillside?[72,77]:[72,90],camera:forest?[70,93]:hillside?[71,93]:[72,96],roads:paths,field,boxes,key,changed:Object.keys(state.edits).map(Number)};
   state.units.forEach((o,j)=>{
@@ -552,7 +553,7 @@ function makePlan(key,court=false,presetOnly=false){
   const withNew=personal.filter(t=>id(...t.p)!==i).concat({p,k});
   return limitReason(budget(data.farms,state.units,withNew));
  }
- return {audit:(dx,dy)=>budget(model().farms,state.units,personal,dx,dy),court,forest,hillside,lite,expanded,key,title,zones,A,B,references,defaultBase,width:W,height:H,door,model,simulate,apply,hints,extra,adaptLegacyFarm,
+ return {audit:(dx,dy)=>budget(model().farms,state.units,personal,dx,dy),court,forest,valley,hillside,lite,expanded,key,title,zones,A,B,references,defaultBase,width:W,height:H,door,model,simulate,apply,hints,extra,adaptLegacyFarm,
   layer:(i,canvas)=>paint(i,canvas,model()),undo(){if(history.length){state=history.pop();save()}},
   undoable:()=>history.length,saved:()=>canSave,edited:()=>model().earthCells,
   setProps(things){
@@ -631,7 +632,7 @@ function paint(index,canvas,m){
    rect(-.58,b*.27,1.16,b*.22,'#8c5633',.1);rect(-.52,b*.48,1.04,.35,'#fff7c4',.04);
    pivot(0,-b*.094,-rot,()=>text(label,0,0,Math.min(1.55,a*.8/label.length),'white'));
   });
-  for(const [x,y] of an.stall){rect(x-2,y-1.5,4,3,'#a16634',.16);for(let i=0;i<6;i++)rect(x-1.91+i*.64,y-1.4,.63,2.1,i%2?'#fff1c3':m.forest?(x<60?'#275e54':x<70?'#2a8773':x<74?'#ed612d':x<120?'#dfa138':'#366f73'):x<70?'#cc6254':x<75?'#528264':'#cf8e35',.08);
+  for(const [x,y] of an.stall){rect(x-2,y-1.5,4,3,'#a16634',.16);for(let i=0;i<6;i++)rect(x-1.91+i*.64,y-1.4,.63,2.1,i%2?'#fff1c3':m.forest?(m.valley&&x===34.5&&y===38?'#ed612d':x<60?'#275e54':x<70?'#2a8773':x<74?'#ed612d':x<120?'#dfa138':'#366f73'):x<70?'#cc6254':x<75?'#528264':'#cf8e35',.08);
    if(m.forest)text(m.units.find(o=>o.kind==='stall'&&o.x===x-1.5&&o.y===y-1)?.label||'摊',x,y+.93,.84,'#fff');else for(let i=0;i<5;i++)dot(x-1.45+i*.72,y+1,.31,['#f29c4c','#ffdf83','#ffd1d1','#d6575d','#f79271'][i])}
   for(const [x,y] of an.stove){rect(x-1.5,y-1,3,2,'#a95e38',.2);for(const i of [-1,1])dot(x+i*.6,y,.44,'#463f36')}
  }
