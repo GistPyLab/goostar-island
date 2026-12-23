@@ -34,6 +34,9 @@ function createConstruction(api){
   for(const t of r.parts.values())item(t.name+(t.count>1?' × '+t.count:''),t.value);
   if(r.extra)item('手动补记',r.extra);
   const share=r.stove;
+  if(plan.hillside&&r.total!==r.prorated){
+   const hint=document.createElement('p');hint.textContent='跨区物件在两侧均按整件计入。若按占地比例分摊，本区合计 '+r.prorated+' 点。';details.append(hint);
+  }
   if(share){
    const hint=document.createElement('p'),whole=Number((r.total-share.value+share.rate).toFixed(2));
    hint.textContent='烹饪台按图示占地分摊。若整件落在本区，合计 '+whole+' 点，'+(whole>LOAD_LIMIT?'超出 '+Number((whole-LOAD_LIMIT).toFixed(2)):'还余 '+Number((LOAD_LIMIT-whole).toFixed(2)))+' 点。';
@@ -129,7 +132,7 @@ function createConstruction(api){
   $('#confirmBuild').textContent='确认移动'+target;
   $('#confirmBuild').disabled=bad||test.unchanged;
  }
- const base=m=>m.key==='bloom'?'百花溪':m.key==='tafa'?'塔法':'禾夏对照';
+ const base=m=>m.hillside?'半山花埠':m.key==='bloom'?'百花溪':m.key==='tafa'?'塔法':'禾夏对照';
  function setMode(k,t){
   kind=k;skip=-1;near=[];idx=0;note.textContent='';
   for(const b of modes.children)b.setAttribute('aria-pressed',String(b.dataset.kind===k));
@@ -143,7 +146,7 @@ function createConstruction(api){
   $('#extrasPanel').open=false;
   $('#workCounts').classList.toggle('survey',survey);
   $('#confirmBuild').parentElement.hidden=survey;
-  const types=k==='garden'||survey?[]:k==='ground'?Object.keys(earth):Object.keys(catalog).filter(a=>group(a)===k);
+  const types=k==='garden'||survey?[]:k==='ground'?Object.keys(earth):Object.keys(catalog).filter(a=>group(a)===k&&(a!=='hillStep'||plan.hillside));
   kit.replaceChildren(...types.map(a=>new Option(earth[a]||catalog[a][0]+' · '+catalog[a][1]+(k==='bridge'?' 格宽':'×'+catalog[a][2]),a)));
   if(t)kit.value=t;
   kit.parentElement.hidden=k==='garden'||survey;
@@ -151,7 +154,7 @@ function createConstruction(api){
   $('#buildHelp').textContent={
    survey:'对照塔法初始图。格子颜色对应上方四项，同格有两种改动时左右分色。点任意格查看原高与目标高度。切换到桥梁、斜坡、建筑或地形即可编辑。',
    bridge:'点水面或低谷，自动匹配方向、跨度与两端。绿框可试放，红框需调整。点已有桥可移动或移除。',
-   ramp:'点直崖边缘的高地或低地，自动识别上坡方向。每段只跨一层，高端嵌入崖面。',
+   ramp:plan.hillside?'花阶按 2 × 6 格预留，点直崖的高端或低端。原版短坡为旧图示意。':'点直崖边缘的高地或低地，自动识别上坡方向。每段只跨一层，高端嵌入崖面。',
    house:'点占地的西北角，再选门向。门外浅色方框要留空。选中已有建筑可换房型、方向或位置。',
    garden:'点格只查看田块和通道，点「移动田块」开始试放。',
    ground:'点一格预览，确认后再计入工程量。抬高与削低按格层计，挖水和填水按格计。数据与初始底图比较。'
@@ -163,31 +166,33 @@ function createConstruction(api){
   $('#nextIssue').hidden=!n;$('#issueNote').hidden=!n;
   $('#issueNote').textContent=n?(issue>=0?(issue+1)+' / '+n+'　'+m.issues[issue].o.label+' · '+m.issues[issue].reason:'点「下一处」查看地形、通行或负荷问题。'):'';
   $('#workCounts').innerHTML=['垫高','削低','填水','挖水'].map((a,i)=>'<span style="--change:'+Bloom.legend[i]+'">'+a+'<b>'+m.cost[i]+'</b>'+(i<2?'格层':'格')+'</span>').join('');
-  $('#buildNow span').textContent='施工检查 · '+(n?n+' 处需复核':m.key==='bloom'?'地形对照与工程量':'桥梁 / 斜坡 / 建筑');
-  $('#terraSummary').textContent=(m.key==='bloom'?'对照塔法初始图统计净改动。桌椅、箱子和花木为布置示意。':m.key==='tafa'?'塔法社区初始图，按平台南沿定位。未读取个人存档。':'沿用塔法布局对照禾夏。红色区域需重新选址。')+
+  $('#buildNow span').textContent='施工检查 · '+(n?n+' 处需复核':m.expanded?'地形对照与工程量':'桥梁 / 斜坡 / 建筑');
+  $('#terraSummary').textContent=(m.hillside?'工程量与塔法初始图比。新建 9 处坡按 2 × 6 预留，原 4 桥和 6 坡沿用旧图示意位，请实机核对吸附。':m.key==='bloom'?'对照塔法初始图统计净改动。桌椅、箱子和花木为布置示意。':m.key==='tafa'?'塔法社区初始图，按平台南沿定位。未读取个人存档。':'沿用塔法布局对照禾夏。红色区域需重新选址。')+
    ' 菜园 '+m.farms.reduce((a,f)=>a+f.w*f.h,0)+' 格 · '+m.anchors.bridge.length+' 桥 '+m.anchors.ramp.length+' 坡 · 改动 '+plan.edited()+' 格。';
   $('#buildUndo').disabled=!plan.undoable();
   const peak=Math.max(0,...m.loads.values());
   const high=Math.max(...m.farmZones.map(r=>r.total)),over=high>LOAD_LIMIT;
   $('#openFarm').classList.toggle('warn',over);
   $('#openFarm').textContent=(over?'菜园超载 · 去调整':'菜园负荷 · 单区最高')+' '+high+' / '+LOAD_LIMIT;
-  $('#buildRules').textContent='当前图单区最高估算 '+peak+' / '+LOAD_LIMIT+'。按模板 16 × 16 分区，作物按种满每格 '+CROP_LOAD+' 点，花畦只算种植行，每株或每个花丛标记 75 点。树按树干落格。家具按明细中的参考款，桌面杯子另计。建筑、桥坡和家具按图示占地比例分摊，明细中的分数表示本区占格数 / 总占格数。手动摆设按中心格计一件。摆设款式、占地和分区可能与实机不同，实际以游戏橙线和读数为准。';
+  $('#buildRules').textContent='当前图单区最高估算 '+peak+' / '+LOAD_LIMIT+'。按模板 16 × 16 分区，作物按种满每格 '+CROP_LOAD+' 点，花畦只算种植行，每株或每个花丛标记 75 点。树按树干落格。家具按明细中的参考款，桌面杯子另计。'+(m.hillside?'建筑、桥坡和家具跨区时，按整件计入各区，展开明细可看分摊值。':'建筑、桥坡和家具按图示占地比例分摊，明细中的分数表示本区占格数 / 总占格数。')+'手动摆设按中心格计一件。摆设款式、占地和分区可能与实机不同，实际以游戏橙线和读数为准。';
  }
  function init(p){
-  plan=p;issue=-1;$('#cutInfo').hidden=p.key!=='bloom';modes.querySelector('[data-kind=survey]').hidden=p.key!=='bloom';
+  plan=p;issue=-1;$('#cutInfo').hidden=!p.expanded;modes.querySelector('[data-kind=survey]').hidden=!p.expanded;
   labels=p.court?Bloom.courtLabels:classicLabels;
-  $('#gardenEdition').hidden=p.key!=='bloom';
+  $('#gardenEdition').hidden=!p.expanded;
   for(const b of $('#gardenEdition').children){
    const classic=b.dataset.edition==='classic';
-   b.setAttribute('aria-pressed',String(classic!==p.court));
-   b.onclick=()=>{if(classic===p.court)api.gardenVersion(classic)};
+   b.textContent=p.hillside?(classic?'留行 · 77 格':'满种 · 89 格'):(classic?'原版 · 55 格':'四树田园 · 89 格');
+   const current=p.hillside?classic===p.lite:classic!==p.court;
+   b.setAttribute('aria-pressed',String(current));
+   b.onclick=()=>{if(!current)api.gardenVersion(classic)};
   }
   frameButton.hidden=!p.court;
-  $('.farmHeading strong').textContent=p.court?'分区估算 · 点开看明细':'原版估算 · 55 格';
+  $('.farmHeading strong').textContent=p.hillside?'整件估算 · 各版本独立保存':p.court?'分区估算 · 点开看明细':'原版估算 · 55 格';
   $('.farmHeading span').hidden=p.court;
-  scope.replaceChildren(...(p.court?[...p.model().farms.map(f=>new Option(labels[f.n]+'田 · '+f.w+' × '+f.h,'f'+f.n)),new Option('全部 · 89 格','allPlots')]:classicOptions));
-  if(p.key==='bloom')setMode('survey');else setMode('bridge','teak');stats();
-  for(const a of all('.landPick a'))a.classList.toggle('on',a.hash==='#plan/'+p.key);
+  scope.replaceChildren(...(p.court?[...p.model().farms.map(f=>new Option(labels[f.n]+'田 · '+f.w+' × '+f.h,'f'+f.n)),new Option(p.lite?'全部 · 77 格':'全部 · 89 格','allPlots')]:classicOptions));
+  if(p.expanded)setMode('survey');else setMode('bridge','teak');stats();
+  for(const a of all('.landPick a'))a.classList.toggle('on',a.hash==='#plan/'+(p.hillside?'hillside':p.key));
   for(const a of all('.landPick a'))a.onclick=e=>{
    e.preventDefault();const dest=a.hash.slice(6);if(plan.key!==dest)api.swap(dest)
   };
@@ -401,13 +406,14 @@ function createConstruction(api){
   ['北街 · 山脚串门','从晒谷场经东侧小巷北上，折向西侧山脚小屋。正门前不种大树，给后排房屋留视线。',14,[[89,93],[101,93],[101,62],[78,62],[78,86],[70,86],[70,93],[89,93]],['晒谷场','灶前','','北街','河巷','','花摊','']]
  ];
  function showRoute(i){
-  const full=plan.key==='bloom',choices=full?[routes[0],...(plan.court?Bloom.courtRoutes:Bloom.routes),routes[1]]:routes;
+  const full=plan.expanded,choices=plan.hillside?[routes[0],...Hillside.routes]:full?[routes[0],...(plan.court?Bloom.courtRoutes:Bloom.routes),routes[1]]:routes;
   const dialog=$('#walkBook'),[name,text,zone,points,labels]=choices[i],c=$('#pathView'),g=c.getContext('2d');
   if(!dialog.open)dialog.showModal();
   $('#walkHead').textContent=name;$('#walkDesc').textContent=text;
   const tabs=$('#walkTabs');
-  if(tabs.children.length!==choices.length){
-    tabs.replaceChildren(...(full?['去收菜','北台地','西岸','东池','南街','逛花市']:['去收菜','逛花市','串门']).map(label=>{
+  if(tabs.dataset.layout!==plan.key||tabs.children.length!==choices.length){
+    tabs.dataset.layout=plan.key;
+    tabs.replaceChildren(...(plan.hillside?Hillside.tabs:full?['去收菜','北台地','西岸','东池','南街','逛花市']:['去收菜','逛花市','串门']).map(label=>{
      const b=document.createElement('button');b.textContent=label;return b;
     }));
   }

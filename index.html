@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#65c7d4">
 <title>星布谷地造岛图鉴 · 全部布局</title>
-<meta name="description" content="星布谷地造岛图鉴与游戏攻略。查杂交花配方、培育顺序和花田摆法，从花市后街、双瀑天门、等鲸眨眼等九套规划进入交互布置。">
+<meta name="description" content="星布谷地造岛图鉴与游戏攻略。查杂交花配方、培育顺序和花田摆法，从半山花埠、百花溪、双瀑天门、等鲸眨眼等规划进入交互布置。">
 <link rel="icon" href="assets/ui/mark.svg" type="image/svg+xml">
-<link rel="stylesheet" href="styles.css?v=load1">
+<link rel="stylesheet" href="styles.css?v=hillside1">
 <link rel="stylesheet" href="snow/snow.css?v=whale1">
 <link rel="stylesheet" href="guides.css?v=petals1">
 <script src="relief.js?v=island3" defer></script>
@@ -17,16 +17,18 @@
 <script src="anchors.js?v=island3" defer></script>
 <script src="terrain.js?v=persp1" defer></script>
 <script src="bloom.js?v=load1" defer></script>
-<script src="terrace.js?v=load1" defer></script>
-<script src="construction.js?v=load1" defer></script>
+<script src="terrace.js?v=hillside1" defer></script>
+<script src="hillside/data.js?v=1" defer></script>
+<script src="hillside/preset.js?v=1" defer></script>
+<script src="construction.js?v=hillside1" defer></script>
 <script src="projection.js?v=persp1" defer></script>
 <script src="software.js?v=persp2" defer></script>
-<script src="oblique.js?v=load1" defer></script>
+<script src="oblique.js?v=hillside1" defer></script>
 <script src="locator.js?v=persp1" defer></script>
 <script src="pier.js?v=persp1" defer></script>
 <script src="flowers.js?v=petals1" defer></script>
 <script src="guides.js?v=petals1" defer></script>
-<script src="app.js?v=load1" defer></script>
+<script src="app.js?v=hillside1" defer></script>
 </head>
 <body>
 <svg style="display:none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -87,6 +89,14 @@
   </article>
   <section class="winterSet" aria-labelledby="winterTitle">
     <h2 id="winterTitle"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1v22M9 3l3 3 3-3M9 21l3-3 3 3M2.5 6.5l19 11m-19 0 19-11M3 10l4-1-1-4m12 14-1-4 4-1M3 14l4 1-1 4M18 5l-1 4 4 1"/></svg>沐雪季<a href="snow/plans/snow-guide.pdf" download="沐雪季-整岛规划与主景格图.pdf"><svg><use href="#book"/></svg>四岛图册</a></h2>
+    <article class="newMarket hillsideCard">
+     <a class="terraCard" href="#plan/hillside" aria-label="花市后街·半山花埠，进入交互布置">
+       <img width="1536" height="864" src="hillside/views/0-0-0.webp" fetchpriority="high" alt="花市桥头的两道花阶，右侧小瀑与切花摊">
+       <div><small>塔法新案 · 四层街区</small><h3>花市后街 · 半山花埠</h3><p>桥头登花阶，东池下茶湾</p><b>进入交互布置 <svg><use href="#chev"/></svg></b></div>
+     </a>
+     <a class="courtLink" href="#plan/hillside/5/walk"><svg><use href="#camera"/></svg>平视走花阶 <svg><use href="#chev"/></svg></a>
+     <div class="terraLinks"><a href="#plan/hillside/5/3d">3D 透视</a><a href="#plan/hillside/5/start">找起点</a><a href="#plan/hillside/3/3d/build">菜园负荷</a></div>
+    </article>
     <article class="newMarket">
      <a class="terraCard" href="#plan/bloom" aria-label="花市后街·百花溪，进入交互布置">
        <img width="960" height="490" src="market-court.webp?v=load1" alt="百花溪四树田园，西侧留种花圃与分拣院，东侧六块菜田">
@@ -240,7 +250,11 @@
    <section class="tools-pane" data-pane="layers">
     <button id="startHere"><svg><use href="#sight"/></svg><span>从地标找第一格<small id="guideTeaser"></small></span><svg><use href="#chev"/></svg></button>
     <div id="terraTools" hidden>
-     <div class="landPick"><a href="#plan/bloom">百花溪</a><a href="#plan/tafa">塔法原貌</a><a href="#plan/hexia">禾夏对照</a></div>
+     <div class="landPick"><a href="#plan/hillside">半山花埠</a><a href="#plan/bloom">百花溪</a><a href="#plan/tafa">塔法原貌</a><a href="#plan/hexia">禾夏对照</a></div>
+     <div id="hillTools" hidden>
+      <button id="hillWalk"><svg><use href="#camera"/></svg><span>沿街走 · 六处平视与对照</span><svg><use href="#chev"/></svg></button>
+      <a href="#plan/hillside/5/start" id="hillStart">从 A 找正阶</a><button id="hillDelta">看挖填图</button>
+     </div>
      <div id="districts" hidden>
       <div class="districtHead"><b>全岛分区</b><button id="districtSwitch" aria-pressed="true">显示地名</button><button id="districtFit">回全岛</button></div>
       <div id="districtList"></div>
@@ -301,6 +315,7 @@
      <div class="buildModes" id="buildModes"><button data-kind="survey" hidden>对照</button><button data-kind="bridge">桥梁</button><button data-kind="ramp">斜坡</button><button data-kind="house">建筑</button><button data-kind="ground">地形</button><button data-kind="garden">菜园</button></div>
      <div class="buildPair"><select id="kit" aria-label="选择建造物件"></select><select id="face" aria-label="选择正门朝向"><option>朝南</option><option>朝西</option><option>朝北</option><option>朝东</option></select><button id="near">找可放处</button></div>
      <div id="farmPanel" hidden>
+      <button id="hillBudget" hidden>分区线偏移试算 · 预设田位</button>
       <div id="gardenEdition" role="group" aria-label="切换菜园版本，各自保存">
        <button data-edition="court">四树田园 · 89 格</button><button data-edition="classic">原版 · 55 格</button>
       </div>
@@ -383,6 +398,12 @@
  <h3>候船亭</h3><p>中机位往北 8 格是隔板，再向北 24 格是独树洲。左右机位各偏 4 格。点「平视」试着移动镜头。家具尺寸与遮挡效果需在游戏内核对。</p></div>
  <div id="whaleGuide" hidden><h3>等鲸眨眼 · 144 × 128 格</h3><p>北向朝上。双瀑之间的石路中点 A 为原点。友邻中心正门外第 4 格是 B。沿东、北方向数格为正。</p><h3>候船亭的三条视线</h3><p>在「找起点」中依次选中机位、隔板和鲸眼。三条虚线从左、中、右机位经过花箱或隔板，指向同一棵树。先在游戏中平视试拍，再定树冠和隔板高度。</p></div>
  <div id="winterGuide" hidden><h3>禾夏底图</h3><p>169 × 140 格，左上角为 (0, 0)，向右为 X，向下为 Y。图纸按地形格定位，路面和家具在物件格上向右、向下偏半格。</p><h3>如何量格</h3><p>A 为主景定位点，B 为友邻中心。棕色方畦是菜地预留位置。点「测距」可自选起点，再点终点查看方向和高差。</p></div>
+</dialog>
+<dialog id="hillStudy" aria-labelledby="hillHeading">
+ <div class="modal-head"><h2 id="hillHeading">半山花埠 · 预设对照</h2>
+  <button id="hillGo">在图上布置 <svg><use href="#chev"/></svg></button>
+  <button id="hillClose" class="dismiss" aria-label="关闭预览">×</button></div>
+ <iframe title="花阶漫游与负荷对照" id="hillAtlas"></iframe>
 </dialog>
 <dialog id="marketBook" aria-labelledby="marketTitle">
  <div class="modal-head"><h2 id="marketTitle"><svg><use href="#map"/></svg>花市后街</h2>

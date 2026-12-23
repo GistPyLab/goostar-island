@@ -8,7 +8,7 @@ const mix=(a,b,k)=>a.map((v,i)=>v+(b[i]-v)*k);
 const noise=(x,y)=>{const s=Math.sin(x*15.47+y*73.71)*3581.317;return s-Math.floor(s)};
 const water=t=>t==='F'||t==='W';
 const season=['#f3e8c8','#dbe7bf','#c2dcb8','#a4cbb2','#8fb8a8','#339bae','#f6dcae','#a08a69','#74a69a','#608f8c','#517c82','#42717b'];
-const palettes={bloom:season,tafa:season,hexia:season,
+const palettes={hillside:season,hillside77:season,bloom:season,tafa:season,hexia:season,
  market:['#e2eace','#cddfbe','#aac9af','#8ab89b','#739282','#358d98','#f3dfb9','#9d8c65'],
  whale:['#edf5f4','#d2e7ed','#a7cbd8','#89b8cd','#6893ad','#207b99','#f2dbb5','#7795a5'],
  gate:['#b6da79','#a9d370','#9cc968','#8bbb65','#74ac5e','#48b9cc','#f8db9c','#b37d52'],
@@ -182,7 +182,7 @@ function scenery(b,land,name,[x,y,w,d,paint,label,rot]){
  const z=land.at(x,y),rnd=noise(x,y),{snow,night}=land;
  const frost=night?'#b4d1fc':'#fffefa',wood='#9a5935',dark='#6b412e';
  const box=(...args)=>b.box(...args),ring=(...args)=>b.ring(...args);
- if(land.key==='bloom'&&Bloom.furniture(b,name,x,y,z,paint))return;
+ if(land.plan?.expanded&&Bloom.furniture(b,name,x,y,z,paint))return;
  if(name==='house'){
    const color=rgb(paint),W=w*.94,D=d*.9,S=Math.min(w,d),H=S*.64,T=S*.43;
    const walls=night?'#cc976e':'#ffe3ad',s=w*.54,r=d*.535;
@@ -258,9 +258,10 @@ function scenery(b,land,name,[x,y,w,d,paint,label,rot]){
    }
  }else if(name==='ramp'){
    const [dx,dy]=[[0,1],[-1,0],[0,-1],[1,0]][paint],low=land.at(x,y);
-   for(let i=0;i<10;i++){
-     const a=(i+.5)*.3-1.5;
-     box(x+dx*a,y+dy*a,low-.08,dx?.31:w,dy?.31:d,.12+layerHeight*(i+1)/10,i%2?'#cd9259':'#e2b375');
+   const len=dx?w:d,span=len===6?len-1:len,n=len===6?18:10;
+   for(let i=0;i<n;i++){
+     const a=(i+.5)*span/n-len/2,tread=span/n+.01;
+     box(x+dx*a,y+dy*a,low-.08,dx?tread:w,dy?tread:d,.12+layerHeight*(i+1)/n,i%2?'#cd9259':'#e2b375');
    }
  }else if(name==='bridge'){
    const cross=w>d,len=Math.max(w,d),span=Math.min(w,d);

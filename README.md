@@ -2,6 +2,16 @@
 
 [全部布局](https://gistpylab.github.io/goostar-island/)　·　[花市后街 · 百花溪](https://gistpylab.github.io/goostar-island/#plan/bloom)　·　[花市后街 · 塔法](https://gistpylab.github.io/goostar-island/#plan/tafa)　·　[花市后街原版](https://gistpylab.github.io/goostar-island/#plan/market)　·　[等鲸眨眼](https://gistpylab.github.io/goostar-island/#plan/whale)　·　[双瀑天门](https://gistpylab.github.io/goostar-island/#plan)　·　[梅隐雪泉乡](https://gistpylab.github.io/goostar-island/#plan/plum)　·　[六芒萤雪谷](https://gistpylab.github.io/goostar-island/#plan/crystal)　·　[抱抱熊拼布镇](https://gistpylab.github.io/goostar-island/#plan/bear)　·　[弦月灯港](https://gistpylab.github.io/goostar-island/#plan/moon)
 
+## 花市后街 · 半山花埠
+
+[交互布置](https://gistpylab.github.io/goostar-island/#plan/hillside)　·　[六处平视对照](https://gistpylab.github.io/goostar-island/#plan/hillside/5/walk)　·　[花阶透视](https://gistpylab.github.io/goostar-island/#plan/hillside/5/3d)　·　[从平台找正阶](https://gistpylab.github.io/goostar-island/#plan/hillside/5/start)
+
+- 从友邻中心平台南沿外第一格起，南 2、西 19、北 6 格到正阶脚。沿正阶上切花台，西折两格，再上 05 号院。街口到门前共 29 格。灶前、田口和家门前仍有 42 格平路环线。
+- 16 处分区各有平视。首页点「平视走花阶」或工具栏点「沿街走」查看六个重点位置、旧版对照、剖面和挖填图。打开实时 3D 后能沿花阶移动，点「在图上布置」返回选中街区。对照图展示预设，编辑器的 3D 透视和平视会同步本地修改。
+- [89 格](https://gistpylab.github.io/goostar-island/#plan/hillside/3/build) 与 [77 格](https://gistpylab.github.io/goostar-island/#plan/hillside77/3/build) 分开保存。后者在日用田和同种田各留一行。半山花埠按跨区物件整件计入各区，明细可查分摊值。满种预设西区 9350、东区 9725，留行版西区 8150、东区 8525。分区线偏移试算以原预设为准，建造时仍需核对实机橙线。
+- 施工工程量对照塔法初始图。漫游中的挖填图对照百花溪预设，二者相差 1563 格。新增 9 段坡各预留 2 × 6 格，原 4 桥、6 坡沿用旧图示意位置。请先试桥端、上下坡净空与水口吸附。[坡道尺寸参考](https://askpetitplanet.com/zh-hans/guides/planetmaker-terraforming)
+- 编辑器与对照视图共用 `hillside/data.js`。旧图和分界测试数据在 `hillside/reference.js`。预览使用本地 Three.js 0.179.1，许可见 `hillside/three.min.js` 文件头。图片、脚本均由同站点提供，用静态 HTTP 服务预览。执行 `node tests/hillside.test.cjs` 检查全图通行、坡道、负荷与存档隔离。
+
 ## 星球攻略
 
 [杂交花图鉴](https://gistpylab.github.io/goostar-island/#guide/flowers)　·　[百花溪六畦育种圃](https://gistpylab.github.io/goostar-island/#plan/bloom/17)
