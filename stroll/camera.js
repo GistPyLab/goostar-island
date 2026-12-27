@@ -24,7 +24,7 @@ const StrollCamera=(()=>{
    const slope=tilt*Math.PI/180,aspect=width/height;
    if(whole){
     const [x,y,w,d]=s.plot,cx=x+(w-1)/2,cy=y+(d-1)/2;
-    const a=side*.115-.055,tan=Math.min(.465,.29*aspect);
+    const a=side*.115+(s.angle??-.055),tan=Math.min(.465,.29*aspect);
     // The renderer fits the view to the live, possibly edited, mesh in frame().
     return {eye:[cx-Math.sin(a),cy+Math.cos(a),h],gaze:[cx,cy],base:s.p,yard:s.plot,slope,tan,back,lift:h-1.45};
    }
@@ -57,6 +57,19 @@ const StrollCamera=(()=>{
  }
  // Recommended eye views step back slightly to frame both sides of a larger court.
  const steps=[1,1,1,1,1.5,.8,1.8,1.7,1.1,1.3,1.7,1.5,1.7,1.9,1.8,1.2,1.1,1.6,1.6,1.7,1.6,1.2,.7,1.3,1.2,1.4,1.9,.2,1.9,1.1,1.3,1.6,1,.9,.8,.8];
- return {poses,pose,frame,steps};
+ // Back, pitch, height, lateral offset. Adjusted against nearby canopies,
+ // porch walls and changes of elevation. The survey reset always returns to P.
+ const portraits=[
+  [1,10,1.85,0],[.5,15,2.1,.2],[.7,15,2,0],[.6,17,2.15,-1.25],
+  [1.1,15,2.1,0],[.5,14,1.95,0],[.5,19,2.2,0],[.3,15,2.15,-1.65],
+  [1.1,14,2.15,0],[1.2,11,1.85,0],[.3,7,1.95,0],[2.8,17,2.25,0],
+  [.3,13,2,1.35],[1.4,14,2,0],[1,13,2.05,0],[.2,17,2.15,0],
+  [1,15,1.94,0],[.5,15,2.1,0],[1.5,15,2.05,0],[.3,13,2.15,-1.65],
+  [.3,15,2.05,0],[1.1,14,2,0],null,[1.1,14,1.9,.7],
+  [.2,14,1.97,0],[.5,11,2.13,0],[1.8,15,2,0],[.3,13,2,1.29],
+  [1.6,13,2,0],[1.4,12,2.05,0],[2.8,19,2.35,0],[1.45,14,2.1,0],
+  [.6,15,2,0],[.4,13,2.1,1.4],[.2,14,1.95,0],[.4,12,2,0]
+ ];
+ return {poses,pose,frame,steps,portraits};
 })();
 

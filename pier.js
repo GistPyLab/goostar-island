@@ -10,7 +10,11 @@ function createPierCamera(canvas,render,restore){
  const rail=$('#stCamera'),back=$('#stBack'),tilt=$('#stTilt');
  function resetShot(){
   if(!shot)return;
-  const preset=whole?[0,39]:shot.plot?[StrollCamera.steps[shot.i],shot.i===27?22:7,0,0,0,1.85]:StrollCamera.poses[shot.i];
+  if(!whole&&shot.unique){
+    const [d,a,h,u]=StrollCamera.portraits[shot.i];
+    back.value=d;tilt.value=a;height.value=h;manual(u);return
+  }
+  const preset=whole?[0,shot.pitch||39]:shot.plot?[StrollCamera.steps[shot.i],shot.i===27?22:7,0,0,0,1.85]:StrollCamera.poses[shot.i];
   [back.value,tilt.value]=preset;
   height.value=preset[5]??height.defaultValue;manual(preset[6]||0)
  }
@@ -53,7 +57,7 @@ function createPierCamera(canvas,render,restore){
  }
  function labels(){
    if(shot){$('#stDist').textContent=(+back.value).toFixed(1)+' 格';$('#stAngle').textContent=tilt.value+'°'}
-   const side=whole?'转角 '+Math.round((x*.115-.055)*180/Math.PI)+'°':Math.abs(x)<.025?'中机位':(shot?(x<0?'左移 ':'右移 '):(x<0?'向西 ':'向东 '))+Math.abs(Number(x.toFixed(2)))+' 格';
+   const side=whole?'转角 '+Math.round((x*.115+(shot.angle??-.055))*180/Math.PI)+'°':Math.abs(x)<.025?'中机位':(shot?(x<0?'左移 ':'右移 '):(x<0?'向西 ':'向东 '))+Math.abs(Number(x.toFixed(2)))+' 格';
    slide.value=x;
    slide.setAttribute('aria-valuetext',side);
    $('#pierPosition').textContent=side;

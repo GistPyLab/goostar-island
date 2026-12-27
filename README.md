@@ -4,14 +4,14 @@
 
 ## 花市后街 · 沐雪季 36 景
 
-[36 景全院相册](https://gistpylab.github.io/goostar-island/#plan/stroll/album) · [大庭院交互布置](https://gistpylab.github.io/goostar-island/#plan/stroll) · [大庭院 77 格](https://gistpylab.github.io/goostar-island/#plan/stroll77) · [云朵邮局全院](https://gistpylab.github.io/goostar-island/#plan/stroll/s23/yard) · [进院平视](https://gistpylab.github.io/goostar-island/#plan/stroll/s23/eye) · [原紧凑版](https://gistpylab.github.io/goostar-island/#plan/pocket) · [原紧凑版 77 格](https://gistpylab.github.io/goostar-island/#plan/pocket77)
+[36 景全院相册](https://gistpylab.github.io/goostar-island/#plan/stroll/album) · [主题庭院交互布置](https://gistpylab.github.io/goostar-island/#plan/stroll) · [主题庭院 77 格](https://gistpylab.github.io/goostar-island/#plan/stroll77) · [云朵邮局全院](https://gistpylab.github.io/goostar-island/#plan/stroll/s23/yard) · [进院平视](https://gistpylab.github.io/goostar-island/#plan/stroll/s23/eye) · [原大庭院](https://gistpylab.github.io/goostar-island/#plan/parade) · [原大庭院 77 格](https://gistpylab.github.io/goostar-island/#plan/parade77) · [原紧凑版](https://gistpylab.github.io/goostar-island/#plan/pocket) · [原紧凑版 77 格](https://gistpylab.github.io/goostar-island/#plan/pocket77)
 
 - 36 座庭院在塔法底图上独立划界，共 5,785 格。各占 110 至 286 格，面积包含院内房屋、地形和通道。第 23 景为 16 × 12 格，从红邮筒沿三朵云走到家门，两侧分设喝茶、荡秋千与写信的位置。
-- 点击地图景号或「36 景相册」选择庭院。相册展示 89 格农田版的预设全院图。点图片查看概念图和说明，点「全院 3D」查看包含本地编辑的立体模型，左右拖动或调整俯角和远近。切到「进院平视」可看周围街景、横移和调高镜头。站回 P 点可回到地面机位。
-- A 是地标，P 是拍照站位。两侧停留点可独立定位。用「找起点」从地标分段量格，或查看去下一景的走法。摆件清单支持逐件定位、收起和恢复。全院模型只显示中心落在院界内的物件。屋顶、云朵铺地、雪花和绿篱造型为示意，实际样式与星球曲率以游戏为准。
-- 规划沿用林间花市的底图，局部调坡、移房和分流。大庭院版新增 1,204 件可切换的花木和摆设。默认 89 格农田，另有 77 格留行版。「分区负荷」扫描 256 种区界偏移，跨区家具按整件计，各版预设峰值均为 9,575 / 10,000。估算含原有建筑和作物，请按游戏里的橙线和实际负荷复核。
-- 紧凑版保留原有 209 件摆设和本机存档。大庭院和紧凑版均可从同一景号互切，四个版本独立保存。单景链接可用 `#plan/stroll/s01` 到 `#plan/stroll/s36`，后缀 `/yard` 为全院，`/eye` 为平视，`/3d` 为全岛透视，`/start` 为找起点。紧凑版使用 `#plan/pocket`，无全院模式。链接不含本地编辑。
-- 在仓库根目录运行 `node tests/gardens.test.cjs` 和 `node tests/stroll.test.cjs`，检查院界、路线、房门、机位、两侧停留点、视角、负荷和版本隔离。
+- 点击地图景号或「36 景相册」选择庭院。相册展示 89 格农田版的预设全院图。点图片查看设计说明，点「全院 3D」查看包含本地编辑的立体模型，左右拖动或调整俯角和远近。切到「进院平视」可看周围街景、横移和调高镜头。站回 P 点可回到地面机位。
+- A 是地标，P 是拍照站位。两个停留点可独立定位。35 座主题庭院点「看院内走法」可显示 P → ① → ② 的分段路线。第 11 景借用院外一格坡脚转身。用「找起点」从地标分段量格，或查看去下一景的走法。摆件清单支持逐件定位、收起和恢复。全院模型只显示中心落在院界内的物件。屋顶、云朵铺地、雪花和绿篱造型为示意，实际样式与星球曲率以游戏为准。
+- 规划沿用林间花市的底图，局部调坡、移房和分流。主题庭院有 1,404 件可切换的花木和摆设。23 号保留原来的 50 件，其余 35 院单独安排入口、摆放方向和铺地。默认 89 格农田，另有 77 格留行版。「分区负荷」扫描 256 种区界偏移，跨区家具按整件计，89 格和 77 格主题庭院默认区界最高分别为 8,275 和 8,175，扫描后峰值均为 9,500 / 10,000。点「复核区界」可查峰值构成及相邻院子落在同个分区的范围。估算含原有建筑和作物。门面、摊位图案与铺地为预览示意，另摆装饰时请补计，按游戏橙线核对。
+- 紧凑版保留原有 209 件摆设和本机存档。原大庭院在 #plan/parade 下保留 1,204 件摆设和原来的本机存档。三套方案均可从同一景号互切，六个版本独立保存。单景链接可用 `#plan/stroll/s01` 到 `#plan/stroll/s36`，后缀 `/yard` 为全院，`/eye` 为平视，`/3d` 为全岛透视，`/start` 为找起点。紧凑版使用 `#plan/pocket`，无全院模式。链接不含本地编辑。
+- 在仓库根目录运行 `node tests/gardens.test.cjs` 和 `node tests/stroll.test.cjs`，检查院界、路线、房门、机位、停留点、院内路线、视角、负荷和版本隔离。
 
 ## 花市后街 · 半山花埠
 

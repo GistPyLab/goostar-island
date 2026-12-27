@@ -34,7 +34,7 @@ const GardenPaving=(()=>{
     for(const [d,t] of [[.21,'#829895'],[.15,cream],[0,c]])for(const [u,v,r] of [[-.87,.08,.54],[.87,.08,.54],[0,-.18,.8],[0,.21,.48]])disk(x+u,y+v,r+d,t);
     for(let i=0;i<3;i++)star(x+.56*(i-1),y-.27*(i%2),.19,i===1?'#ffcc53':snow);
   }
-  for(const s of Stroll.yards){
+  for(const s of Stroll.list(m)){
    const [x,y,w,h]=s.plot,i=s.i,n=i+1,[a,b]=colors[i],[u,v]=s.p;
    g.save();g.beginPath();
    for(let j=y;j<y+h;j++)for(let k=x;k<x+w;k++){
@@ -43,6 +43,11 @@ const GardenPaving=(()=>{
     g.rect(k-.5,j-.5,1.003,1.003)
    }
    g.clip();g.beginPath();g.roundRect(x-.32,y-.34,w-.36,h-.35,Math.min(h*.28,1.8));g.clip();
+   if(s.unique){
+    g.translate(x,y);
+    CourtPaving.paint(g,s,a,b);
+    g.restore();continue
+   }
    const lawn=i>=33?'#a3b4ab':i===22?'#b4ce9e':'#bdd398';
    box(x-.5,y-.5,w+.3,h+.4,0,lawn);
    // Give the longer courts a side aisle, the shorter gardens a bending approach.

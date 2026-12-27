@@ -9,7 +9,7 @@ const noise=(x,y)=>{const s=Math.sin(x*15.47+y*73.71)*3581.317;return s-Math.flo
 const water=t=>t==='F'||t==='W';
 const season=['#f3e8c8','#dbe7bf','#c2dcb8','#a4cbb2','#8fb8a8','#339bae','#f6dcae','#a08a69','#74a69a','#608f8c','#517c82','#42717b'];
 const wood=['#b6d4a2','#a7c975','#81b56b','#468860','#54886f','#2ca4aa','#ecce91','#996043','#74a69a','#608f8c','#517c82','#42717b'];
-const palettes={pocket:season,pocket77:season,stroll:season,stroll77:season,valley:wood,valley89:wood,forest:wood,forest89:wood,hillside:season,hillside77:season,bloom:season,tafa:season,hexia:season,
+const palettes={parade:season,parade77:season,pocket:season,pocket77:season,stroll:season,stroll77:season,valley:wood,valley89:wood,forest:wood,forest89:wood,hillside:season,hillside77:season,bloom:season,tafa:season,hexia:season,
  market:['#e2eace','#cddfbe','#aac9af','#8ab89b','#739282','#358d98','#f3dfb9','#9d8c65'],
  whale:['#edf5f4','#d2e7ed','#a7cbd8','#89b8cd','#6893ad','#207b99','#f2dbb5','#7795a5'],
  gate:['#b6da79','#a9d370','#9cc968','#8bbb65','#74ac5e','#48b9cc','#f8db9c','#b37d52'],
@@ -187,7 +187,7 @@ function pierSky(){
 function scenery(b,land,name,[x,y,w,d,paint,label,rot]){
  if(name==='house'&&rot){
    const offset=b.data.length;
-   scenery(b,land,name,[x,y,rot%2?d:w,rot%2?w:d,paint]);
+   scenery(b,land,name,[x,y,rot%2?d:w,rot%2?w:d,paint,label]);
    for(let i=offset;i<b.data.length;i+=7)for(let j=0;j<rot;j++){
     const dx=b.data[i]-x;b.data[i]=x-(b.data[i+1]-y);b.data[i+1]=y+dx;
    }
@@ -197,6 +197,21 @@ function scenery(b,land,name,[x,y,w,d,paint,label,rot]){
  if(name==='vignette'){StrollMeshes.draw(b,x,y,z,paint);return}
  const frost=night?'#b4d1fc':'#fffefa',wood='#9a5935',dark='#6b412e';
  const box=(...args)=>b.box(...args),ring=(...args)=>b.ring(...args);
+ if(land.plan?.gardens&&!land.plan.parade){
+   if(name==='house'&&StrollMeshes.cottage(b,x,y,z,w,d,label))return;
+   if(name==='stall')return StrollMeshes.stall(b,x,y,z,label);
+   if(name==='table'&&StrollMeshes.table(b,x,y,z,label))return;
+   if(name==='rowtree'&&label==='田边小树'){
+     ring(x,y,z,.158,.106,1.87,wood,8);
+     for(let j=0;j<4;j++){
+      const u=x+.44*Math.cos(1.57*j),v=y+.44*Math.sin(1.57*j);
+      ring(u,v,z+1.09,.434,.717,.628,'#719f46',9);
+      ring(u,v,z+1.715,.717,.575,.549,'#99bc4b',9);
+      ring(u,v,z+2.26,.618,.272,.361,frost,9)
+     }
+     ring(x,y,z+2.46,.714,.282,.31,frost,9);return
+   }
+ }
  if(land.plan?.expanded&&Bloom.furniture(b,name,x,y,z,paint))return;
  if(name==='house'){
    if(land.plan?.gardens&&label==='自宅')return StrollMeshes.postHouse(b,x,y,z,w,d);

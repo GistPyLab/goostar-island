@@ -95,6 +95,15 @@ class CanvasIsland {
       R=129+112*t;G=183+42*t;B=238-34*t;
      }else{
       const A=(dotX+dx1*U+dx2*V)*z,D=(dotY+dy1*U+dy2*V)*z,H=(dotZ+dz1*U+dz2*V)*z;
+      // Match the waterfall streaks and the pools of the WebGL view.
+      if(land.plan?.gardens&&!land.plan.parade){
+       if(m===4){
+        const glint=.33+.19*Math.sin((A+D)*21)+.127*Math.sin(A*11+H*2);
+        R+=(226-R)*glint;G+=(255-G)*glint;B+=(255-B)*glint;
+       }else if(m===2&&Math.sin(A*1.1+D*8.3+Math.sin(A*2.28+D*1.1))>.947&&Math.cos(D*5.5+A*.94)>.58){
+        R+=36;G+=41;B+=37
+       }
+      }
       if(ground){
        const sx=A+.5,sy=D+.5;
        const pos=4*(Math.floor(sx*ts/land.w)+Math.floor(sy*ts/land.h)*ts);

@@ -132,7 +132,7 @@ function createConstruction(api){
   $('#confirmBuild').textContent='确认移动'+target;
   $('#confirmBuild').disabled=bad||test.unchanged;
  }
- const base=m=>m.gardens?'36 景 · 大庭院':m.stroll?'36 景 · 原紧凑版':m.valley?'开扇谷':m.forest?'林间花市':m.hillside?'半山花埠':m.key==='bloom'?'百花溪':m.key==='tafa'?'塔法':'禾夏对照';
+ const base=m=>m.parade?'36 景 · 原大庭院':m.gardens?'36 景 · 主题庭院':m.stroll?'36 景 · 原紧凑版':m.valley?'开扇谷':m.forest?'林间花市':m.hillside?'半山花埠':m.key==='bloom'?'百花溪':m.key==='tafa'?'塔法':'禾夏对照';
  function setMode(k,t){
   kind=k;skip=-1;near=[];idx=0;note.textContent='';
   for(const b of modes.children)b.setAttribute('aria-pressed',String(b.dataset.kind===k));
@@ -192,7 +192,7 @@ function createConstruction(api){
   $('.farmHeading span').hidden=p.court;
   scope.replaceChildren(...(p.court?[...p.model().farms.map(f=>new Option(labels[f.n]+'田 · '+f.w+' × '+f.h,'f'+f.n)),new Option(p.lite?'全部 · 77 格':'全部 · 89 格','allPlots')]:classicOptions));
   if(p.expanded)setMode('survey');else setMode('bridge','teak');stats();
-  const strollLink=$('.landPick a[href^="#plan/stroll"], .landPick a[href^="#plan/pocket"]');
+  const strollLink=$('.landPick a[href^="#plan/stroll"], .landPick a[href^="#plan/pocket"], .landPick a[href^="#plan/parade"]');
   if(strollLink)strollLink.href=p.stroll?'#plan/'+p.key:'#plan/stroll';
   for(const a of all('.landPick a'))a.classList.toggle('on',a.hash==='#plan/'+(p.stroll?p.key:p.valley?'valley':p.forest?'forest':p.hillside?'hillside':p.key));
   for(const a of all('.landPick a'))a.onclick=e=>{

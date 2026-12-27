@@ -140,3 +140,19 @@
  #stPhotos.st-yards article>div button{font-size:12px}
  #stPhotos.st-yards article>div button[data-yard]{flex:1.55}
 }
+.st-scope{flex-wrap:wrap;gap:4px;font-size:12px}
+.st-scope span:last-child{display:flex;gap:8px}
+.st-scope b{font-weight:800}
+#strollPanel .st-plot{position:static;background-size:300% 200%;background-color:#eff2e6;background-repeat:no-repeat;display:block;border-radius:7px;padding:0}
+#strollPanel .st-cover .st-plot{margin-top:2px}
+#strollPanel .st-first .st-plot+span{padding:2px 5px}
+#stPhotos .st-caption{display:block;font-size:12px;line-height:1.6;color:#4f716a;min-height:20px;letter-spacing:0}
+#strollPanel #stCheck{display:flex;justify-content:space-between;align-items:center;width:100%;padding:8px 9px;font-size:12px;border-radius:8px;color:#215d50;background:#e5f3eb}
+#strollPanel #stCheck.caution{color:#85411c;background:#fff0d3}
+#stCheck b{font-size:14px;font-variant-numeric:tabular-nums}
+#strollPanel .st-tour button{font-size:12px;font-weight:700;padding:6px 10px;background:#e4efe9;border-radius:8px;color:#19594d;width:100%}
+#strollPanel .st-tour button[aria-pressed=true]{background:#205d52;color:white}
+#strollPanel #stDirections{font-size:12px;line-height:1.8}
+@media(max-width:680px){#stPhotos .st-caption{display:none}.st-scope{gap:7px}}
+#strollPanel #stWorst{display:block;padding:7px 9px;width:100%;background:#226f66;color:white;border-radius:8px;font-weight:700;margin-top:8px}
+#strollPanel #stWorst[aria-pressed=true]{background:#9b411f}

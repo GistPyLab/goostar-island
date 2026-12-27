@@ -39,8 +39,10 @@ const layers = [
 ];
 const mainGarden=islandPlans.bloom,classicGarden=Terrace.makePlan('bloom');
 const plans={
- stroll:{title:'沐雪季 36 景 · 大庭院',zones:islandPlans.stroll.zones},
- stroll77:{title:'大庭院 · 77 格留行',zones:islandPlans.stroll77.zones},
+ parade:{title:'36 景 · 原大庭院',zones:islandPlans.parade.zones},
+ parade77:{title:'原大庭院 · 77 格留行',zones:islandPlans.parade77.zones},
+ stroll:{title:'沐雪季 36 景 · 主题庭院',zones:islandPlans.stroll.zones},
+ stroll77:{title:'主题庭院 · 77 格留行',zones:islandPlans.stroll77.zones},
  pocket:{title:'36 景 · 原紧凑版',zones:islandPlans.pocket.zones},
  pocket77:{title:'原紧凑版 · 77 格留行',zones:islandPlans.pocket77.zones},
  valley:{title:'花市后街 · 开扇谷',zones:islandPlans.valley.zones},
@@ -1048,7 +1050,7 @@ $('#saveMap').onclick=async()=>{
     }
     if(gridPlan?.stroll&&activePane==='layers'&&!reliefOn&&walk36.pinsVisible){
       ctx.save();ctx.font='bold 23px sans-serif';ctx.textBaseline='middle';ctx.textAlign='center';
-      for(const s of (gridPlan.gardens?Stroll.yards:Stroll.scenes)){
+      for(const s of (Stroll.list(gridPlan))){
         const [x,y]=s.p.map(i=>(i+.5)*18);
         ctx.fillStyle=Stroll.chapter(s)[4];ctx.strokeStyle='#fff9ed';ctx.lineWidth=3;
         ctx.beginPath();ctx.arc(x,y,20,0,2*Math.PI);ctx.fill();ctx.stroke();
@@ -1238,7 +1240,7 @@ function openPier(whole=false){
     $('#pierReveal').hidden=terrace;
     $('.pier-foot p').innerHTML=terrace?'左右拖动，从育花畦看三间花摊。':'左右拖动画面<span>或按 ← →</span>，看同一棵树换花箱。';
     if(gridPlan?.stroll){
-      const s=walk36.shot||(gridPlan.gardens?Stroll.yards:Stroll.scenes)[0];
+      const s=walk36.shot||(Stroll.list(gridPlan))[0];
       if(!walk36.shot)changeZone(Stroll.zone(s));
       pier.openAt(0,things.length>0,s.p,Stroll.label(s),s,whole===true||location.hash.endsWith('/yard'));return;
     }
@@ -1282,7 +1284,7 @@ window.addEventListener('message',e=>{
 marketJump.onclick=()=>marketBook.close();
 const build=createConstruction({
   gardenVersion(classic){
-    location.hash='#plan/'+(gridPlan.gardens?(classic?'stroll77':'stroll'):gridPlan.stroll?(classic?'pocket77':'pocket'):gridPlan.valley?(classic?'valley':'valley89'):gridPlan.forest?(classic?'forest':'forest89'):gridPlan.hillside?(classic?'hillside77':'hillside'):(classic?'bloom55':'bloom'))+'/3'+(spatial?'/3d':'')+'/build';
+    location.hash='#plan/'+(gridPlan.parade?(classic?'parade77':'parade'):gridPlan.gardens?(classic?'stroll77':'stroll'):gridPlan.stroll?(classic?'pocket77':'pocket'):gridPlan.valley?(classic?'valley':'valley89'):gridPlan.forest?(classic?'forest':'forest89'):gridPlan.hillside?(classic?'hillside77':'hillside'):(classic?'bloom55':'bloom'))+'/3'+(spatial?'/3d':'')+'/build';
   },
   point:()=>cur,redraw:draw,select(p,z,plots,frame){
     selectPoint(p);
@@ -1375,13 +1377,13 @@ $('#hillGo').onclick=()=>{
 function route() {
   build.stopTrial();
   const guides=/^#guide(?:\/flowers)?\/?$/.test(location.hash);
-  const albumView=/^#plan\/stroll(?:77)?\/album$/.test(location.hash);
+  const albumView=/^#plan\/(?:stroll|parade)(?:77)?\/album$/.test(location.hash);
   const hash=Stroll.decode(albumView?location.hash.slice(0,-6):location.hash);
-  const preview=/^#plan\/(whale|market|tafa|hexia|bloom|bloom55|hillside|hillside77|forest|forest89|valley|valley89|stroll|stroll77|pocket|pocket77)\//.test(hash)&&(location.hash.endsWith('/eye')||/^#plan\/stroll(?:77)?\/\d+(?:\/3d)?\/yard$/.test(hash));
+  const preview=/^#plan\/(whale|market|tafa|hexia|bloom|bloom55|hillside|hillside77|forest|forest89|valley|valley89|stroll|stroll77|parade|parade77|pocket|pocket77)\//.test(hash)&&(location.hash.endsWith('/eye')||/^#plan\/(?:stroll|parade)(?:77)?\/\d+(?:\/3d)?\/yard$/.test(hash));
   const walking=/^#plan\/(?:hillside(?:77)?|forest(?:89)?|valley(?:89)?)(?:\/\d+)?(?:\/3d)?\/walk$/.test(location.hash);
   const atlas=/^#plan\/valley(?:89)?(?:\/\d+)?(?:\/3d)?\/atlas$/.test(location.hash);
   const loading=/^#plan\/(?:forest(?:89)?\/3|valley(?:89)?\/(?:3|15))\/loads$/.test(location.hash);
-  const match=(atlas?location.hash.slice(0,-6):loading?location.hash.slice(0,-6)+'/build':walking?location.hash.slice(0,-5):preview?hash.replace(/\/(yard|eye)$/,''):hash).match(/^#plan(?:\/(gate|plum|crystal|bear|moon|whale|market|tafa|hexia|bloom|bloom55|hillside|hillside77|forest|forest89|valley|valley89|stroll|stroll77|pocket|pocket77))?(?:\/(\d+))?(\/3d)?(\/start|\/build)?$/);
+  const match=(atlas?location.hash.slice(0,-6):loading?location.hash.slice(0,-6)+'/build':walking?location.hash.slice(0,-5):preview?hash.replace(/\/(yard|eye)$/,''):hash).match(/^#plan(?:\/(gate|plum|crystal|bear|moon|whale|market|tafa|hexia|bloom|bloom55|hillside|hillside77|forest|forest89|valley|valley89|stroll|stroll77|parade|parade77|pocket|pocket77))?(?:\/(\d+))?(\/3d)?(\/start|\/build)?$/);
   const plan=!!match,classic=match?.[1]==='bloom55',id=classic?'bloom':plan?(match[1]||'gate'):(key||'gate');
   if(plan&&id==='bloom'){
     islandPlans.bloom=classic?classicGarden:mainGarden;
@@ -1398,7 +1400,7 @@ function route() {
   if(guides)window.openFlowerGuide();
   $('.project').hidden=!plan;selector.value=id;
   $('.nav-plan').href=planURL(id);
-  const modern=plan&&['tafa','hexia','bloom','hillside','hillside77','forest','forest89','valley','valley89','stroll','stroll77','pocket','pocket77'].includes(id),winter=plan&&id!=='gate';
+  const modern=plan&&['tafa','hexia','bloom','hillside','hillside77','forest','forest89','valley','valley89','stroll','stroll77','parade','parade77','pocket','pocket77'].includes(id),winter=plan&&id!=='gate';
   const album=$('.nav-gallery');
   album.querySelector('span').textContent=modern||plan&&id==='market'?'动线图':winter?'景观图鉴':'九景图鉴';
   delete album.dataset.gallery;delete album.dataset.winter;delete album.dataset.market;

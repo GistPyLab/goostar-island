@@ -3,7 +3,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
 const saved=new Map(),ctx=vm.createContext({structuredClone,localStorage:{getItem:k=>saved.get(k)||null,setItem:(k,v)=>saved.set(k,v)}});
 function run(code){return vm.runInContext(code,ctx)}
 run('const islandPlans={}');
-for(const name of ['terrain','bloom','terrace','hillside/data','hillside/preset','forest/layout','valley/layout','stroll/scenes','stroll/grounds','stroll/layout','stroll/camera','stroll/models']){
+for(const name of ['terrain','bloom','terrace','hillside/data','hillside/preset','forest/layout','valley/layout','stroll/scenes','stroll/grounds','stroll/parade','stroll/layout','stroll/camera','stroll/models']){
  run(fs.readFileSync(path.join(__dirname,'..',name+'.js'),'utf8'));
 }
 const {Stroll,plans,Terrace}=run('({Stroll,plans:islandPlans,Terrace})');
