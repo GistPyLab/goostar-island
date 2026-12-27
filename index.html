@@ -17,21 +17,27 @@
 <script src="anchors.js?v=island3" defer></script>
 <script src="terrain.js?v=persp1" defer></script>
 <script src="bloom.js?v=load1" defer></script>
-<script src="terrace.js?v=fan1" defer></script>
+<script src="terrace.js?v=snow36a" defer></script>
 <script src="hillside/data.js?v=1" defer></script>
 <script src="hillside/preset.js?v=1" defer></script>
 <script src="forest/layout.js?v=fan1" defer></script>
 <script src="valley/layout.js?v=fan1" defer></script>
-<script src="construction.js?v=fan1" defer></script>
+<script src="stroll/scenes.js?v=snow36a" defer></script>
+<script src="stroll/layout.js?v=snow36a" defer></script>
+<script src="stroll/camera.js?v=snow36a" defer></script>
+<script src="stroll/models.js?v=snow36a" defer></script>
+<script src="stroll/ui.js?v=snow36a" defer></script>
+<script src="construction.js?v=snow36a" defer></script>
 <script src="projection.js?v=persp1" defer></script>
-<script src="software.js?v=persp2" defer></script>
-<script src="oblique.js?v=fan1" defer></script>
+<script src="software.js?v=snow36a" defer></script>
+<script src="oblique.js?v=snow36a" defer></script>
 <script src="locator.js?v=persp1" defer></script>
-<script src="pier.js?v=persp1" defer></script>
+<script src="pier.js?v=snow36a" defer></script>
 <script src="flowers.js?v=petals1" defer></script>
 <script src="guides.js?v=petals1" defer></script>
-<script src="app.js?v=fan1" defer></script>
+<script src="app.js?v=snow36a" defer></script>
 <link rel="stylesheet" href="forest/entry.css?v=fan1">
+<link rel="stylesheet" href="stroll/entry.css?v=snow36a">
 </head>
 <body>
 <svg style="display:none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -92,6 +98,14 @@
   </article>
   <section class="winterSet" aria-labelledby="winterTitle">
     <h2 id="winterTitle"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1v22M9 3l3 3 3-3M9 21l3-3 3 3M2.5 6.5l19 11m-19 0 19-11M3 10l4-1-1-4m12 14-1-4 4-1M3 14l4 1-1 4M18 5l-1 4 4 1"/></svg>沐雪季<a href="snow/plans/snow-guide.pdf" download="沐雪季-整岛规划与主景格图.pdf"><svg><use href="#book"/></svg>四岛图册</a></h2>
+    <article class="newMarket hillsideCard forestCard strollCard">
+     <a class="terraCard" href="#plan/stroll" aria-label="花市后街 · 沐雪季36景，进入交互布置">
+       <img src="stroll/art/23.webp" width="504" height="504" fetchpriority="high" alt="云朵邮局，蓝门与红邮筒的庭院概念图">
+       <div><small>花市后街 · 塔法</small><h3>沐雪季 36 景</h3><p>从车站花车到海岸影院</p><b>进入交互布置 <svg><use href="#chev"/></svg></b></div>
+     </a>
+     <a class="courtLink" href="#plan/stroll/s23/eye"><svg><use href="#camera"/></svg>3D 平视 <svg><use href="#chev"/></svg></a>
+     <div class="terraLinks"><a href="#plan/stroll/s01">第一景</a><a href="#plan/stroll/s30/3d">3D 透视</a><a href="#plan/stroll/s01/start">找起点</a></div>
+    </article>
     <article class="newMarket hillsideCard forestCard valleyCard">
      <a class="terraCard" href="#plan/valley/15" aria-label="花市后街·开扇谷，进入交互布置">
        <img src="valley/cover.webp" width="960" height="540" fetchpriority="high" alt="白花小径尽头，三面瀑布围着一对花台">
@@ -236,6 +250,7 @@
   <div id="stage" tabindex="0" aria-label="交互布置图。拖动地图平移，用滚轮或双指缩放，点击选格。键盘方向键也可选格。">
    <div id="tiles"></div><canvas id="isometric" hidden aria-hidden="true"></canvas><canvas id="buildMarks" hidden aria-hidden="true"></canvas><canvas id="guideLine" hidden aria-hidden="true"></canvas><div class="point" id="selection"></div><div class="point from" id="measureFrom" hidden></div><div class="hoverpoint" hidden></div><div id="cellOutline" hidden><svg aria-hidden="true"><polygon/></svg></div>
   </div>
+  <div id="strollPins" hidden><svg aria-hidden="true"></svg></div>
   <div id="districtPins" hidden></div>
   <div class="top-tools">
    <label class="choose"><svg><use href="#pin"/></svg><select id="zone" aria-label="选择分区"></select><svg class="expand"><use href="#chev"/></svg></label>
@@ -267,9 +282,10 @@
   <div class="quick"><button data-tab="layers" class="on"><svg><use href="#icon-layers"/></svg>图层</button><button data-tab="start"><svg><use href="#sight"/></svg>找起点</button><button data-tab="build" hidden>施工</button><button data-tab="place"><svg><use href="#hill"/></svg>摆放</button><button data-tab="measure"><svg><use href="#ruler"/></svg>测距</button><button data-tab="notes"><svg><use href="#flag"/></svg>标记</button></div>
   <div class="panes">
    <section class="tools-pane" data-pane="layers">
+    <section id="strollPanel" aria-label="沐雪季36景" hidden></section>
     <button id="startHere"><svg><use href="#sight"/></svg><span>从地标找第一格<small id="guideTeaser"></small></span><svg><use href="#chev"/></svg></button>
     <div id="terraTools" hidden>
-     <div class="landPick"><a href="#plan/valley">开扇谷</a><a href="#plan/forest">林间花市</a><a href="#plan/hillside">半山花埠</a><a href="#plan/bloom">百花溪</a><a href="#plan/tafa">塔法原貌</a><a href="#plan/hexia">禾夏对照</a></div>
+     <div class="landPick"><a href="#plan/stroll">沐雪 36 景</a><a href="#plan/valley">开扇谷</a><a href="#plan/forest">林间花市</a><a href="#plan/hillside">半山花埠</a><a href="#plan/bloom">百花溪</a><a href="#plan/tafa">塔法原貌</a><a href="#plan/hexia">禾夏对照</a></div>
      <div id="hillTools" hidden>
       <button id="hillWalk"><svg><use href="#camera"/></svg><span>沿街走 · 六处平视与对照</span><svg><use href="#chev"/></svg></button>
       <a href="#plan/hillside/5/start" id="hillStart">从 A 找正阶</a><button id="hillDelta">看挖填图</button>
@@ -436,6 +452,15 @@
  <div id="walkGrid"><canvas id="pathView" width="1160" height="740" aria-label="街区线路图"></canvas>
  <div><div id="walkTabs" class="terraActions"><button>去收菜</button><button>逛花市</button><button>串门</button></div><h3 id="walkHead"></h3><p id="walkDesc"></p><p id="walkCheck"></p><button id="walkGo" class="action">在图中定位</button></div></div>
 </dialog>
+<dialog id="strollBook" aria-labelledby="strollTitle">
+ <header class="modal-head"><h2 id="strollTitle">花市后街 · 沐雪季 36 景</h2><button class="dismiss" aria-label="返回布置"><svg><use href="#close"/></svg></button></header>
+ <div class="st-filters"><select aria-label="街区" id="stGroup"></select><input type="search" id="stSearch" placeholder="找景号、户号、摆件…" aria-label="搜索庭院"><button id="stStar">收藏</button></div>
+ <div id="stPhotos"></div>
+</dialog>
+<dialog id="stDetails" aria-labelledby="stFullTitle">
+ <div class="modal-head"><h2 id="stFullTitle">庭院概念</h2><button class="dismiss" aria-label="关闭"><svg><use href="#close"/></svg></button></div>
+ <div id="stDetailBody"></div>
+</dialog>
 <dialog id="pier" aria-labelledby="pierTitle">
  <header class="pier-head">
   <h2 id="pierTitle"><svg><use href="#camera"/></svg>候船亭平视</h2>
@@ -443,6 +468,14 @@
   <button id="pierSave" title="保存当前平视画面" aria-label="保存平视图"><svg><use href="#download"/></svg><span>保存画面</span></button>
   <button class="dismiss" aria-label="退出平视，返回布置" title="返回布置"><svg><use href="#close"/></svg></button>
  </header>
+ <div id="stCamera" hidden>
+   <div class="st-nav"><button data-scene-step="-1" aria-label="上一景">‹</button><select id="stEyePick" aria-label="平视切换小景"></select><button data-scene-step="1" aria-label="下一景">›</button></div>
+   <label>后退 <input type="range" id="stBack" min="0" max="5" step=".1" value="0"><output id="stDist"></output></label>
+   <label>俯角 <input type="range" id="stTilt" min="-20" max="45" step="1" value="0"><output id="stAngle"></output></label>
+   <button id="stStand" title="回到格图 P 点，平视正前方">站回 P 点</button>
+   <button id="stReset" title="恢复本景推荐取景">推荐机位</button>
+   <button id="stToMap">地图定位</button>
+ </div>
  <div id="pierFrame" tabindex="-1" autofocus role="group" aria-label="候船亭三维透视预览，左右拖动可移动机位">
   <output id="pierPosition" for="pierSlide" aria-live="off"></output>
   <button id="pierReveal" aria-pressed="false">移开隔板</button>

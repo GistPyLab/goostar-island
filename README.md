@@ -2,6 +2,17 @@
 
 [全部布局](https://gistpylab.github.io/goostar-island/)　·　[花市后街 · 百花溪](https://gistpylab.github.io/goostar-island/#plan/bloom)　·　[花市后街 · 塔法](https://gistpylab.github.io/goostar-island/#plan/tafa)　·　[花市后街原版](https://gistpylab.github.io/goostar-island/#plan/market)　·　[等鲸眨眼](https://gistpylab.github.io/goostar-island/#plan/whale)　·　[双瀑天门](https://gistpylab.github.io/goostar-island/#plan)　·　[梅隐雪泉乡](https://gistpylab.github.io/goostar-island/#plan/plum)　·　[六芒萤雪谷](https://gistpylab.github.io/goostar-island/#plan/crystal)　·　[抱抱熊拼布镇](https://gistpylab.github.io/goostar-island/#plan/bear)　·　[弦月灯港](https://gistpylab.github.io/goostar-island/#plan/moon)
 
+## 花市后街 · 沐雪季 36 景
+
+[交互布置](https://gistpylab.github.io/goostar-island/#plan/stroll) · [77 格留行版](https://gistpylab.github.io/goostar-island/#plan/stroll77) · [云朵邮局平视](https://gistpylab.github.io/goostar-island/#plan/stroll/s23/eye) · [草台透视](https://gistpylab.github.io/goostar-island/#plan/stroll/s30/3d)
+
+- 从地图景号或「36 景相册」选庭院。A 是地标，P 是实搭站位。图层栏可逐件定位、收起、恢复摆件，查看去下一景的走法。打开「找起点」可从地标分段量格。
+- 平视共用布置图的地形、房屋和摆件。可换景、横移、调后退距离、俯角与高度。推荐构图可能稍后退或侧移，「站回 P 点」回到平视原点。概念图用于参考，3D 显示简化模型。
+- 两种农田方案分别存档。默认 89 格，另有 77 格版。在林间花市的副本上腾出 33 格花带和一张餐凳，移动四棵树与一盏街灯。第 14、24 景分别把两格台地垫高一层。旧方案和原有存档独立。
+- 209 件摆设按整格预留。展开「分区负荷」可重新扫描 256 种区界偏移。跨区家具按整件计入，结果为规划估算，以实机橙线和负荷为准。
+- 分享单景可使用 `#plan/stroll/s01` 到 `#plan/stroll/s36`。追加 `/eye`、`/3d` 或 `/start` 可直接进入平视、透视或找起点。链接不含本地存档。
+- 在仓库根目录运行 `node tests/stroll.test.cjs`，可检查 36 个场景、站位、渲染参数、路线、旧版隔离及两版峰值。
+
 ## 花市后街 · 半山花埠
 
 [交互布置](https://gistpylab.github.io/goostar-island/#plan/hillside)　·　[六处平视对照](https://gistpylab.github.io/goostar-island/#plan/hillside/5/walk)　·　[花阶透视](https://gistpylab.github.io/goostar-island/#plan/hillside/5/3d)　·　[从平台找正阶](https://gistpylab.github.io/goostar-island/#plan/hillside/5/start)

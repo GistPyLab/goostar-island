@@ -9,7 +9,7 @@ const noise=(x,y)=>{const s=Math.sin(x*15.47+y*73.71)*3581.317;return s-Math.flo
 const water=t=>t==='F'||t==='W';
 const season=['#f3e8c8','#dbe7bf','#c2dcb8','#a4cbb2','#8fb8a8','#339bae','#f6dcae','#a08a69','#74a69a','#608f8c','#517c82','#42717b'];
 const wood=['#b6d4a2','#a7c975','#81b56b','#468860','#54886f','#2ca4aa','#ecce91','#996043','#74a69a','#608f8c','#517c82','#42717b'];
-const palettes={valley:wood,valley89:wood,forest:wood,forest89:wood,hillside:season,hillside77:season,bloom:season,tafa:season,hexia:season,
+const palettes={stroll:season,stroll77:season,valley:wood,valley89:wood,forest:wood,forest89:wood,hillside:season,hillside77:season,bloom:season,tafa:season,hexia:season,
  market:['#e2eace','#cddfbe','#aac9af','#8ab89b','#739282','#358d98','#f3dfb9','#9d8c65'],
  whale:['#edf5f4','#d2e7ed','#a7cbd8','#89b8cd','#6893ad','#207b99','#f2dbb5','#7795a5'],
  gate:['#b6da79','#a9d370','#9cc968','#8bbb65','#74ac5e','#48b9cc','#f8db9c','#b37d52'],
@@ -20,7 +20,7 @@ const palettes={valley:wood,valley89:wood,forest:wood,forest89:wood,hillside:sea
 };
 class Terrain {
  constructor(key,raw,w,h){
-  this.plan=islandPlans[key]?.model();this.key=key;this.w=w;this.h=h;this.raw=raw;this.snow=key!=='gate'&&!this.plan?.forest;this.night=key==='moon';
+  this.plan=islandPlans[key]?.model();this.key=key;this.w=w;this.h=h;this.raw=raw;this.snow=key!=='gate'&&(!this.plan?.forest||this.plan?.stroll);this.night=key==='moon';
   this.colors=palettes[key].map(rgb);
   // The original gate plan gives no water altitudes. Match the two cascades to
   // the drawn terraces for display only. Measurements never use these estimates.
@@ -181,6 +181,7 @@ function scenery(b,land,name,[x,y,w,d,paint,label,rot]){
    return;
  }
  const z=land.at(x,y),rnd=noise(x,y),{snow,night}=land;
+ if(name==='vignette'){StrollMeshes.draw(b,x,y,z,paint);return}
  const frost=night?'#b4d1fc':'#fffefa',wood='#9a5935',dark='#6b412e';
  const box=(...args)=>b.box(...args),ring=(...args)=>b.ring(...args);
  if(land.plan?.expanded&&Bloom.furniture(b,name,x,y,z,paint))return;
@@ -209,7 +210,33 @@ function scenery(b,land,name,[x,y,w,d,paint,label,rot]){
      box(x+e*W*.5,y,z+.26*H+.3,.14,D*.36,H*.43,dark);
      box(x+e*(W*.5+.07),y,z+.3*H+.3,.1,D*.3,H*.31,'#ffca55',-1);
    }
-   box(x,y+D*.5,z+.31,W*.21,.24,H*.68,wood);
+   if(land.plan?.stroll){
+     const post=label==='自宅',clr=post?'#396fac':paint,Y=y+D*.5,Q=z+.315;
+     // Detail the existing facade. No extra garden objects or occupied squares.
+     const radius=Math.min(.67,W*.124), lintel=Q+H*.5;
+     box(x,Y,Q,2*radius+.17,.22,H*.5,'#ffebc2');
+     box(x,Y+.037,Q,2*radius,.2,H*.51,clr);
+     for(let i=0;i<16;i++){
+       const point=(j,r,off)=>[x+r*Math.cos(Math.PI*j/16),Y+off,lintel+r*Math.sin(Math.PI*j/16)];
+       const R=radius+.08;
+       b.quad(point(i,R,.125),point(i+1,R,.125),point(i+1,radius,.139),point(i,radius,.139),rgb(frost));
+       b.tri([x,Y+.138,lintel],point(i,radius,.139),point(i+1,radius,.139),rgb(clr));
+     }
+     const f=Q+H*.41, rad=radius*.58;
+     for(let i=0;i<16;i++){
+       const point=k=>[x+rad*Math.cos(Math.PI*k/8),Y+.164,f+rad*Math.sin(Math.PI*k/8)];
+       b.tri([x,Y+.164,f],point(i),point(i+1),rgb('#ffdb75'),-1)
+     }
+     box(x,Y+.177,f-.036,rad*2,.035,.072,clr);box(x,Y+.177,f-rad,.072,.035,rad*2,clr);
+     box(x+radius*.68,Y+.173,Q+H*.21,.086,.116,.111,'#fbc14e');
+     for(const i of [-1,1]){
+       const px=x+i*W*.296,wy=y+D*.503+.118;
+       box(px,wy,z+.28*H+.39,.061,.09,H*.32,wood);
+       box(px,wy,z+.44*H+.36,W*.139,.09,.068,wood);
+       box(px,wy,z+.26*H+.246,W*.206,.265,.147,clr);
+       box(px,wy,z+.26*H+.375,W*.21,.298,.068,frost);
+     }
+   }else box(x,y+D*.5,z+.31,W*.21,.24,H*.68,wood);
    box(x,y+D*.5+.36,z+.02,W*.33,.83,.31,'#bd865e');
    box(x,y,base+T+.2,2*s+.06,.22,.21,snow?frost:paint);
    box(x+s*.52,y-r*.36,base+.15,.71,.8,T+.5,'#ae5940');
@@ -291,6 +318,15 @@ function scenery(b,land,name,[x,y,w,d,paint,label,rot]){
    for(const side of [-1,1])ring(x+.2*side,y-.06*side,z+.15,.11,.195,h*.57,side<0?'#58913e':'#85b845',6);
    ring(x,y,z+h*.6,.27,.3,.22,paint,7);
    ring(x,y,z+h*.6+.22,.3,.155,.14,paint,7);
+ }else if(name==='seedling'&&land.plan?.stroll){
+   const H=.26+rnd*.09;
+   ring(x,y,z,.18,.34,H*.74,'#54814e',6);
+   ring(x,y,z+H*.74,.34,.15,.105,'#78a156',6);
+   for(let k=0;k<5;k++){
+     const a=1.2566*k+rnd;
+     ring(x+.134*Math.cos(a),y+.134*Math.sin(a),z+H,.102,.136,.105,paint,6,a)
+   }
+   ring(x,y,z+H+.045,.107,.084,.09,'#ffc03e',7);
  }else if(name==='seedling'){
    ring(x,y,z,w*.52,w,d*.63,'#518356',6);
    ring(x,y,z+d*.61,w,w*.64,d*.44,paint,7);
@@ -368,6 +404,14 @@ function scenery(b,land,name,[x,y,w,d,paint,label,rot]){
      ring(x,y,z+H*.66,R*.63,R,H*.65,tone(col,.87),9,rnd);
      ring(x,y,z+H*1.31,R,R*.83,H*.76,col,9,rnd);
      ring(x,y,z+H*2.07,R*.83,R*.44,H*.46,tone(col,1.085),9,rnd);
+     if(land.plan?.stroll&&name==='leaf'){
+       for(let i=0;i<5;i++){
+         const a=rnd+i*Math.PI*.4,px=x+Math.cos(a)*R*.79,py=y+Math.sin(a)*R*.79,h=z+H*(1.37+(i%2)*.23);
+         ring(px,py,h,R*.32,R*.41,H*.38,tone(col,.935),8,a);
+         ring(px,py,h+H*.38,R*.41,R*.24,H*.27,col,8,a);
+         ring(px,py,h+H*.55,R*.33,R*.2,H*.17,frost,8,a);
+       }
+     }
      if(name==='sakura'||name==='maple'||name==='rose'){
        for(let i=0;i<5;i++){
          const a=2*Math.PI*i/5+rnd,px=x+Math.cos(a)*R*.7,py=y+Math.sin(a)*R*.7;
@@ -388,6 +432,7 @@ attribute float material;
 uniform vec4 lens;
 uniform vec3 eye;
 uniform vec4 camera;
+uniform vec4 strollCam;
 uniform vec4 frame;
 uniform float scale;
 uniform bool shadowPass;
@@ -401,11 +446,14 @@ void main(){
   if(shadowPass){
     gl_Position=vec4(lightUV*2.-1.,.78-position.z/16.,1.);
   }else if(eye.y>0.){
-    // Facing the partition, with zero pitch. Camera and scenery use the same cell units.
+    // The unmodified pier uses a horizontal camera. Courtyards have independent framing.
     vec3 v=position-eye;
-    float depth=dot(v.xy,vec2(lens.y,-lens.x));
-    float near=.6, far=310.;
-    gl_Position=vec4(dot(v.xy,lens.xy)*lens.z,v.z*lens.w-.05*depth,
+    float along=dot(v.xy,vec2(lens.y,-lens.x));
+    if(strollCam.z>.5 && material<4.5) v.z-=min(26.,dot(v.xy,v.xy)*.012);
+    float depth=along*strollCam.y-v.z*strollCam.x;
+    float top=v.z*strollCam.y+along*strollCam.x;
+    float near=strollCam.z>.5?.12:.6, far=310.;
+    gl_Position=vec4(dot(v.xy,lens.xy)*lens.z,top*lens.w-.05*depth,
        ((far+near)*depth-2.*far*near)/(far-near),depth);
   }else{
     vec3 d=position-camera.xyz;
@@ -424,6 +472,7 @@ varying vec3 color;
 varying vec2 lightUV;
 varying float surface;
 uniform vec2 gridSize;
+uniform vec4 strollCam;
 uniform vec3 eye;
 uniform bool shadowPass,night,heightMap;
 uniform float scale,spacing,grid;
@@ -438,6 +487,7 @@ void main(){
     dusk=mix(dusk,vec3(.25,.54,.822),smoothstep(.16,.52,h));
     float clouds=sin(ray.x*20.+ray.z*55.)+.48*sin(ray.z*99.-ray.x*28.)+.35*sin(ray.z*141.+ray.x*48.);
     dusk=mix(dusk,vec3(1.,.953,.901),.26*smoothstep(.52,1.72,clouds));
+    if(strollCam.w>.5) dusk=mix(vec3(.98,.56,.49),vec3(.16,.24,.51),smoothstep(.0,.35,h));
     gl_FragColor=vec4(dusk,1.);
     return;
   }
@@ -509,6 +559,13 @@ void main(){
       col=mix(col,vec3(.759,.87,.97),smoothstep(30.,118.,distanceToEye)*.67);
     }
   }
+  if(eye.y>0.&&strollCam.z>.5){
+    float mist=smoothstep(8.,35.,distance(xyz.xy,eye.xy));
+    if(strollCam.w>.5){
+     if(surface>-.5) col*=vec3(.76,.71,.89);
+     col=mix(col,vec3(.98,.63,.55),mist*.8);
+    }else col=mix(col,vec3(.98,.865,.77),mist*.86);
+  }
   gl_FragColor=vec4(col,1.);
 }`;
 function program(gl){
@@ -538,7 +595,7 @@ return class IslandView extends IslandLens{
   const p=program(gl);
   this.attrs=['position','tint','material'].map(k=>gl.getAttribLocation(p,k));
   this.uniform={};
-  for(const k of ['frame','camera','eye','lens','scale','gridSize','spacing','grid','night','shadowPass','heightMap','ground','shade'])
+  for(const k of ['frame','camera','strollCam','eye','lens','scale','gridSize','spacing','grid','night','shadowPass','heightMap','ground','shade'])
    this.uniform[k]=gl.getUniformLocation(p,k);
   gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);
   for(const a of this.attrs)gl.enableVertexAttribArray(a);
@@ -574,11 +631,17 @@ return class IslandView extends IslandLens{
   if(this.land?.key===key&&this.land.plan===islandPlans[key]?.model())return;
   const land=this.land=new Terrain(key,raw,w,h);
   this.upload(0,terrainMesh(land));
-  if(land.plan&&!this.groups[7])this.upload(7,pierSky());
+  if(land.plan&&!this.groups[7]){
+    const sky=pierSky();
+    // Also close the southern, eastern and western horizons for reverse views.
+    for(const [[x,y],[a,d]] of [[[-36,-46],[-36,191]],[[-36,191],[204,191]],[[204,191],[204,-46]]])
+     sky.quad([x,y,-12],[a,d,-12],[a,d,227],[x,y,227],rgb('#91c4e8'),6);
+    this.upload(7,sky);
+  }
   const groups=Array.from({length:9},()=>new Batch());
   for(const [name,anchors] of Object.entries(land.plan?.anchors??islandAnchors[key])){
     const prop=['ice','lamp','moon'].includes(name)||(land.plan&&['bench','planter','screen','boat','flowers'].includes(name));
-    const group=name==='seedling'?2:name==='screen'?8:['bridge','ramp','jetty'].includes(name)?1:['house','pavilion','stall','wheel','stove','table','crate','logs'].includes(name)?3:prop?5:4;
+    const group=name==='vignette'?5:name==='seedling'?2:name==='screen'?8:['bridge','ramp','jetty'].includes(name)?1:['house','pavilion','stall','wheel','stove','table','crate','logs'].includes(name)?3:prop?5:4;
     for(const entry of anchors)scenery(groups[group],land,name,entry);
   }
   if(land.plan?.gaze){
@@ -619,7 +682,7 @@ return class IslandView extends IslandLens{
   if(height){draw(height);if(numbers)draw(numbers)}
   else{
     for(const i of [1,2,5]){
-      if(flags[i]){
+      if(flags[i]&&!(this.land.plan?.stroll&&i===5)){
         if(images[i].naturalWidth===0)return;
         draw(images[i]);
       }
@@ -663,12 +726,16 @@ return class IslandView extends IslandLens{
   if(eye){
     const [x,y,z]=eye, [tx,ty]=state.gaze||this.land.plan.gaze||this.land.plan.anchors.screen[0];
     const yaw=Math.atan2(tx-x,y-ty);
-    const tanX=Math.max(.635,.296*width/height);
-    this.streetEye=[x,y,z+(this.land.plan.gaze?Math.max(0,this.land.at(x,y)):0)];
+    const tanX=state.tan||Math.max(.635,.296*width/height);
+    const footing=state.base?Math.max(this.land.at(...state.base),this.land.at(x,y)):this.land.at(x,y);
+    this.streetEye=[x,y,z+(this.land.plan.gaze?Math.max(0,footing):0)];
     this.streetLens=[Math.cos(yaw),Math.sin(yaw),1/tanX,width/(height*tanX)];
   }
+  const slope=state.slope||0;
+  this.look=[Math.sin(slope),Math.cos(slope),state.base?1:0,state.evening?1:0];
   if(this.software){this.software.render(this,layers,flags,state);return}
   if(eye){
+    g.uniform4f(u.strollCam,...this.look);
     g.uniform3f(u.eye,...this.streetEye);
     g.uniform4f(u.lens,...this.streetLens);
   }else{

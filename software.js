@@ -42,10 +42,10 @@ class CanvasIsland {
   const w=shadow?sw:this.image.width,h=shadow?sw:this.image.height,pixels=this.image.data;
   const buf=shadow?sm:this.depth,lightScale=sw/212;
   const [ex,ey,ez]=atEye?view.streetEye:view.eyePos;
-  const [c,s,u,v]=atEye?[view.streetLens[0],view.streetLens[1],0,1]:[view.c,view.s,view.u,view.v];
+  const [c,s,u,v]=atEye?[view.streetLens[0],-view.streetLens[1],view.look[0],view.look[1]]:[view.c,view.s,view.u,view.v];
   const f=atEye?w*.5*view.streetLens[2]:view.focal*w/state.width;
   const cx=atEye?w*.5:view.cx*w/state.width,cy=atEye?h*.525:view.cy*h/state.height;
-  const near=atEye?.6:view.near,night=land.night,maps=this.maps;
+  const near=atEye?(state.base?.12:.6):view.near,night=land.night,maps=this.maps;
   // Reuse storage for every triangle. Slots 3 and 4 hold clipped edge vertices.
   const a=new Float64Array(5),b=new Float64Array(5),d=new Float64Array(5);
   const X=new Float64Array(5),Y=new Float64Array(5),Z=new Float64Array(5);
@@ -116,6 +116,14 @@ class CanvasIsland {
        R+=(194-R)*mist;G+=(222-G)*mist;B+=(247-B)*mist;
       }
      }
+     if(state.base){
+      let t=Math.min(1,Math.max(0,(z-8)/27));t=t*t*(3-2*t)*.86;
+      if(state.evening){
+       if(m===6){R=57+173*y/h;G=74+74*y/h;B=145}
+       else if(m>=0){R*=.76;G*=.71;B*=.89}
+      }
+      if(m!==6){R+=(250-R)*t;G+=((state.evening?161:221)-G)*t;B+=((state.evening?140:196)-B)*t}
+     }
      pixels[off]=R;pixels[off+1]=G;pixels[off+2]=B;pixels[off+3]=255;
     }
    }
@@ -130,7 +138,7 @@ class CanvasIsland {
     for(let i=0,o=n;i<3;i++,o+=7){
      const x=X[i]=data[o],y=Y[i]=data[o+1],z=Z[i]=data[o+2];
      if(shadow){a[i]=(x+.72*z+18)*lightScale;b[i]=(y-.48*z+26)*lightScale;continue}
-     const dx=x-ex,dy=y-ey,dz=z-ez,along=s*dx+c*dy;
+     const dx=x-ex,dy=y-ey,dz=z-ez-(state.base&&material<4.5?Math.min(26,(dx*dx+dy*dy)*.012):0),along=s*dx+c*dy;
      d[i]=-along*v-dz*u;
      if(d[i]<near)mask|=1<<i;
      a[i]=(c*dx-s*dy)*f;b[i]=(along*u-dz*v)*f;

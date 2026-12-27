@@ -132,7 +132,7 @@ function createConstruction(api){
   $('#confirmBuild').textContent='确认移动'+target;
   $('#confirmBuild').disabled=bad||test.unchanged;
  }
- const base=m=>m.valley?'开扇谷':m.forest?'林间花市':m.hillside?'半山花埠':m.key==='bloom'?'百花溪':m.key==='tafa'?'塔法':'禾夏对照';
+ const base=m=>m.stroll?'沐雪季 36 景':m.valley?'开扇谷':m.forest?'林间花市':m.hillside?'半山花埠':m.key==='bloom'?'百花溪':m.key==='tafa'?'塔法':'禾夏对照';
  function setMode(k,t){
   kind=k;skip=-1;near=[];idx=0;note.textContent='';
   for(const b of modes.children)b.setAttribute('aria-pressed',String(b.dataset.kind===k));
@@ -192,7 +192,7 @@ function createConstruction(api){
   $('.farmHeading span').hidden=p.court;
   scope.replaceChildren(...(p.court?[...p.model().farms.map(f=>new Option(labels[f.n]+'田 · '+f.w+' × '+f.h,'f'+f.n)),new Option(p.lite?'全部 · 77 格':'全部 · 89 格','allPlots')]:classicOptions));
   if(p.expanded)setMode('survey');else setMode('bridge','teak');stats();
-  for(const a of all('.landPick a'))a.classList.toggle('on',a.hash==='#plan/'+(p.valley?'valley':p.forest?'forest':p.hillside?'hillside':p.key));
+  for(const a of all('.landPick a'))a.classList.toggle('on',a.hash==='#plan/'+(p.stroll?'stroll':p.valley?'valley':p.forest?'forest':p.hillside?'hillside':p.key));
   for(const a of all('.landPick a'))a.onclick=e=>{
    e.preventDefault();const dest=a.hash.slice(6);if(plan.key!==dest)api.swap(dest)
   };
@@ -205,7 +205,7 @@ function createConstruction(api){
    info.className='buildResult';info.replaceChildren();
    const title=document.createElement('b');
    title.textContent=hit?hit.label:m.roads.has(id(...p))?'预留通道':'整地顺序';
-   info.append(title,document.createTextNode(hit?.type?catalog[hit.type][0]+' · '+hit.w+' × '+hit.h+' 格。切换工具后可移位。':'先做广场周边和菜园，再通车站与西岸，最后整理北台地和东池。'));
+   info.append(title,document.createTextNode(hit?.kind==='vignette'?'第 '+Stroll.num(hit.shot)+' 景 · '+hit.w+' × '+hit.h+' 格预留 · 负荷 '+hit.load+'。在图层页勾选或收起。':hit?.type?catalog[hit.type][0]+' · '+hit.w+' × '+hit.h+' 格。切换工具后可移位。':'先做广场周边和菜园，再通车站与西岸，最后整理北台地和东池。'));
    current={o:{x:p[0],y:p[1],w:1,h:1},reason:''};
    return;
   }

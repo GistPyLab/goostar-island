@@ -6,17 +6,42 @@ function createPierCamera(canvas,render,restore){
  const dialog=$('#pier'),frame=$('#pierFrame'),slide=$('#pierSlide'),height=$('#pierHeight');
  const play=$('#pierPlay'),reveal=$('#pierReveal'),extras=$('#pierThings'),save=$('#pierSave');
  const stops=Array.from(dialog.querySelectorAll('[data-stop]'));
- let cx,cy,title;
+ let cx,cy,title,shot=null;
+ const rail=$('#stCamera'),back=$('#stBack'),tilt=$('#stTilt');
+ function resetShot(){
+  if(!shot)return;
+  const preset=StrollCamera.poses[shot.i];
+  [back.value,tilt.value]=preset;
+  height.value=preset[5]??height.defaultValue;manual(preset[6]||0)
+ }
+ function configure(scene,planName){
+   shot=scene;title=planName;
+   $('.pier-head>span').textContent=title;
+   dialog.classList.toggle('inStroll',!!shot);
+   rail.hidden=!shot;
+   if(shot){
+    $('#pierTitle').lastChild.textContent='3D 平视';
+    $('#stEyePick').value=String(shot.i);
+    frame.setAttribute('aria-label',Stroll.label(shot)+'平视，左右拖动切换机位');
+    $('.pier-foot p').textContent=shot.lens;
+    resetShot();
+   }
+ }
+ back.oninput=tilt.oninput=()=>{run(null);update()};
+ $('#stReset').onclick=resetShot;
+ $('#stStand').onclick=()=>{back.value=tilt.value=0;height.value=height.defaultValue;manual(0)};
  const reduce=matchMedia('(prefers-reduced-motion: reduce)');
  const clamp=x=>Math.max(-4,Math.min(4,x));
  const smooth=t=>t*t*(3-2*t);
  let x=-4,remove=false,drag=null,raf=0,motion=null,queued=false,returnTo=null,hash='',failure=null;
  function camera(){
    return {width:frame.clientWidth,height:frame.clientHeight,eye:[cx+x,cy,+height.value],
-     removeScreen:remove,showExtras:extras.checked};
+     removeScreen:remove,showExtras:extras.checked,
+     ...(shot?StrollCamera.pose(shot,x,+back.value,+tilt.value,frame.clientWidth,frame.clientHeight,+height.value):{})};
  }
  function labels(){
-   const side=Math.abs(x)<.025?'中机位':(x<0?'向西 ':'向东 ')+Math.abs(Number(x.toFixed(2)))+' 格';
+   if(shot){$('#stDist').textContent=(+back.value).toFixed(1)+' 格';$('#stAngle').textContent=tilt.value+'°'}
+   const side=Math.abs(x)<.025?'中机位':(shot?(x<0?'左移 ':'右移 '):(x<0?'向西 ':'向东 '))+Math.abs(Number(x.toFixed(2)))+' 格';
    slide.value=x;
    slide.setAttribute('aria-valuetext',side);
    $('#pierPosition').textContent=side;
@@ -96,7 +121,7 @@ function createPierCamera(canvas,render,restore){
    drag=null;frame.classList.remove('moving');
  };
  document.addEventListener('keydown',e=>{
-   if(!dialog.open||e.target===height||e.ctrlKey||e.metaKey||e.altKey)return;
+   if(!dialog.open||e.target===height||e.target===back||e.target===tilt||e.target.tagName==='SELECT'||e.ctrlKey||e.metaKey||e.altKey)return;
    const step=e.shiftKey?1:.2;
    const pos={ArrowLeft:x-step,ArrowRight:x+step,Home:-4,End:4}[e.key];
    if(pos!==undefined){e.preventDefault();manual(Math.round(pos*100)/100)}
@@ -138,13 +163,18 @@ function createPierCamera(canvas,render,restore){
  return {
    get open(){return dialog.open},
    close,
-   openAt(offset,hasExtras,center,planName){
+   changeScene(scene,planName,url){
+     if(!dialog.open||!shot)return;
+     hash=url;history.replaceState(null,'',hash);
+     configure(scene,planName)
+   },
+   openAt(offset,hasExtras,center,planName,scene=null){
      if(dialog.open)return;
-     [cx,cy]=center;title=planName;
-     $('.pier-head>span').textContent=title;
-     x=clamp(offset);remove=false;
+     [cx,cy]=center;configure(scene,planName);
+     if(!shot)x=clamp(offset);
+     remove=false;
      extras.parentElement.hidden=!hasExtras;extras.checked=true;
-     height.value=height.defaultValue;
+     if(!shot)height.value=height.defaultValue;
      hash=location.hash.endsWith('/eye')?location.hash:location.hash+'/eye';
      if(location.hash!==hash)history.replaceState(null,'',hash);
      returnTo=document.createComment('map canvas');canvas.replaceWith(returnTo);
