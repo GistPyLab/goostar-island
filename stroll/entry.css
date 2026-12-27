@@ -106,3 +106,37 @@
  #stCamera{padding:4px 14px}
 }
 
+
+.st-scope{display:flex;align-items:center;justify-content:space-between;color:#1a6257;font-size:13px;font-weight:700;margin:9px 0 4px}
+.st-scope a{font-size:12px;color:#805432;text-decoration:underline;text-underline-offset:3px}
+.st-corners{display:flex;align-items:center;gap:7px;margin:6px 0}
+#strollPanel .st-corners button{font-size:12px;font-weight:650;border-radius:5px;background:#f6ecdb;color:#7e4f2a;text-align:left;flex:1;padding:5px 6px}
+#stCamera #stWhole,.st-actions button[data-yard],#stPhotos article button[data-yard]{background:#e4edfb;color:#2b5682}
+#stCamera #stWhole{font-weight:750;border:1px solid #adc6e3}
+#stCamera button[hidden]{display:none}
+#strollPanel #stList[open]{max-height:385px;overflow-y:auto}
+#stList summary{position:sticky;top:0;background:#fffdf7;padding:4px 0}
+@media (max-width:680px){
+ #stCamera button:not(.st-nav button){padding-inline:4px;font-size:12px;white-space:nowrap}
+ #stCamera{gap:6px}
+ #stCamera .st-nav{flex-basis:100%}
+ #stPhotos article>div{gap:3px}
+ #stPhotos article>div button{padding:4px 0}
+}
+
+#stPhotos.st-yards .st-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:20px 16px}
+.st-plot{display:block;aspect-ratio:480/338;background-size:300% 200%;background-repeat:no-repeat;background-color:#eff2e6;border-radius:14px}
+#stPhotos.st-yards .st-image strong{display:flex;align-items:center;justify-content:space-between;font-size:15px;gap:6px}
+#stPhotos.st-yards .st-image small{color:#55756a;font-weight:500;white-space:nowrap;font-size:12px}
+#stPhotos.st-yards article>div button{font-size:13px}
+#stPhotos.st-yards article>div button[data-yard]{background:#235d7a;color:#fff}
+#stPhotos.st-yards article>div button[data-eye]{background:#e1f0e9;color:#155d54}
+@media (max-width:740px){
+ #stPhotos.st-yards .st-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:15px 10px}
+}
+@media (max-width:540px){
+ #stPhotos.st-yards .st-image strong{font-size:13px;display:block}
+ #stPhotos.st-yards .st-image small{margin-top:3px;display:block}
+ #stPhotos.st-yards article>div button{font-size:12px}
+ #stPhotos.st-yards article>div button[data-yard]{flex:1.55}
+}

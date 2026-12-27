@@ -3,7 +3,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
 const saved=new Map(),ctx=vm.createContext({structuredClone,localStorage:{getItem:k=>saved.get(k)||null,setItem:(k,v)=>saved.set(k,v)}});
 function run(code){return vm.runInContext(code,ctx)}
 run('const islandPlans={}');
-for(const name of ['terrain','bloom','terrace','hillside/data','hillside/preset','forest/layout','valley/layout','stroll/scenes','stroll/layout','stroll/camera','stroll/models']){
+for(const name of ['terrain','bloom','terrace','hillside/data','hillside/preset','forest/layout','valley/layout','stroll/scenes','stroll/grounds','stroll/layout','stroll/camera','stroll/models']){
  run(fs.readFileSync(path.join(__dirname,'..',name+'.js'),'utf8'));
 }
 const {Stroll,plans,Terrace}=run('({Stroll,plans:islandPlans,Terrace})');
@@ -30,7 +30,7 @@ for(const s of scenes){
 }
 
 assert.equal(scenes.length,36);
-for(const key of ['stroll','stroll77']){
+for(const key of ['pocket','pocket77']){
  const plan=plans[key],m=plan.model(),count=k=>m.units.filter(o=>o.kind===k).reduce((n,o)=>n+o.w*o.h,0);
  console.log(key,m.issues.slice(0,3),count('farm'),m.anchors.vignette.length,plan.zones.length);
  assert.equal(m.issues.length,0);

@@ -32,7 +32,7 @@ class CanvasIsland {
    view.lit=id;
   }
   // A low pitch with a wide lens can reveal the horizon above the sea mesh.
-  new Uint32Array(this.image.data.buffer).fill(0xffd6cc66);
+  new Uint32Array(this.image.data.buffer).fill(state.yard?0xffe5f2f0:0xffd6cc66);
   this.depth.fill(0);
   this.paint(view,layers,flags,state,false);
   this.ctx.putImageData(this.image,0,0);
@@ -111,12 +111,12 @@ class CanvasIsland {
        if(xS>=0&&xS<sw&&yS>=0&&yS<sw&&sm[xS+yS*sw]>H+.37){R*=.78;G*=.81;B*=.86}
        if(night&&m===0){R*=.73;G*=.8}
       }
-      if(atEye&&z>30){
+      if(atEye&&!state.yard&&z>30){
        const mist=Math.min(.66,(z-30)*.0075);
        R+=(194-R)*mist;G+=(222-G)*mist;B+=(247-B)*mist;
       }
      }
-     if(state.base){
+     if(state.base&&!state.yard){
       let t=Math.min(1,Math.max(0,(z-8)/27));t=t*t*(3-2*t)*.86;
       if(state.evening){
        if(m===6){R=57+173*y/h;G=74+74*y/h;B=145}
@@ -138,7 +138,7 @@ class CanvasIsland {
     for(let i=0,o=n;i<3;i++,o+=7){
      const x=X[i]=data[o],y=Y[i]=data[o+1],z=Z[i]=data[o+2];
      if(shadow){a[i]=(x+.72*z+18)*lightScale;b[i]=(y-.48*z+26)*lightScale;continue}
-     const dx=x-ex,dy=y-ey,dz=z-ez-(state.base&&material<4.5?Math.min(26,(dx*dx+dy*dy)*.012):0),along=s*dx+c*dy;
+     const dx=x-ex,dy=y-ey,dz=z-ez-(state.base&&!state.yard&&material<4.5?Math.min(26,(dx*dx+dy*dy)*.012):0),along=s*dx+c*dy;
      d[i]=-along*v-dz*u;
      if(d[i]<near)mask|=1<<i;
      a[i]=(c*dx-s*dy)*f;b[i]=(along*u-dz*v)*f;

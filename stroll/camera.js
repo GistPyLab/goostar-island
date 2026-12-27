@@ -17,12 +17,46 @@ const StrollCamera=(()=>{
   [1.56,15,.81,121.6,104.79,2.05,-1.64],[1,16,.86,102.77,89.13,2],[.2,24,.88,90.24,96.8,2.29,-1.13],
   [1.41,10,.78,85.69,114.38,1.79,.58],[2,12,1,104.64,114.9,1.9],[1.56,6,.93,63,118,1.72]
  ];
- function pose(s,side,back,tilt,width,height,h){
+ // The cutaway follows the true parcel edges. Fit by the projected width AND
+ // depth so the same controls work for long waterside gardens and square courts.
+ function pose(s,side,back,tilt,width,height,h,whole=false){
+  if(s.plot){
+   const slope=tilt*Math.PI/180,aspect=width/height;
+   if(whole){
+    const [x,y,w,d]=s.plot,cx=x+(w-1)/2,cy=y+(d-1)/2;
+    const a=side*.115-.055,tan=Math.min(.465,.29*aspect);
+    // The renderer fits the view to the live, possibly edited, mesh in frame().
+    return {eye:[cx-Math.sin(a),cy+Math.cos(a),h],gaze:[cx,cy],base:s.p,yard:s.plot,slope,tan,back,lift:h-1.45};
+   }
+   const [x,y]=s.p,[tx,ty]=s.b,dx=tx-x,dy=ty-y,L=Math.hypot(dx,dy)||1;
+   const eye=[x-(dx*back+dy*side)/L,y+(dx*side-dy*back)/L,h];
+   return {eye,base:s.p,gaze:s.b,slope,tan:Math.max(.84,Math.min(1.19,aspect*.52)),evening:s.i>=33};
+  }
   const [,,f,tx=s.b[0],ty=s.b[1]]=poses[s.i], [x,y]=s.p,dx=tx-x,dy=ty-y,L=Math.hypot(dx,dy)||1;
   const eye=[x-(dx*back+dy*side)/L,y+(dx*side-dy*back)/L,h];
   const tan=Math.max(f*.84,Math.min(1.27,width/height*f*.5));
   return {eye,base:s.p,gaze:[tx,ty],slope:tilt*Math.PI/180,tan,evening:s.i>=33};
  }
- return {poses,pose};
+ // Fit the actual geometry, including eaves, cliff faces and tree tops. Project
+ // each point against the four edges of the perspective frustum, accounting for
+ // the lens shift used by both the shader and the CPU renderer.
+ function frame(data,state,yaw,z0){
+  const {gaze:[x,y],tan,slope,width,height,back,lift}=state;
+  const c=Math.cos(yaw),s=Math.sin(yaw),u=Math.sin(slope),v=Math.cos(slope),ty=tan*height/width;
+  let left=-Infinity,right=-Infinity,top=-Infinity,bottom=-Infinity;
+  for(let i=0;i<data.length;i+=7){
+   const a=data[i]-x,d=data[i+1]-y,k=data[i+2]-z0;
+   const along=a*s-d*c,depth=along*v-k*u,up=(k*v+along*u)/ty,side=(a*c+d*s)/tan;
+   left=Math.max(left,-side-.93*depth);right=Math.max(right,side-.93*depth);
+   top=Math.max(top,up-.97*depth);bottom=Math.max(bottom,-up-.87*depth);
+  }
+  const dist=Math.max((left+right)/1.86,(top+bottom)/1.84)+back;
+  const side=(right-left)*tan*.5,up=((top-bottom)*.5-.05*dist)*ty;
+  const horiz=up*u-dist*v;
+  return [x+c*side+s*horiz,y+s*side-c*horiz,z0+dist*u+up*v+lift];
+ }
+ // Recommended eye views step back slightly to frame both sides of a larger court.
+ const steps=[1,1,1,1,1.5,.8,1.8,1.7,1.1,1.3,1.7,1.5,1.7,1.9,1.8,1.2,1.1,1.6,1.6,1.7,1.6,1.2,.7,1.3,1.2,1.4,1.9,.2,1.9,1.1,1.3,1.6,1,.9,.8,.8];
+ return {poses,pose,frame,steps};
 })();
 

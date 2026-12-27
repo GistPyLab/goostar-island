@@ -8,7 +8,7 @@ const StrollMeshes=(()=>{
  },tau=2*Math.PI,cs=Math.cos,sn=Math.sin;
  const palette=[cherry,lemon,white,red,lilac,sky],two=[-1,1];
  function draw(b,x,y,z,o){
-  const {label:n,shot,slot,w,h}=o,front=[24,26,28].includes(shot)?-1:1;
+  const {label:n,shot,slot,w,h}=o,front=!o.garden&&[24,26,28].includes(shot)?-1:1;
   const box=(a,d,k,W,D,H,c,lit=0)=>b.box(x+a*front,y+d*front,z+k,W,D,H,C(c),lit);
   const pot=(a,d,k,r,t,H,c,m=10,lit=0)=>b.ring(x+a*front,y+d*front,z+k,r,t,H,C(c),m,0,lit);
   // Ellipsoids with shared meridians and warm upward lighting.
@@ -63,7 +63,87 @@ const StrollMeshes=(()=>{
   }
   const seat=/长椅|方椅|布椅|雪橇椅|露营椅/.test(n);
   const potColor=n.includes('向日葵')?lemon:n.includes('月季')?cherry:n.includes('紫罗兰')?lilac:n.includes('风铃')?sky:n.includes('绿萝')?mint:white;
-  if(n.includes('盆栽')){
+  if(o.garden&&n==='塔法花树'){
+   pot(0,0,0,.21,.128,1.98,brown,7);
+   const tint=(slot+shot)%3?'#6fa25a':'#62935c';
+   for(let j=-1;j<5;j++){
+    const i=j*tau/5,a=j<0?0:.71*cs(i),d=j<0?0:.71*sn(i),k=j<0?2.83:2.03+.18*sn(2*i),r=j<0?1.11:.871;
+    ball(a,d,k,r,j%2?tint:'#80ab57',r*1.04,r,8);
+    ball(a,d,k+r*.735,r*.82,white,r*.385,r*.8,9);
+    for(let j=0;j<3;j++){
+     const t=j*tau/3+i;
+     ball(a+.527*r*cs(t),d+.527*r*sn(t),k+r*.72,r*.33,white,r*.26,r*.346,6);
+    }
+    if(j<=2){
+     flower(a-.14,d+r*.93,k+.16,.182,cherry);flower(a+.253,d+r*.81,k+.39,.15,'#ffccba')
+    }
+   }
+  }else if(o.garden&&n==='杉树'){
+   pot(0,0,.01,.17,.13,2,brown);
+   for(let i=0;i<4;i++){
+    const k=.82+.61*i,R=1.05-i*.145;
+    pot(0,0,k,R,.12,1.28,i%2?'#367963':pine,10);
+    pot(0,0,k+.46,R*.84,i<3?.18:.025,.92,white,10);
+    for(let j=-1;j<3;j++)ball(R*.63*sn(1.53*j),R*.65*cs(1.53*j),k+.49,R*.27,white,.205,R*.28,6)
+   }
+  }else if(o.garden&&n==='花卉'){
+   bouquet(0,0,.33,.49,[cherry,white,lemon,lilac][(shot+slot)%4]);
+   flower(-.21,.29,.33,.152,white);
+  }else if(o.garden&&n==='灌木围栏'){
+   const c=(x+y)%3?'#679457':'#7da059';
+   ball(0,0,.32,.634,c,.441,.627,8);
+   ball(0,0,.637,.51,'#91b86c',.202,.53,7);
+   ball(-.036,-.02,.761,.491,white,.14,.489,8);
+   if(shot===22){
+    for(let d of two){
+     ball(.249*d,.31,.468,.307,c,.294,.285,8);
+     ball(.267*d,.293,.665,.264,white,.124,.251,8)
+    }
+   }
+   if(slot%3===1||shot===22&&slot%2)flower(.04,.57,.527,.164,(shot+slot)%3?cherry:white);
+  }else if(o.garden&&n==='毛绒天空沙发'){
+   legs(2.61,.79,.224,honey);
+   const denim='#78add2',linen='#ffedcf';
+   box(0,0,.21,2.7,.94,.42,denim);
+   for(let i=-4;i<=4;i++){
+    box(i*.267,.053,.624,.272,.769,.1,i%2?linen:'#b2d8ea');
+    box(i*.267,-.36,.67,.27,.25,.64,i%2?linen:denim);
+   }
+   for(const i of two){
+    ball(.63*i,-.36,1.187,.76,denim,.285,.19,10);
+    ball(1.236*i,0,.731,.234,denim,.384,.535,9);
+    ball(.776*i,.01,1.015,.342,'#ffa7b0',.338,.178,9);
+    flower(.776*i,.178,1.035,.153,white)
+   }
+  }else if(o.garden&&n==='灿烂星露营箱'){
+   box(0,0,.025,.886,.715,.512,honey);box(0,0,.55,.927,.75,.142,'#f9c564');
+   for(const i of two){box(.305*i,0,.056,.075,.765,.643,white);box(.084*i,.38,.34,.07,.044,.145,lemon)}
+   box(0,0,.709,.51,.3,.061,white);ball(0,0,.779,.061,red,.021)
+  }else if(o.garden&&shot===22&&n.includes('地砖')){
+   const tint=['#9ccfe5','#69bbae','#b8deef'][slot-3];
+   // The cloud is inset paving. The interactive music tile stays on its single cell.
+   for(const [a,d,r] of [[0,-.18,.797],[-.86,.08,.54],[.86,.08,.54],[0,.21,.484]]){
+    pot(a,d,.004,r+.117,r+.117,.014,white,22);
+    pot(a,d,.021,r,r,.009,tint,22)
+   }
+   for(let j=-1;j<=1;j++){
+    const a=.602*j,d=j?.053:-.282;
+    const starPoint=k=>[x+a+.202*sn(k*Math.PI/5)*(k%2?.49:1),y+d-.202*cs(k*Math.PI/5)*(k%2?.49:1),z+.036];
+    for(let i=0;i<10;i++)b.tri([x+a,y+d,z+.077],starPoint(i),starPoint(i+1),C(slot===4||j===0?lemon:white),-1)
+   }
+  }else if(o.garden&&n.includes('秋千')){
+   for(let i of two){
+    for(let j of two)bar(i*.928,j*.45,0,i*.846,0,2.18,.083,'#70a980');
+    bar(i*.595,0,.624,i*.71,0,2.14,.031,'#ffd878');
+    ball(i*.869,0,2.156,.15,white);flower(i*.868,.14,2.13,.148,lemon);
+   }
+   box(0,0,2.067,1.82,.21,.15,mint);box(0,0,2.23,1.813,.24,.082,white);
+   for(let i=-3;i<=3;i++){
+    const c=i%2?white:sky;
+    box(i*.18,0,.52,.181,.64,.119,c);box(i*.18,-.252,.638,.181,.098,.433,c)
+   }
+   star(0,-.19,.89,.164)
+  }else if(n.includes('盆栽')){
    tub(0,0,0,.34,.4,shot===23?blue:honey);
    if(n.includes('荷')){pot(0,0,.43,.31,.31,.02,sky);ball(.1,0,.48,.17,mint,.04);flower(-.085,0,.62,.19,cherry)}
    else if(n.includes('向日葵')){bar(0,0,.41,0,0,.99,.03,pine);ball(.14,0,.64,.16,mint,.073);flower(0,0,1,.28,lemon)}
@@ -232,6 +312,19 @@ const StrollMeshes=(()=>{
     bar(-.36,0,.89,.35,0,1.43,.13,navy);bar(.26,0,1.36,.36,0,1.44,.157,lemon);ball(.36,0,1.44,.117,sky)
    }
   }else if(n.includes('邮筒')){
+   if(o.garden){
+    pot(0,0,.002,.538,.534,.074,'#e1cfaf',20);
+    pot(0,0,.074,.467,.447,.063,white,20);
+    pot(0,0,.135,.424,.414,.142,ink,20);
+    pot(0,0,.268,.346,.351,1.122,'#d84947',20);
+    pot(0,0,1.39,.393,.409,.118,'#e95551',20);
+    ball(0,0,1.51,.416,red,.269,.422,12);
+    ball(-.028,-.019,1.644,.376,white,.186,.394,13);
+    box(0,.343,1.103,.443,.049,.181,'#bc3937');box(0,.365,1.151,.365,.04,.085,ink);
+    box(0,.351,.569,.341,.047,.237,white);
+    for(let j of two)bar(j*.168,.377,.788,0,.377,.672,.012,honey);
+    return
+   }
    pot(0,0,.01,.399,.367,.127,ink);pot(0,0,.12,.29,.314,1.09,red,14);pot(0,0,1.2,.36,.36,.115,red);ball(0,0,1.298,.351,white,.134);
    box(0,.308,.966,.376,.036,.092,ink);box(0,.323,.556,.24,.046,.214,white);box(0,.352,.579,.17,.012,.057,red)
   }else if(n.includes('影院')){
@@ -285,6 +378,68 @@ const StrollMeshes=(()=>{
    }
   }
  }
- return {draw};
+ // The blue-door house occupies the existing 5 × 5 home footprint. The roof
+ // is one continuous curved shell with a rolled snow lip, not a terrain arch.
+ function postHouse(b,x,y,z,w,h){
+  const wide=w*.465,depth=h*.455,Y=y+depth,shell='#619ac8',trim='#f5d9a4';
+  const part=(a,d,k,W,D,H,c,m)=>b.box(x+a,y+d,z+k,W,D,H,c,m);
+  const pt=(a,d,k)=>[x+a,y+d,z+k];
+  part(0,0,0,2*wide+.18,depth*2+.18,.262,'#c8874b');
+  part(0,0,.26,2*wide,depth*2,1.925,shell);
+  for(let i=-8;i<=8;i++){
+   const dx=i*wide/8.6;part(dx,depth,.28,wide*.111,.047,1.904,i%2?'#73a7d9':'#81afdc')
+  }
+  part(0,0,.244,wide*2+.053,depth*2+.107,.179,trim);
+  for(const j of two){
+   part(j*wide*.965,depth,.38,.125,.122,1.877,trim);
+   part(j*wide*.729,depth,1.084,.78,.123,.936,white);
+   part(j*wide*.729,depth+.091,1.132,.62,.06,.789,'#ffcf6f',-1);
+   part(j*wide*.729,depth+.126,1.124,.061,.044,.816,white);
+   part(j*wide*.729,depth+.126,1.502,.698,.044,.061,white);
+   part(j*wide*.729,depth+.092,1.013,.875,.245,.091,trim);
+   part(j*wide*.729,depth+.097,1.087,.873,.23,.045,white);
+  }
+  const arch=(rad,k,dy,col,m=0)=>{
+   part(0,depth+dy,.26,2*rad,.069,k-.26,col,m);
+   const at=j=>pt(rad*cs(Math.PI*j/24),depth+dy+.035,k+rad*sn(Math.PI*j/24));
+   for(let i=0;i<24;i++)b.tri(pt(0,depth+dy+.035,k),at(i),at(i+1),C(col),m);
+  };
+  const roof=dx=>2.188+1.956*Math.exp(-Math.pow(dx/1.497,2));
+  const span=wide+.337;
+  for(let i=-24;i<24;i++){
+   const a=span*i/24,t=span*(i+1)/24;
+   const A=roof(a),T=roof(t),c=C(i%2?'#85abda':'#88b2e2');
+   for(let d of [-depth,depth]){
+    b.quad(pt(a,d,2.17),pt(t,d,2.17),pt(t,d,T+.04),pt(a,d,A+.04),c);
+   }
+   const curve=(u,j)=>{
+    const v=j/24,edge=Math.max(0,Math.abs(v)-.83)/.17;
+    return pt(u,v*(depth+.34+.058*cs(u*4.47)),roof(u)+.075+.417*Math.sqrt(1-v*v)-.13*edge-.079*cs(u*4.2)*edge);
+   };
+   for(let k=-24;k<24;k++){
+    const tint=.923+.056*cs(a*1.14-.65)+.02*sn(k*.132);
+    b.quad(curve(a,k),curve(t,k),curve(t,k+1),curve(a,k+1),[tint*1.04,tint*1.043,tint*1.01]);
+   }
+   for(let j of two){
+    const u=curve(a,24*j),v=curve(t,24*j);
+    const lip=(p,d,dz)=>[p[0],p[1]+j*d,p[2]+dz];
+    b.quad(u,v,lip(v,-.085,-.096),lip(u,-.085,-.096),C('#f4e5bf'));
+    b.quad(lip(u,-.085,-.096),lip(v,-.085,-.096),pt(t,j*depth,T-.048),pt(a,j*depth,A-.048),C('#8c674d'));
+   }
+  }
+  arch(1.134,1.93,.069,white);arch(1.022,1.927,.142,navy);
+  arch(.86,1.909,.204,'#6893c1');arch(.767,1.897,.278,'#fff3d5');
+  for(let j=-3;j<=3;j++)part(j*.203,depth+.317,.33,.019,.013,1.31,'#e5d5b7');
+  const circle=(r,z0,d,c)=>{
+   const P=j=>pt(r*cs(j*tau/24),depth+d,z0+r*sn(j*tau/24));
+   for(let i=0;i<24;i++)b.tri(pt(0,depth+d,z0),P(i),P(i+1),C(c),-1)
+  };
+  circle(.481,1.924,.33,'#d76874');circle(.384,1.924,.344,'#ffdc7b');
+  part(0,depth+.36,1.886,.852,.034,.086,'#ce676d');part(0,depth+.36,1.51,.084,.034,.81,'#ce676d');
+  part(-.558,depth+.343,1.047,.091,.087,.288,'#de5769');
+  b.ring(x-.559,Y+.39,z+1.263,.092,.092,.133,lemon,10);
+  part(0,depth+.357,.004,2.43,.66,.17,'#dfb97d');part(0,depth+.297,.163,2.1,.503,.127,white)
+ }
+ return {draw,postHouse};
 })();
 

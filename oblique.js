@@ -9,7 +9,7 @@ const noise=(x,y)=>{const s=Math.sin(x*15.47+y*73.71)*3581.317;return s-Math.flo
 const water=t=>t==='F'||t==='W';
 const season=['#f3e8c8','#dbe7bf','#c2dcb8','#a4cbb2','#8fb8a8','#339bae','#f6dcae','#a08a69','#74a69a','#608f8c','#517c82','#42717b'];
 const wood=['#b6d4a2','#a7c975','#81b56b','#468860','#54886f','#2ca4aa','#ecce91','#996043','#74a69a','#608f8c','#517c82','#42717b'];
-const palettes={stroll:season,stroll77:season,valley:wood,valley89:wood,forest:wood,forest89:wood,hillside:season,hillside77:season,bloom:season,tafa:season,hexia:season,
+const palettes={pocket:season,pocket77:season,stroll:season,stroll77:season,valley:wood,valley89:wood,forest:wood,forest89:wood,hillside:season,hillside77:season,bloom:season,tafa:season,hexia:season,
  market:['#e2eace','#cddfbe','#aac9af','#8ab89b','#739282','#358d98','#f3dfb9','#9d8c65'],
  whale:['#edf5f4','#d2e7ed','#a7cbd8','#89b8cd','#6893ad','#207b99','#f2dbb5','#7795a5'],
  gate:['#b6da79','#a9d370','#9cc968','#8bbb65','#74ac5e','#48b9cc','#f8db9c','#b37d52'],
@@ -69,11 +69,11 @@ class Batch{
   }
  }
 }
-function terrainMesh(land){
+function terrainMesh(land,plot){
  const b=new Batch(),{raw,w,h,colors,night,snow}=land;
  const foam=rgb(night?'#94d1f7':'#d6fffc');
  // The sea extends beyond the view. Its surface is independent of the land texture.
- b.plane(-3200,-3200,6600,6600,sea-.015,rgb(night?'#163b68':'#6ecdd3'),5);
+ if(!plot)b.plane(-3200,-3200,6600,6600,sea-.015,rgb(night?'#163b68':'#6ecdd3'),5);
  // A narrow sand skirt matches the non-editable margin in the original map.
  if(!snow){
    const shore=(x,y)=>Math.hypot(Math.max(0,-x,x-w+1),Math.max(0,-y,y-h+1))<=4+.5*Math.sin(x*.125+y*.063);
@@ -88,12 +88,25 @@ function terrainMesh(land){
      }
    }
  }
- for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+ const [ox,oy,pw,ph]=plot||[0,0,w,h];
+ let floor=Infinity;
+ if(plot){
+  for(let y=oy;y<oy+ph;y++)for(let x=ox;x<ox+pw;x++)floor=Math.min(floor,land.at(x,y));
+  floor-=.37;
+  b.box(ox+(pw-1)/2,oy+(ph-1)/2,floor-.19,pw+.04,ph+.04,.2,'#b58b60');
+ }
+ for(let y=oy;y<oy+ph;y++)for(let x=ox;x<ox+pw;x++){
   const i=y*w+x,t=raw[i],z=land.z[i];if(t==='X')continue;
   const wet=water(t),sand=t==='B';
   const col=colors[wet?5:sand?6:+t>4?+t+3:+t];
   let intensity=1+(noise(x,y)-.5)*.024;
   for(const [dx,dy] of [[1,0],[0,1],[-1,0],[0,-1]]){
+    if(plot&&(x+dx<ox||x+dx>=ox+pw||y+dy<oy||y+dy>=oy+ph)){
+      const a=x+dx*.5+dy*.5,d=y+dy*.5-dx*.5;
+      const side=(k,l,c)=>b.quad([a,d,k],[a-dy,d+dx,k],[a-dy,d+dx,l],[a,d,l],tone(rgb(c),dx?.86:1));
+      side(floor,z-.16,wet?'#6ab6c3':'#debd92');side(z-.16,z,wet?'#91dae2':'#a4bd84');
+      continue
+    }
     const j=land.index(x+dx,y+dy);
     const low=(!snow&&j<0)?-.42:land.at(x+dx,y+dy),adj=raw[j]||(snow?'X':'B');
     if(low>z+.1){intensity-=wet?.069:.047;continue}
@@ -186,6 +199,7 @@ function scenery(b,land,name,[x,y,w,d,paint,label,rot]){
  const box=(...args)=>b.box(...args),ring=(...args)=>b.ring(...args);
  if(land.plan?.expanded&&Bloom.furniture(b,name,x,y,z,paint))return;
  if(name==='house'){
+   if(land.plan?.gardens&&label==='自宅')return StrollMeshes.postHouse(b,x,y,z,w,d);
    const color=rgb(paint),W=w*.94,D=d*.9,S=Math.min(w,d),H=S*.64,T=S*.43;
    const walls=night?'#cc976e':'#ffe3ad',s=w*.54,r=d*.535;
    box(x,y,z-.38,W+.42,D+.42,.7,'#96613f');
@@ -202,6 +216,13 @@ function scenery(b,land,name,[x,y,w,d,paint,label,rot]){
      slope(r,.1,color);
      b.tri([x+e*s,y-r,base],[x+e*s,y+r,base],[x+e*s,y,peak+.08],tone(color,e<0?.93:.72));
      if(snow)slope(r*.79,.24,rgb(frost));
+     if(land.plan?.gardens){
+      for(let k=-6;k<=6;k++){
+       const len=.745+.026*Math.cos(k*1.1+x),dx=s*k/6.72;
+       ring(x+dx,y+e*r*len,base+(T+.12)*(1-len)+.106,s*.148,s*.166,.13,frost,10);
+       ring(x+dx,y+e*r*len,base+(T+.12)*(1-len)+.232,s*.166,s*.092,.132,frost,10)
+      }
+     }
      for(const i of [-1,1]){
        box(x+i*W*.442,y+e*D*.5,z+.31,.23,.18,H-.27,wood);
        box(x+i*W*.296,y+e*D*.503,z+.26*H+.3,W*.172,.14,H*.43,dark);
@@ -449,7 +470,7 @@ void main(){
     // The unmodified pier uses a horizontal camera. Courtyards have independent framing.
     vec3 v=position-eye;
     float along=dot(v.xy,vec2(lens.y,-lens.x));
-    if(strollCam.z>.5 && material<4.5) v.z-=min(26.,dot(v.xy,v.xy)*.012);
+    if(strollCam.z>.5 && strollCam.z<1.5 && material<4.5) v.z-=min(26.,dot(v.xy,v.xy)*.012);
     float depth=along*strollCam.y-v.z*strollCam.x;
     float top=v.z*strollCam.y+along*strollCam.x;
     float near=strollCam.z>.5?.12:.6, far=310.;
@@ -556,10 +577,10 @@ void main(){
     }
     if(surface>=-.5 || surface< -1.5){
       col=mix(col*vec3(.89,.94,1.),col*vec3(1.07,1.015,.983),light);
-      col=mix(col,vec3(.759,.87,.97),smoothstep(30.,118.,distanceToEye)*.67);
+      if(strollCam.z<1.5)col=mix(col,vec3(.759,.87,.97),smoothstep(30.,118.,distanceToEye)*.67);
     }
   }
-  if(eye.y>0.&&strollCam.z>.5){
+  if(eye.y>0.&&strollCam.z>.5&&strollCam.z<1.5){
     float mist=smoothstep(8.,35.,distance(xyz.xy,eye.xy));
     if(strollCam.w>.5){
      if(surface>-.5) col*=vec3(.76,.71,.89);
@@ -662,7 +683,22 @@ return class IslandView extends IslandLens{
   }
   for(const k of [1,2,3,4,5])this.upload(k,groups[k]);
   if(land.plan)this.upload(8,groups[8]);
-  this.decor=null;this.lastInk='';
+  this.closeup=null;this.decor=null;this.lastInk='';
+ }
+ // Reuse the actual terrain, anchors and custom placements. A separate small
+ // batch avoids clipping the crowns of boundary trees or hiding the front door.
+ courtyard(plot,things){
+  const id=JSON.stringify([plot,things]);
+  if(id===this.closeup)return;
+  const [x,y,w,h]=plot,inside=([a,b])=>a>=x-.5&&a<x+w-.5&&b>=y-.5&&b<y+h-.5;
+  const land=this.land,b=terrainMesh(land,plot);
+  for(const [name,list] of Object.entries(land.plan.anchors)){
+   for(const a of list)if(inside(a))scenery(b,land,name,a);
+  }
+  for(const {p,k} of things)if(inside(p)){
+   scenery(b,land,['maple','gold','sakura','fir','flowers','lamp','bench','house'][k],[...p,[6,4,5,4,2,2,3.5,8][k],6,'#2f8278']);
+  }
+  this.plotMesh=new Float32Array(b.data);this.upload(9,b);this.closeup=id;
  }
  updateObjects(things){
   const id=JSON.stringify(things);if(this.decor===id)return;
@@ -720,19 +756,20 @@ return class IslandView extends IslandLens{
   const resolution=Math.min(ratio,output?4096/Math.max(width,height):2400/Math.max(width,height),this.size*2/Math.max(width,height));
   const w=Math.round(width*resolution),h=Math.round(height*resolution);
   if(c.width!==w||c.height!==h){c.width=w;c.height=h}
-  this.updateObjects(things);
+  if(state.yard){this.courtyard(state.yard,things);layers.splice(0,layers.length,9)}
+  else this.updateObjects(things);
   this.ink(images,flags,relief,numbers,margin,state.survey);
   if(!this.lastInk)return;
   if(eye){
     const [x,y,z]=eye, [tx,ty]=state.gaze||this.land.plan.gaze||this.land.plan.anchors.screen[0];
     const yaw=Math.atan2(tx-x,y-ty);
     const tanX=state.tan||Math.max(.635,.296*width/height);
-    const footing=state.base?Math.max(this.land.at(...state.base),this.land.at(x,y)):this.land.at(x,y);
-    this.streetEye=[x,y,z+(this.land.plan.gaze?Math.max(0,footing):0)];
+    const footing=state.yard?this.land.at(...state.base):state.base?Math.max(this.land.at(...state.base),this.land.at(x,y)):this.land.at(x,y);
+    this.streetEye=state.yard?StrollCamera.frame(this.plotMesh,state,yaw,footing):[x,y,z+(this.land.plan.gaze?Math.max(0,footing):0)];
     this.streetLens=[Math.cos(yaw),Math.sin(yaw),1/tanX,width/(height*tanX)];
   }
   const slope=state.slope||0;
-  this.look=[Math.sin(slope),Math.cos(slope),state.base?1:0,state.evening?1:0];
+  this.look=[Math.sin(slope),Math.cos(slope),state.yard?2:state.base?1:0,state.evening?1:0];
   if(this.software){this.software.render(this,layers,flags,state);return}
   if(eye){
     g.uniform4f(u.strollCam,...this.look);
@@ -764,7 +801,7 @@ return class IslandView extends IslandLens{
     g.bindFramebuffer(g.FRAMEBUFFER,null);this.lit=layers.join();
   }
   g.bindTexture(g.TEXTURE_2D,this.shadow);
-  g.viewport(0,0,w,h);g.clearColor(.4,.8,.84,1);
+  g.viewport(0,0,w,h);if(state.yard)g.clearColor(.943,.949,.899,1);else g.clearColor(.4,.8,.84,1);
   g.clear(g.COLOR_BUFFER_BIT|g.DEPTH_BUFFER_BIT);g.uniform1i(u.shadowPass,false);paint();
  }
 };

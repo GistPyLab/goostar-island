@@ -17,27 +17,29 @@
 <script src="anchors.js?v=island3" defer></script>
 <script src="terrain.js?v=persp1" defer></script>
 <script src="bloom.js?v=load1" defer></script>
-<script src="terrace.js?v=snow36a" defer></script>
+<script src="terrace.js?v=garden36" defer></script>
 <script src="hillside/data.js?v=1" defer></script>
 <script src="hillside/preset.js?v=1" defer></script>
 <script src="forest/layout.js?v=fan1" defer></script>
 <script src="valley/layout.js?v=fan1" defer></script>
-<script src="stroll/scenes.js?v=snow36a" defer></script>
-<script src="stroll/layout.js?v=snow36a" defer></script>
-<script src="stroll/camera.js?v=snow36a" defer></script>
-<script src="stroll/models.js?v=snow36a" defer></script>
-<script src="stroll/ui.js?v=snow36a" defer></script>
-<script src="construction.js?v=snow36a" defer></script>
+<script src="stroll/scenes.js?v=garden36" defer></script>
+<script src="stroll/grounds.js?v=garden36" defer></script>
+<script src="stroll/paving.js?v=garden36" defer></script>
+<script src="stroll/layout.js?v=garden36" defer></script>
+<script src="stroll/camera.js?v=garden36" defer></script>
+<script src="stroll/models.js?v=garden36" defer></script>
+<script src="stroll/ui.js?v=garden36" defer></script>
+<script src="construction.js?v=garden36" defer></script>
 <script src="projection.js?v=persp1" defer></script>
-<script src="software.js?v=snow36a" defer></script>
-<script src="oblique.js?v=snow36a" defer></script>
+<script src="software.js?v=garden36" defer></script>
+<script src="oblique.js?v=garden36" defer></script>
 <script src="locator.js?v=persp1" defer></script>
-<script src="pier.js?v=snow36a" defer></script>
+<script src="pier.js?v=garden36" defer></script>
 <script src="flowers.js?v=petals1" defer></script>
 <script src="guides.js?v=petals1" defer></script>
-<script src="app.js?v=snow36a" defer></script>
+<script src="app.js?v=garden36" defer></script>
 <link rel="stylesheet" href="forest/entry.css?v=fan1">
-<link rel="stylesheet" href="stroll/entry.css?v=snow36a">
+<link rel="stylesheet" href="stroll/entry.css?v=garden36">
 </head>
 <body>
 <svg style="display:none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -101,10 +103,10 @@
     <article class="newMarket hillsideCard forestCard strollCard">
      <a class="terraCard" href="#plan/stroll" aria-label="花市后街 · 沐雪季36景，进入交互布置">
        <img src="stroll/art/23.webp" width="504" height="504" fetchpriority="high" alt="云朵邮局，蓝门与红邮筒的庭院概念图">
-       <div><small>花市后街 · 塔法</small><h3>沐雪季 36 景</h3><p>从车站花车到海岸影院</p><b>进入交互布置 <svg><use href="#chev"/></svg></b></div>
+       <div><small>花市后街 · 塔法 · 大庭院</small><h3>沐雪季 36 景</h3><p>36 座庭院 · 从花车到海岸影院</p><b>进入交互布置 <svg><use href="#chev"/></svg></b></div>
      </a>
-     <a class="courtLink" href="#plan/stroll/s23/eye"><svg><use href="#camera"/></svg>3D 平视 <svg><use href="#chev"/></svg></a>
-     <div class="terraLinks"><a href="#plan/stroll/s01">第一景</a><a href="#plan/stroll/s30/3d">3D 透视</a><a href="#plan/stroll/s01/start">找起点</a></div>
+     <a class="courtLink" href="#plan/stroll/s23/yard"><svg><use href="#camera"/></svg>邮局全院 3D <svg><use href="#chev"/></svg></a>
+     <div class="terraLinks"><a href="#plan/stroll/s23/eye">3D 平视</a><a href="#plan/pocket">原紧凑版</a><a href="#plan/stroll/s01/start">找起点</a></div>
     </article>
     <article class="newMarket hillsideCard forestCard valleyCard">
      <a class="terraCard" href="#plan/valley/15" aria-label="花市后街·开扇谷，进入交互布置">
@@ -472,6 +474,7 @@
    <div class="st-nav"><button data-scene-step="-1" aria-label="上一景">‹</button><select id="stEyePick" aria-label="平视切换小景"></select><button data-scene-step="1" aria-label="下一景">›</button></div>
    <label>后退 <input type="range" id="stBack" min="0" max="5" step=".1" value="0"><output id="stDist"></output></label>
    <label>俯角 <input type="range" id="stTilt" min="-20" max="45" step="1" value="0"><output id="stAngle"></output></label>
+   <button id="stWhole" hidden>全院 3D</button>
    <button id="stStand" title="回到格图 P 点，平视正前方">站回 P 点</button>
    <button id="stReset" title="恢复本景推荐取景">推荐机位</button>
    <button id="stToMap">地图定位</button>
