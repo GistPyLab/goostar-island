@@ -65,10 +65,11 @@ function presets(){
  return a;
 }
 function makePlan(key,court=false,presetOnly=false){
- const parade=key==='parade'||key==='parade77',gardens=parade||key==='stroll'||key==='stroll77',stroll=gardens||key==='pocket'||key==='pocket77';
- const valley=key==='valley'||key==='valley89',forest=stroll||valley||key==='forest'||key==='forest89',lite=key==='parade77'||key==='stroll77'||key==='pocket77'||key==='valley'||key==='hillside77'||key==='forest',hillside=forest||lite||key==='hillside';
+ const ridge=key==='ridge'||key==='ridge77',river=key==='river'||key==='river89';
+ const parade=key==='parade'||key==='parade77',gardens=ridge||parade||key==='stroll'||key==='stroll77',stroll=gardens||key==='pocket'||key==='pocket77';
+ const valley=river||key==='valley'||key==='valley89',forest=stroll||valley||key==='forest'||key==='forest89',lite=key==='ridge77'||key==='river'||key==='parade77'||key==='stroll77'||key==='pocket77'||key==='valley'||key==='hillside77'||key==='forest',hillside=forest||lite||key==='hillside';
  const boxes=forest?ForestPlan.units.filter(o=>o.kind==='farm').sort((a,b)=>a.n-b.n).map(o=>[o.x,o.y,o.w,o.h-(lite&&o.n<2?1:0)]):lite?Bloom.courtBoxes.map(([x,y,w,h],n)=>[x,y,w,n<2?h-1:h]):court?Bloom.courtBoxes:classicBoxes;
- const expanded=hillside||key==='bloom',base=initialIslands[expanded?'tafa':key],title=parade?'沐雪季 36 景 · 原大庭院':gardens?'沐雪季 36 景 · 主题庭院':stroll?'沐雪季 36 景 · 紧凑版':valley?'开扇谷':forest?'森林里的立体花市':hillside?'半山花埠':expanded?'百花溪':key==='tafa'?'塔法':'禾夏对照';
+ const expanded=hillside||key==='bloom',base=initialIslands[expanded?'tafa':key],title=ridge?'沐雪长街 · 36 景':river?'开扇谷 · 水脉花街':parade?'沐雪季 36 景 · 原大庭院':gardens?'沐雪季 36 景 · 主题庭院':stroll?'沐雪季 36 景 · 紧凑版':valley?'开扇谷':forest?'森林里的立体花市':hillside?'半山花埠':expanded?'百花溪':key==='tafa'?'塔法':'禾夏对照';
  const original=base.map.split(',').map(c=>c[0].repeat(Number(c.slice(1)))).join('');
  const corners=new Set(base.edge);
  const store='goostar.terrace.v1.'+(stroll?Stroll.saveKey(key):key)+(court?'.court':'');
@@ -93,14 +94,14 @@ function makePlan(key,court=false,presetOnly=false){
  ['果树小径',118,78,5.3,'从家门前顺路逛一排果树，低处留出采摘空间。树冠大小以游戏为准。']
  ];
  const baseline=expanded?Bloom.design(original,presets(),new Set(roads),zones,id,fixed,court):null;
- const blueprint=stroll?Stroll.design(zones,lite,gardens,parade):valley?Valley.design(zones,lite):forest?Forest.design(zones,lite):hillside?Hillside.design(zones,lite):baseline;
+ const blueprint=stroll?Stroll.design(zones,lite,gardens,parade,ridge):river?RiverValley.design(zones,lite):valley?Valley.design(zones,lite):forest?Forest.design(zones,lite):hillside?Hillside.design(zones,lite):baseline;
  const planned=blueprint?.ground||original,planRoads=blueprint?.roads||roads;
  const references=[
   {id:'south',p:A,name:'A · 平台南沿外第一格',hint:'面对友邻中心，找到平台南沿正中。中线夹在两格时选偏东的一格，外侧第一整格平地算 0。'},
   {id:'pier',p:B,name:'B · 车站上岸',hint:'从车站木栈桥向北，对准中线，草地边缘第一格算 0。'},
   ...[1,2,3,6].map(i=>({id:'z'+i,p:zones[i].slice(1,3),name:zones[i][0]+'（已定）',hint:zones[i][4]}))];
  if(valley)references.push({id:'lake',p:[40,46],name:'渔湖坡顶 · P31',hint:'从南往北登上渔湖坡，按左侧坡道走。坡顶外第一整格算 0，向北 8 格到入谷阶脚，再走 3 格到白花口。'});
- const album=stroll?Stroll.list({gardens,parade}):[];
+ const album=stroll?Stroll.list({gardens,parade,ridge}):[];
  if(stroll)references.push(...album.map(Stroll.landmark));
  const photoBase=p=>album.find(s=>s.p[0]===p[0]&&s.p[1]===p[1]);
  const defaultBase=p=>(stroll&&photoBase(p)?'s'+photoBase(p).i:null)||(valley&&Valley.inside(...p)&&!(p[0]===40&&p[1]===46)?'lake':({...(hillside?{21:'z3',25:'z3',28:'z6'}:{}),2:'z1',3:'z2',4:'z3',7:'pier',9:'pier',12:'z3'})[zones.findIndex(z=>z[1]===p[0]&&z[2]===p[1])]||'south');
@@ -353,7 +354,7 @@ function makePlan(key,court=false,presetOnly=false){
    zones[12][4]='从田口往'+offset(farms[3].x,farms[3].y)+'种丰硕，往'+offset(farms[4].x,farms[4].y)+'种奇异。每块 2 × 2，按左上角定位。';
   }else zones[3][4]='灶前向东 9 格到田口。由田口往'+offset(field.x,field.y)+'是日用田第一株。同种田从田口往'+offset(side.x,side.y)+'起，向右 6 列、向下 3 行。';
   references.find(r=>r.id==='z3').hint=zones[3][4];
-  data={court,parade,gardens,stroll,forest,valley,hillside,lite,expanded,earthCells,original,raw:raw.join(''),levels,cost,used:new Map(),doors:new Map(),issues:[],farms,side,units:state.units,
+  data={river,ridge,court,parade,gardens,stroll,forest,valley,hillside,lite,expanded,earthCells,original,raw:raw.join(''),levels,cost,used:new Map(),doors:new Map(),issues:[],farms,side,units:state.units,
     props:new Set(personal.map(t=>id(...t.p))),version:++version,anchors:{house:[[88,67.5,11,8,'#31746b','友邻中心']],seedling:[],stall:[],bridge:[],ramp:[],lamp:[],bench:[],stove:[],leaf:[],pine:[],sakura:[],gold:[],flowers:[]},
     gaze:forest?[72,78]:hillside?[72,77]:[72,90],camera:forest?[70,93]:hillside?[71,93]:[72,96],roads:paths,field,boxes,key,changed:Object.keys(state.edits).map(Number)};
   state.units.forEach((o,j)=>{
@@ -579,7 +580,7 @@ function makePlan(key,court=false,presetOnly=false){
   const withNew=personal.filter(t=>id(...t.p)!==i).concat({p,k});
   return limitReason(budget(data.farms,state.units,withNew));
  }
- return {parade,gardens,stroll,setPiece,audit:(dx,dy)=>budget(model().farms,state.units,personal,dx,dy),court,forest,valley,hillside,lite,expanded,key,title,zones,A,B,references,defaultBase,width:W,height:H,door,model,simulate,apply,hints,extra,adaptLegacyFarm,
+ return {river,ridge,parade,gardens,stroll,setPiece,audit:(dx,dy)=>budget(model().farms,state.units,personal,dx,dy),court,forest,valley,hillside,lite,expanded,key,title,zones,A,B,references,defaultBase,width:W,height:H,door,model,simulate,apply,hints,extra,adaptLegacyFarm,
   layer:(i,canvas)=>paint(i,canvas,model()),undo(){if(history.length){state=history.pop();save()}},
   undoable:()=>history.length,saved:()=>canSave,edited:()=>model().earthCells,
   setProps(things){
@@ -600,7 +601,7 @@ function paint(index,canvas,m){
  function text(s,x,y,sz,c='#194b46'){g.fillStyle=c;g.font='bold '+sz+'px "Microsoft YaHei",sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(s,x,y)}
  function pivot(x,y,rot,fn){g.save();g.translate(x,y);g.rotate(rot*Math.PI/2);fn();g.restore()}
  if(index===0){
-  const colors=m.hillside?['#c4e5c6','#dae59d','#92c986','#40977b','#87baa0','#75a997','#619991','#558785','#426f78']:['#f4e6bc','#dce3b0','#c3dcae','#a5c9a0','#87baa0','#75a997','#619991','#558785','#426f78'];
+  const colors=m.ridge?['#ebe3c5','#cedfac','#93b994','#538c80','#87baa0','#75a997','#619991','#558785','#426f78']:m.hillside?['#c4e5c6','#dae59d','#92c986','#40977b','#87baa0','#75a997','#619991','#558785','#426f78']:['#f4e6bc','#dce3b0','#c3dcae','#a5c9a0','#87baa0','#75a997','#619991','#558785','#426f78'];
   const at=(x,y)=>m.raw[id(x,y)],color=(v,x,y)=>v==='X'?'#83cfd7':v==='B'?'#f8db9f':v==='W'?['#4bafc0','#329eb4','#3392ae'][Math.min(2,m.levels[id(x,y)])]:colors[+v];
   for(let y=0;y<H;y++)for(let x=0;x<W;x++){
    const v=at(x,y);
@@ -619,9 +620,9 @@ function paint(index,canvas,m){
   rect(31.6,123.5,5.8,14.5,'#b47a50');rect(26.5,133.5,16,6,'#b47a50',.3);text('车站',34,136,1.8,'#fff9dc');
  }
  if(index===1){
-  if(m.expanded)Bloom.paving(m,{rect,dot});
+  if(m.expanded&&!m.ridge&&!m.river)Bloom.paving(m,{rect,dot});
   // A continuous brick rim and half-width paths between beds.
-  for(const inset of [0,.07])for(const j of roads){
+  if(!m.ridge&&!m.river)for(const inset of [0,.07])for(const j of roads){
    const [x,y]=xy(j),south=m.court&&x>=73&&x<=124&&y>=93&&y<=107;
    const narrow=south&&x===113&&y>93&&y<107;
    const cross=south&&((y===100&&x>113&&x<124)||(y===101&&x>73&&x<103&&x!==88));
@@ -629,7 +630,8 @@ function paint(index,canvas,m){
    const rim=south&&(x===73||x===124||x===103||y===93||y===107);
    rect(x-.5+dx,y-.5+dy,1-2*dx,1-2*dy,inset?(rim?'#efbc83':'#ffe5ac'):rim?'#b7754d':'#c59461',inset?.08:0);
   }
-  for(const [x,y] of [[95,93],[107,93],[110,87],[104,81],[101,87],[83,93],[77,93],[52,110]])rect(x-.44,y-.44,.88,.88,'#9e6e52',.1);
+  if(!m.ridge&&!m.river)for(const [x,y] of [[95,93],[107,93],[110,87],[104,81],[101,87],[83,93],[77,93],[52,110]])rect(x-.44,y-.44,.88,.88,'#9e6e52',.1);
+  if(m.ridge||m.river)StreetSurface.paint(g,m);
   if(m.gardens)GardenPaving.paint(g,m);
   for(const o of m.units)if(o.kind==='bridge'||o.kind==='ramp'){
    const [x,y]=centre(o),b=o.kind==='bridge',r=b?(o.orient?0:1):o.rot;

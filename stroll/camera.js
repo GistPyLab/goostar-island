@@ -17,16 +17,31 @@ const StrollCamera=(()=>{
   [1.56,15,.81,121.6,104.79,2.05,-1.64],[1,16,.86,102.77,89.13,2],[.2,24,.88,90.24,96.8,2.29,-1.13],
   [1.41,10,.78,85.69,114.38,1.79,.58],[2,12,1,104.64,114.9,1.9],[1.56,6,.93,63,118,1.72]
  ];
- // The cutaway follows the true parcel edges. Fit by the projected width AND
- // depth so the same controls work for long waterside gardens and square courts.
- function pose(s,side,back,tilt,width,height,h,whole=false){
+ // The street cutaways share the same map, centring adjacent steps and
+ // shorelines. Insets (west, north, east, south) leave room for whole houses
+ // on the neighbouring bench, with less foreground on steep sections.
+ const verges=[
+  [5,7,5,3],[5,5,5,5],[5,8,6,3],[5,5,5,4],[5,5,4,5],[5,5,5,6],
+  [5,5,5,3],[9,7,5,6],[3,6,3,4],[7,6,4,4],[6,4,4,5],[5,6,3,5],
+  [3,5,3,3],[5,5,7,5],[8,5,3,5],[4,8,5,2],[6,5,7,3],[2,5,5,3],
+  [3,6,3,6],[7,5,5,3],[5,6,4,6],[3,2,2,5],[5,4,4,3],[3,5,5,4],
+  [3,6,5,4],[5,5,5,5],[4,5,5,5],[4,6,5,4],[5,4,5,5],[4,4,5,7],
+  [4,5,5,6],[4,5,6,5],[8,5,5,5],[5,5,5,4],[5,5,5,4],[5,5,5,4]
+ ];
+ function streetPlot(s){
+   const [x,y,w,h]=s.plot,[l,t,r,b]=verges[s.i];
+   return [x-l,y-t,w+l+r,h+t+b]
+ }
+ const streetPitch=s=>Math.max(39,Math.min(49,s.pitch||43));
+ const angle=(s,street)=>street?((s.angle<0||s.angle==null)?-1:1)*Math.max(.185,Math.abs(s.angle||0)):(s.angle??-.055);
+ function pose(s,side,back,tilt,width,height,h,whole=false,street=false){
   if(s.plot){
    const slope=tilt*Math.PI/180,aspect=width/height;
    if(whole){
-    const [x,y,w,d]=s.plot,cx=x+(w-1)/2,cy=y+(d-1)/2;
-    const a=side*.115+(s.angle??-.055),tan=Math.min(.465,.29*aspect);
+    const plot=street?streetPlot(s):s.plot,[x,y,w,d]=plot,cx=x+(w-1)/2,cy=y+(d-1)/2;
+    const a=side*.115+angle(s,street),tan=Math.min(.465,.29*aspect);
     // The renderer fits the view to the live, possibly edited, mesh in frame().
-    return {eye:[cx-Math.sin(a),cy+Math.cos(a),h],gaze:[cx,cy],base:s.p,yard:s.plot,slope,tan,back,lift:h-1.45};
+    return {eye:[cx-Math.sin(a),cy+Math.cos(a),h],gaze:[cx,cy],base:s.p,yard:plot,slope,tan,back,lift:h-1.45};
    }
    const [x,y]=s.p,[tx,ty]=s.b,dx=tx-x,dy=ty-y,L=Math.hypot(dx,dy)||1;
    const eye=[x-(dx*back+dy*side)/L,y+(dx*side-dy*back)/L,h];
@@ -70,6 +85,16 @@ const StrollCamera=(()=>{
   [1.6,13,2,0],[1.4,12,2.05,0],[2.8,19,2.35,0],[1.45,14,2.1,0],
   [.6,15,2,0],[.4,13,2.1,1.4],[.2,14,1.95,0],[.4,12,2,0]
  ];
- return {poses,pose,frame,steps,portraits};
+ // Ridges change the sight line. Use the second landing at the chess
+ // garden, look across the teahouse steps and stay above the balloon lane.
+ const hillPortraits=portraits.slice();
+ for(const [n,...view] of [
+  [2,0,7,2.25,-.6],[3,1.8,18,2.25,-1.5],[7,1,20,2.1,-3],
+  [13,1,6,2.2,1.2],[16,.7,11,2.3,-.5],[19,2,2,2.2,.36],
+  [21,.4,10,2.25,1.3],[22,2.3,-4,2.3,-.6],[24,1.3,-1,2.3,.5],
+  [27,2.6,8,2.25,.7],[28,1.6,22,2.25,-2.4],[34,1,6,2.15,.5],
+  [35,.8,6,2.2,0],[36,1,6,2.3,0]
+ ])hillPortraits[n-1]=view;
+ return {poses,pose,frame,steps,portraits,hillPortraits,angle,streetPitch};
 })();
 

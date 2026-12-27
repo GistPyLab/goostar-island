@@ -156,3 +156,17 @@
 @media(max-width:680px){#stPhotos .st-caption{display:none}.st-scope{gap:7px}}
 #strollPanel #stWorst{display:block;padding:7px 9px;width:100%;background:#226f66;color:white;border-radius:8px;font-weight:700;margin-top:8px}
 #strollPanel #stWorst[aria-pressed=true]{background:#9b411f}
+#stCamera #stSurround{border:1px solid #91c5b6;color:#155047;background:#dbefe6}
+#stCamera:has(#stSurround:not([hidden])){gap:8px}
+@media(max-width:1100px){
+ #stCamera:has(#stSurround:not([hidden])) button:not(.st-nav button){padding-inline:6px}
+}
+@media(max-width:680px){
+ #stCamera:has(#stSurround:not([hidden])){gap:5px;padding-inline:7px}
+ #stCamera:has(#stSurround:not([hidden])) button:not(.st-nav button){padding-inline:3px}
+}
+#stPhotos .streetStrip{display:block;position:relative;width:100%;margin:12px 0 18px;padding:0;overflow:hidden;border-radius:16px;background:#cedcac}
+.streetStrip img{width:100%;display:block;aspect-ratio:3.2;object-fit:cover}
+.streetStrip span{position:absolute;right:12px;bottom:12px;font-weight:650;background:#163d39eb;color:#fffce8;padding:8px 15px;border-radius:28px}
+#strollPanel .st-district{display:block;width:100%;background:#e8f0de;color:#265c4b;border-radius:10px;padding:7px;font-size:13px;font-weight:bold;margin:6px 0}
+@media(max-width:600px){.streetStrip img{aspect-ratio:2.45}.streetStrip span{font-size:11px;right:6px;bottom:5px;padding:4px 8px}}

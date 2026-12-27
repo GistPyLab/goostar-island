@@ -6,23 +6,30 @@ function createPierCamera(canvas,render,restore){
  const dialog=$('#pier'),frame=$('#pierFrame'),slide=$('#pierSlide'),height=$('#pierHeight');
  const play=$('#pierPlay'),reveal=$('#pierReveal'),extras=$('#pierThings'),save=$('#pierSave');
  const stops=Array.from(dialog.querySelectorAll('[data-stop]'));
- let cx,cy,title,shot=null,whole=false;
+ let cx,cy,title,shot=null,whole=false,ridge=false,street=true;
+ const surround=document.createElement('button');
+ surround.id='stSurround';surround.type='button';surround.hidden=true;
+ $('#stWhole').after(surround);
  const rail=$('#stCamera'),back=$('#stBack'),tilt=$('#stTilt');
  function resetShot(){
   if(!shot)return;
   if(!whole&&shot.unique){
-    const [d,a,h,u]=StrollCamera.portraits[shot.i];
+    const [d,a,h,u]=(ridge?StrollCamera.hillPortraits:StrollCamera.portraits)[shot.i];
     back.value=d;tilt.value=a;height.value=h;manual(u);return
   }
-  const preset=whole?[0,shot.pitch||39]:shot.plot?[StrollCamera.steps[shot.i],shot.i===27?22:7,0,0,0,1.85]:StrollCamera.poses[shot.i];
+  const preset=whole?[0,ridge&&street?StrollCamera.streetPitch(shot):shot.pitch||39]:shot.plot?[StrollCamera.steps[shot.i],shot.i===27?22:7,0,0,0,1.85]:StrollCamera.poses[shot.i];
   [back.value,tilt.value]=preset;
   height.value=preset[5]??height.defaultValue;manual(preset[6]||0)
  }
  function configure(scene,planName){
    shot=scene;title=planName;
    whole=!!(whole&&shot?.plot);
+   ridge=!!(shot?.plot&&typeof RidgePlots!=='undefined'&&Stroll.ridge?.[shot.i]===shot);
+   surround.hidden=!whole||!ridge;
+   surround.textContent=street?'单院看':'连街看';
+   surround.title=street?'只看这座院子':'把山坡、街巷和邻院一起放进画面';
    $('#stWhole').hidden=!shot?.plot;
-   $('#stWhole').textContent=whole?'进院平视':'全院 3D';
+   $('#stWhole').textContent=whole?'进院平视':ridge&&street?'连街 3D':'全院 3D';
    back.min=whole?-5:0;
    back.parentNode.firstChild.textContent=whole?'远近 ':'后退 ';
    tilt.min=whole?23:-20;tilt.max=whole?72:45;
@@ -30,10 +37,10 @@ function createPierCamera(canvas,render,restore){
    dialog.classList.toggle('inStroll',!!shot);
    rail.hidden=!shot;
    if(shot){
-    $('#pierTitle').lastChild.textContent=whole?'全院 3D':'3D 平视';
+    $('#pierTitle').lastChild.textContent=whole?(ridge&&street?'连街 3D':'全院 3D'):'3D 平视';
     $('#stEyePick').value=String(shot.i);
     frame.setAttribute('aria-label',Stroll.label(shot)+(whole?'全院，拖动转动庭院':'平视，左右拖动切换机位'));
-    $('.pier-foot p').textContent=whole?shot.plot.slice(2).join(' × ')+' 格　'+shot.rooms+'　·　拖动旋转看全院':shot.lens;
+    $('.pier-foot p').textContent=whole?(ridge&&street?'山街与邻院　·　'+shot.rooms+'　·　拖动旋转看高差':shot.plot.slice(2).join(' × ')+' 格　'+shot.rooms+'　·　拖动旋转看全院'):shot.lens;
     resetShot();
    }
  }
@@ -45,6 +52,7 @@ function createPierCamera(canvas,render,restore){
    history.replaceState(null,'',hash);configure(shot,title)
  }
  $('#stWhole').onclick=flip;
+ surround.onclick=()=>{street=!street;configure(shot,title)};
  $('#stStand').onclick=()=>{if(whole)flip();back.value=tilt.value=0;height.value=height.defaultValue;manual(0)};
  const reduce=matchMedia('(prefers-reduced-motion: reduce)');
  const clamp=x=>Math.max(-4,Math.min(4,x));
@@ -53,11 +61,11 @@ function createPierCamera(canvas,render,restore){
  function camera(){
    return {width:frame.clientWidth,height:frame.clientHeight,eye:[cx+x,cy,+height.value],
      removeScreen:remove,showExtras:extras.checked,
-     ...(shot?StrollCamera.pose(shot,x,+back.value,+tilt.value,frame.clientWidth,frame.clientHeight,+height.value,whole):{})};
+     ...(shot?StrollCamera.pose(shot,x,+back.value,+tilt.value,frame.clientWidth,frame.clientHeight,+height.value,whole,ridge&&street):{})};
  }
  function labels(){
    if(shot){$('#stDist').textContent=(+back.value).toFixed(1)+' 格';$('#stAngle').textContent=tilt.value+'°'}
-   const side=whole?'转角 '+Math.round((x*.115+(shot.angle??-.055))*180/Math.PI)+'°':Math.abs(x)<.025?'中机位':(shot?(x<0?'左移 ':'右移 '):(x<0?'向西 ':'向东 '))+Math.abs(Number(x.toFixed(2)))+' 格';
+   const side=whole?'转角 '+Math.round((x*.115+StrollCamera.angle(shot,ridge&&street))*180/Math.PI)+'°':Math.abs(x)<.025?'中机位':(shot?(x<0?'左移 ':'右移 '):(x<0?'向西 ':'向东 '))+Math.abs(Number(x.toFixed(2)))+' 格';
    slide.value=x;
    slide.setAttribute('aria-valuetext',side);
    $('#pierPosition').textContent=side;
@@ -150,7 +158,7 @@ function createPierCamera(canvas,render,restore){
      const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
      if(!blob)throw Error('snapshot');
      const a=document.createElement('a');
-     a.href=URL.createObjectURL(blob);a.download=title+(whole?'-全院-':reveal.hidden?'-平视-':'-候船亭-')+label+'.png';
+     a.href=URL.createObjectURL(blob);a.download=title+(whole?(ridge&&street?'-连街-':'-全院-'):reveal.hidden?'-平视-':'-候船亭-')+label+'.png';
      dialog.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
    }catch{
      save.title='导出未完成，请重试';save.querySelector('span').textContent='重新保存';
@@ -187,7 +195,7 @@ function createPierCamera(canvas,render,restore){
    },
    openAt(offset,hasExtras,center,planName,scene=null,wide=false){
      if(dialog.open)return;
-     [cx,cy]=center;whole=wide;configure(scene,planName);
+     [cx,cy]=center;whole=wide;street=true;configure(scene,planName);
      if(!shot)x=clamp(offset);
      remove=false;
      extras.parentElement.hidden=!hasExtras;extras.checked=true;

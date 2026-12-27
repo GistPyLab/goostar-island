@@ -107,21 +107,23 @@ function createStrollPanel(api){
  function heart(s){return '<button class="st-fav" data-star="'+s.i+'" aria-label="收藏 '+s.title+'" aria-pressed="'+star.has(s.i)+'">'+(star.has(s.i)?'♥':'♡')+'</button>'}
  const photo=s=>'<img loading="lazy" src="'+art(s)+'" alt="'+s.title+' · 概念图" width="504" height="504">';
  const button=(s,eye=false,text='定位')=>'<button class="'+(eye?'st-main':'')+'" data-goto="'+s.i+'" '+(eye?'data-eye':'')+'>'+text+'</button>';
- const whole=(s,text='全院 3D')=>s.plot?'<button data-goto="'+s.i+'" data-yard>'+text+'</button>':'';
+ const whole=(s,text='全院 3D')=>s.plot?'<button data-goto="'+s.i+'" data-yard>'+(plan.ridge&&text==='全院 3D'?'连街 3D':text)+'</button>':'';
  const size=s=>s.plot?s.plot[2]+' × '+s.plot[3]+' 格':'';
  // Six sheets exported from the same clean 89-cell plan. Edits are visible
  // in the live 3D renderer, never baked into these shared album thumbnails.
- const thumbnail=s=>!s.plot?photo(s):'<span role="img" class="st-plot" aria-label="'+label(s)+' 预设全院" style="background-image:url(stroll/'+(plan.parade?'plots':'venues')+'/'+(1+Math.floor(s.i/6))+'.webp);background-position:'+s.i%3*50+'% '+(s.i%6<3?0:100)+'%"></span>';
+ const thumbnail=s=>!s.plot?photo(s):'<span role="img" class="st-plot" aria-label="'+label(s)+' 预设全院" style="background-image:url(stroll/'+(plan.ridge?'hills':plan.parade?'plots':'venues')+'/'+(1+Math.floor(s.i/6))+'.webp);background-position:'+s.i%3*50+'% '+(s.i%6<3?0:100)+'%"></span>';
  function gallery(){
   photos.classList.toggle('st-yards',plan.gardens);
-  $('#strollTitle').textContent=plan.parade?'沐雪季 36 景 · 原大庭院':plan.gardens?'沐雪季 36 景 · 主题庭院':'花市后街 · 沐雪季 36 景';
+  $('#strollTitle').textContent=plan.ridge?'沐雪长街 36 景 · 山街版':plan.parade?'沐雪季 36 景 · 原大庭院':plan.gardens?'沐雪季 36 景 · 主题庭院':'花市后街 · 沐雪季 36 景';
   const key=search.value.replace(/\s/g,'');
   $('#stStar').textContent='♥ '+star.size;$('#stStar').setAttribute('aria-pressed',onlyStar);
   photos.innerHTML=chapters.map(([name,_,time,text,color],g)=>{
    if(group.value!==''&&+group.value!==g)return '';
    const list=scenes.slice(g*6,g*6+6).filter(s=>(!onlyStar||star.has(s.i))&&[label(s),s.anchor,s.story,s.rooms||'',...s.props.map(o=>o[0])].join('').replace(/\s/g,'').includes(key));
    if(!list.length)return '';
-   return '<section style="--spot:'+color+'"><h3>'+time+'　'+name+'</h3><p>'+text+'</p><div class="st-grid">'+list.map(s=>
+   const [title,intro]=plan.ridge?SnowStreets[g]:[name,text];
+   const strip=plan.ridge&&!key&&!onlyStar?'<button class="streetStrip" data-street="'+g+'"><img src="stroll/hills/p'+g+'.webp" loading="lazy" alt="'+title+' 街景"><span>看整段街区 3D　›</span></button>':'';
+   return '<section style="--spot:'+color+'"><h3>'+time+'　'+title+'</h3><p>'+intro+'</p>'+strip+'<div class="st-grid">'+list.map(s=>
     '<article><button class="st-image" title="查看庭院与布置说明" data-large="'+s.i+'">'+thumbnail(s)+'<strong>'+label(s)+(s.plot?'<small>'+size(s)+'</small>':'')+'</strong>'+(s.plot&&!plan.parade?'<span class="st-caption">'+s.rooms.split('·').join('　·　')+'</span>':'')+'</button>'+heart(s)+
     '<div>'+button(s)+whole(s,'全院 3D')+button(s,true,s.plot?'平视':'3D 平视')+'</div></article>').join('')+'</div></section>'
   }).join('')||'<p class="st-empty">没有匹配的庭院。<button data-clear>查看全部 36 景</button></p>';
@@ -131,14 +133,14 @@ function createStrollPanel(api){
    gallery();if(!book.open)book.showModal()
  }
  book.addEventListener('close',()=>{
-   if(!book.open&&/^#plan\/(?:stroll|parade)(?:77)?\/album$/.test(location.hash))history.replaceState(null,'',location.hash.slice(0,-6));
+   if(!book.open&&/^#plan\/(?:ridge|stroll|parade)(?:77)?\/album$/.test(location.hash))history.replaceState(null,'',location.hash.slice(0,-6));
  });
  function close(){details.close();book.close()}
  group.onchange=search.oninput=()=>{gallery();photos.scrollTop=0};
  $('#stStar').onclick=()=>{onlyStar=!onlyStar;gallery()};
  function large(s){
-   $('#stFullTitle').textContent=label(s)+(s.unique?' · 预设全院':' · 概念图');
-   $('#stDetailBody').innerHTML=(s.unique?thumbnail(s):photo(s))+'<div><b>'+s.anchor+(s.plot?' · '+size(s):'')+'</b><p>'+s.story+'</p><p>'+s.lens+'</p><p class="st-mute">'+(s.unique?'全院图取自 89 格农田预设。点全院 3D 看当前布置。门面与铺地图案为示意。':'AI 概念图供配色和取景参考。实际预览使用布置图中的地形和简化模型。')+'</p><div class="st-actions">'+button(s,false,'地图定位')+whole(s)+button(s,true,'3D 平视')+'</div></div>';
+   $('#stFullTitle').textContent=label(s)+(plan.ridge?' · 山街版':s.unique?' · 预设全院':' · 概念图');
+   $('#stDetailBody').innerHTML=(plan.ridge||s.unique?thumbnail(s):photo(s))+'<div><b>'+s.anchor+(s.plot?' · '+size(s):'')+'</b><p>'+s.story+'</p><p>'+s.lens+'</p><p class="st-mute">'+(plan.ridge?'预览取自 89 格农田预设。进连街 3D 看当前布置，可切换单院。门面与铺地图案为示意。':s.unique?'全院图取自 89 格农田预设。点全院 3D 看当前布置。门面与铺地图案为示意。':'AI 概念图供配色和取景参考。实际预览使用布置图中的地形和简化模型。')+'</p><div class="st-actions">'+button(s,false,'地图定位')+whole(s)+button(s,true,'3D 平视')+'</div></div>';
    if(!details.open)details.showModal();
  }
  function display(planNow,i){
@@ -154,7 +156,7 @@ function createStrollPanel(api){
   const ref=shot?chapter(s)[0]+' · '+s.anchor:'塔法 · '+(plan.lite?77:89)+' 格田园';
   const galleryBar='<div class="st-head"><button id="stBrowse">36 景相册 ›</button><button id="stPinsToggle" aria-pressed="'+showPins+'">'+(showPins?'隐藏':'显示')+'机位</button><button id="stAll">全岛</button></div>';
   const newer=plan.gardens&&!plan.parade;
-  const versions=[['stroll','主题版'],['parade','原大庭院'],['pocket','紧凑版']];
+  const versions=[['ridge','山街版'],['stroll','主题版'],['parade','原大庭院'],['pocket','紧凑版']];
   const stat=shot&&s.plot?size(s)+' · '+s.plot[2]*s.plot[3]+' 格':(plan.lite?77:89)+' 格农田';
   const switcher='<div class="st-scope"><span>'+stat+'</span><span>'+versions.map(([id,name])=>{
    const key=id+(plan.lite?'77':'');
@@ -168,9 +170,9 @@ function createStrollPanel(api){
   const corners=s.plot&&shot?'<div class="st-corners">'+[0,1].map((j)=>'<button data-corner="'+j+'">'+(j?'② ':'① ')+s.rooms.split('·')[j*2]+'</button>').join('')+'</div>':'';
   panel.innerHTML=galleryBar+
    '<div class="st-nav"><button id="stPrev" aria-label="上一景">‹</button><select id="stPick" aria-label="选择小场景"><option value="">选择小场景 · 全岛 36 景</option>'+opts+'</select><button id="stNext" aria-label="下一景">›</button></div>'+
-   switcher+(shot?'<div class="st-current"><button class="st-cover" data-large="'+s.i+'">'+(s.unique?thumbnail(s):photo(s)+'<span>概念图</span>')+'</button><div><strong>'+ref+'</strong><p>'+s.story+'</p></div>'+heart(s)+'</div>':
-    '<div class="st-first"><h3>从第一束花，走到海边散场</h3><p>'+(newer?'沿唱纹跳支舞，拐进书架后找雪怪，再去茶湾听水声。35 座新庭院和原来的云朵邮局都能切到平视。':plan.gardens?'点景号看院界，进全院 3D 看布局。试试 23 号云朵邮局的茶庭、秋千和写信角。':'点地图上的景号，或从相册选一处小景。')+'</p><div>'+(newer?[7,8,15,22,25,33]:[0,8,14,22,29,35]).map(j=>button(scenes[j],false,(newer?thumbnail(scenes[j]):photo(scenes[j]))+'<span>'+num(j)+'</span>')).join('')+'</div></div>')+
-   '<div class="st-actions">'+button(s,false,shot?(s.plot?'定位全院':'定位 P 点'):'从车站出发')+whole(shot?s:scenes[newer?7:22],shot?'全院 3D':newer?'唱片庭 3D':'邮局全院')+button(s,true,shot?'3D 平视':'第一景平视')+'</div>'+balance+corners+tour+
+   switcher+(shot&&plan.ridge?'<button class="st-district" data-street="'+Math.floor(s.i/6)+'">'+SnowStreets[Math.floor(s.i/6)][0]+' · 看整段街区 3D ›</button>':'')+(shot?'<div class="st-current"><button class="st-cover" data-large="'+s.i+'">'+(plan.ridge||s.unique?thumbnail(s):photo(s)+'<span>概念图</span>')+'</button><div><strong>'+ref+'</strong><p>'+s.story+'</p></div>'+heart(s)+'</div>':
+    '<div class="st-first"><h3>从第一束花，走到海边散场</h3><p>'+(plan.ridge?'先沿坡道走到唱片庭，循水声找花瀑。打开连街 3D 看邻院的高差，再选单院看摆件。':newer?'沿唱纹跳支舞，拐进书架后找雪怪，再去茶湾听水声。35 座新庭院和原来的云朵邮局都能切到平视。':plan.gardens?'点景号看院界，进全院 3D 看布局。试试 23 号云朵邮局的茶庭、秋千和写信角。':'点地图上的景号，或从相册选一处小景。')+'</p><div>'+(newer?[7,8,15,22,25,33]:[0,8,14,22,29,35]).map(j=>button(scenes[j],false,(newer?thumbnail(scenes[j]):photo(scenes[j]))+'<span>'+num(j)+'</span>')).join('')+'</div></div>')+
+   '<div class="st-actions">'+button(s,false,shot?(s.plot?'定位全院':'定位 P 点'):'从车站出发')+whole(shot?s:scenes[newer?7:22],shot?'全院 3D':plan.ridge?'连街 3D':newer?'唱片庭 3D':'邮局全院')+button(s,true,shot?'3D 平视':'第一景平视')+'</div>'+balance+corners+tour+
    (shot?'<p class="st-guide"><b>从 '+s.anchor+' 出发</b><br>'+leg(s.toCam)+' 到 P 点。'+s.lens+'</p>'+
    (!s.plot&&(s.i===13||s.i===23)?'<p class="st-guide">'+(s.i===13?'先把两座花架脚下各垫高一层，接平右侧小路。':'先把流水台和旁边盆栽脚下各垫高一层，接平南侧苔石。')+'</p>':'')+
    '<div class="st-actions"><button id="stStart">找起点</button><button id="stPath">到下一景 · '+s.dist+' 格</button></div>'+
@@ -250,6 +252,7 @@ function createStrollPanel(api){
    peak=null;const btn=$('#stWorst');
    if(btn){btn.textContent='在图上查看本景峰值范围';btn.setAttribute('aria-pressed','false')}
   }
+  if(d.street!=null){close();const [,,n,area]=SnowStreets[+d.street];showPins=false;api.go(scenes[n-1]);api.street(area);return}
   if(d.goto!=null){close();showPins=true;api.go(scenes[+d.goto],d.yard!=null?'yard':d.eye!=null);return}
   if(d.corner!=null&&shot?.plot){
    mark=0;showPins=true;sync();api.focus(shot.stops[+d.corner]);return;

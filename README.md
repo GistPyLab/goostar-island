@@ -2,6 +2,15 @@
 
 [全部布局](https://gistpylab.github.io/goostar-island/)　·　[花市后街 · 百花溪](https://gistpylab.github.io/goostar-island/#plan/bloom)　·　[花市后街 · 塔法](https://gistpylab.github.io/goostar-island/#plan/tafa)　·　[花市后街原版](https://gistpylab.github.io/goostar-island/#plan/market)　·　[等鲸眨眼](https://gistpylab.github.io/goostar-island/#plan/whale)　·　[双瀑天门](https://gistpylab.github.io/goostar-island/#plan)　·　[梅隐雪泉乡](https://gistpylab.github.io/goostar-island/#plan/plum)　·　[六芒萤雪谷](https://gistpylab.github.io/goostar-island/#plan/crystal)　·　[抱抱熊拼布镇](https://gistpylab.github.io/goostar-island/#plan/bear)　·　[弦月灯港](https://gistpylab.github.io/goostar-island/#plan/moon)
 
+## 花市后街 · 两条沿坡游线
+
+[沐雪长街全岛图](https://gistpylab.github.io/goostar-island/#plan/ridge) · [六段山街和 36 院](https://gistpylab.github.io/goostar-island/#plan/ridge/album) · [开扇谷 · 水脉花街](https://gistpylab.github.io/goostar-island/#plan/river/30/3d) · [双袖潭平视](https://gistpylab.github.io/goostar-island/#plan/river/30/eye)
+
+- 山街版沿潮埠花坡、隔溪两街、花扇岭、雪顶邻里、一湾三席和南岸散场串起 36 院。先点相册横幅看整段街，再从院内的「连街 3D」切换到「单院看」。院界共 5,785 格。云朵邮局保留原来的平院，其余 35 院各有至少两层可从车站步行到达的空地。增加 15 段石阶和 28 段简木斜坡。按预设顺序，36 段院间路线合计从 1,288 格缩短到 1,048 格，不含停留点间绕行。
+- 水脉花街保留西北 31 × 31 格的开扇谷。西溪串起白花口、染溪台、双袖潭、白鹭汀，东泉从果园落向茶湾。由南街上层望向贝壳剧场，绕木场桥到松果弯。地图的「七段游线」可选路口，定位后点平视。
+- 两套方案分别有 77 格和 89 格菜园，存档与原方案分开。山街版两档预设负荷峰值均为 8,275，平移 16 × 16 格分区的全部 256 种偏移后最高 9,450。水脉花街两档分别为 6,775 和 6,950，偏移后最高分别为 8,550 和 9,000。估算包含相邻庭院，手动增补物件后需复查。实际负荷、坡口吸附和桥头留地以游戏内为准。
+- 在仓库根目录运行 `node tests/ridge.test.cjs` 和 `node tests/river.test.cjs` 可复查地形、步行连通性、机位、分区负荷与存档隔离。
+
 ## 花市后街 · 沐雪季 36 景
 
 [36 景全院相册](https://gistpylab.github.io/goostar-island/#plan/stroll/album) · [主题庭院交互布置](https://gistpylab.github.io/goostar-island/#plan/stroll) · [主题庭院 77 格](https://gistpylab.github.io/goostar-island/#plan/stroll77) · [云朵邮局全院](https://gistpylab.github.io/goostar-island/#plan/stroll/s23/yard) · [进院平视](https://gistpylab.github.io/goostar-island/#plan/stroll/s23/eye) · [原大庭院](https://gistpylab.github.io/goostar-island/#plan/parade) · [原大庭院 77 格](https://gistpylab.github.io/goostar-island/#plan/parade77) · [原紧凑版](https://gistpylab.github.io/goostar-island/#plan/pocket) · [原紧凑版 77 格](https://gistpylab.github.io/goostar-island/#plan/pocket77)

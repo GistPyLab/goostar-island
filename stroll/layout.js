@@ -11,7 +11,8 @@ const Stroll=(()=>{
   return {...s,unique:unique&&s.i!==22,title:scenes[s.i].title,anchor,lens,decor:'院界 '+w+' × '+h+' 格，包含院内的原有设施和通行空间。铺装色块与图纹为设计参考，可用已有路面近似。'};
  });
  const yards=unpack(GardenPlots,true),parade=unpack(ParadePlots,false);
- const list=p=>p?.parade?parade:p?.gardens?yards:scenes;
+ const ridge=typeof RidgePlots!=='undefined'?unpack(RidgePlots,true):yards;
+ const list=p=>p?.ridge?ridge:p?.parade?parade:p?.gardens?yards:scenes;
  // Preserve the two original storage namespaces when upgrading the default plan.
  const saveKey=k=>k.startsWith('pocket')?k.replace('pocket','stroll'):k.startsWith('parade')?k.replace('parade','stroll')+'.yards':k.startsWith('stroll')?k+'.courts':k;
  const num=n=>String(n+1).padStart(2,'0'),label=s=>num(s.i)+' '+s.title;
@@ -27,8 +28,8 @@ const Stroll=(()=>{
  const leg=path=>path.slice(1).map(([x,y],i)=>{
    const [u,v]=path[i];return (x>u?'东':x<u?'西':y>v?'南':'北')+' '+(Math.abs(x-u)+Math.abs(y-v))+' 格'
  }).join(' → ')||'原地';
- function fullPlan(zones,lite,legacy){
-  const {land,roads,moves}=legacy?ParadePlots:GardenPlots,ground=[...ForestPlan.land];
+ function fullPlan(zones,lite,legacy,high){
+  const {land,roads,moves}=high?RidgePlots:legacy?ParadePlots:GardenPlots,ground=[...ForestPlan.land];
   for(const [k,h] of land)ground[k]=h;
   const changes=new Map(moves.map(([j,...xy])=>[j,xy]));
   const units=ForestPlan.units.flatMap((o,i)=>{
@@ -36,17 +37,19 @@ const Stroll=(()=>{
     const [x,y]=changes.get(i);
     return x==null?[]:[{...o,x,y}];
   });
+  if(high)units.push(...[...RidgePlots.ramps,...RidgePlots.fringes].map(o=>({...o})));
   const layout=Forest.design(zones,lite,{land:ground.join(''),roads,units});
   start=zones.length;
   zones[0][4]='沿院界看完整庭院。每座院子有入口、两个停留点和到下一院的步行路线。';
-  for(const s of legacy?parade:yards){
+  if(high)zones[0][4]='沐雪长街沿六段地形绕岛。跟着浅色步道由海岸上到育种圃，从东茶湾回到南街。点编号，切换连街或单院视角。';
+  for(const s of high?ridge:legacy?parade:yards){
    zones.push([s.title,...s.p,6,s.rooms+'。'+s.story]);
    layout.units.push(...s.props.map((_,j)=>object(s,j)));
   }
   return layout;
  }
- function design(zones,lite,gardens,legacy){
-  if(gardens)return fullPlan(zones,lite,legacy);
+ function design(zones,lite,gardens,legacy,high){
+  if(gardens)return fullPlan(zones,lite,legacy,high);
   const trim=new Set(scenes.flatMap(s=>s.remove.map(([x,y])=>169*y+x)));
   const relocate=new Map([
    ['leaf28,120',[26,119]],['lamp50,115',[47,114]],['pine42,80',[41,80]],
@@ -82,7 +85,7 @@ const Stroll=(()=>{
  const landmark=s=>({id:'s'+s.i,name:num(s.i)+' · '+s.anchor,p:s.a,
   hint:'把'+s.anchor+'当作第 0 格。沿路走法为'+leg(s.toCam)+'。分段量格用于对齐，遇到障碍请绕行。'});
  function decode(hash){
-  return hash.replace(/^#plan\/((?:stroll|parade|pocket)(?:77)?)\/s(\d{1,2})(?=\/|$)/,(_,id,n)=>'#plan/'+id+'/'+(scenes[n-1]?zone(scenes[n-1]):0));
+  return hash.replace(/^#plan\/((?:ridge|stroll|parade|pocket)(?:77)?)\/s(\d{1,2})(?=\/|$)/,(_,id,n)=>'#plan/'+id+'/'+(scenes[n-1]?zone(scenes[n-1]):0));
  }
  function draw(g,m){
   g.save();
@@ -97,8 +100,12 @@ const Stroll=(()=>{
   }
   g.restore();
  }
- return {scenes,yards,parade,list,saveKey,ledges,stories,chapters,catalog,get,zone,chapter,num,label,leg,art,object,landmark,design,decode,draw};
+ return {scenes,yards,ridge,parade,list,saveKey,ledges,stories,chapters,catalog,get,zone,chapter,num,label,leg,art,object,landmark,design,decode,draw};
 })();
+if(typeof RidgePlots!=='undefined'){
+ islandPlans.ridge=Terrace.makePlan('ridge',true);
+ islandPlans.ridge77=Terrace.makePlan('ridge77',true);
+}
 islandPlans.pocket=Terrace.makePlan('pocket',true);
 islandPlans.pocket77=Terrace.makePlan('pocket77',true);
 islandPlans.parade=Terrace.makePlan('parade',true);

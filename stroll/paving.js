@@ -45,7 +45,7 @@ const GardenPaving=(()=>{
    g.clip();g.beginPath();g.roundRect(x-.32,y-.34,w-.36,h-.35,Math.min(h*.28,1.8));g.clip();
    if(s.unique){
     g.translate(x,y);
-    CourtPaving.paint(g,s,a,b);
+    (m.ridge?TerracePaving:CourtPaving).paint(g,s,a,b);
     g.restore();continue
    }
    const lawn=i>=33?'#a3b4ab':i===22?'#b4ce9e':'#bdd398';
