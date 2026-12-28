@@ -274,7 +274,7 @@ const Bloom=(()=>{
    }
   }
  }
- function furniture(b,name,x,y,z,paint){
+ function furniture(b,name,x,y,z,paint,autumn=false){
   const box=(...args)=>b.box(...args),ring=(...args)=>b.ring(...args);
   if(name==='rowtree'){
    ring(x,y,z,.19,.15,1.35,'#91603c',6);
@@ -289,11 +289,11 @@ const Bloom=(()=>{
    if(!fruit&&paint==='#388362'){
     for(let i=0;i<3;i++){
      const r=1.7-.28*i;
-     ring(x,y,z+1+i,r,0,2.3,c,8);ring(x,y,z+1.78+i,r*.71,0,1.56,'#fffdfa',8);
+     ring(x,y,z+1+i,r,0,2.3,c,8);if(!autumn)ring(x,y,z+1.78+i,r*.71,0,1.56,'#fffdfa',8);
     }
    }else{
     ring(x,y,z+1.45,1,1.65,1,c,9);ring(x,y,z+2.45,1.65,1.34,1.15,c,9);
-    ring(x,y,z+3.6,1.36,.51,.61,'#fffefa',9);
+    ring(x,y,z+3.6,1.36,.51,.61,autumn?'#95bb50':'#fffefa',9);
     if(fruit)for(let a=0;a<8;a++)ring(x+1.56*Math.sin(.785*a),y+1.56*Math.cos(.785*a),z+2.03+(a%2)*.64,.22,.17,.37,paint,7);
    }
   }else if(name==='table'){

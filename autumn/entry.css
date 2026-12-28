@@ -1,0 +1,47 @@
+/* A warm trail through the existing blue island atlas. */
+.original .gatePreview{width:98%;margin:1.2rem auto 1.45rem}
+.original .gatePreview>a:first-child{overflow:hidden;border:5px solid #fff9e8;border-radius:42% 42% 16% 16% / 25% 25% 12% 12%;box-shadow:0 9px 0 #09697022,0 14px 26px #0a6f7828}
+.original .gatePreview img{height:auto;display:block;mask-image:none;-webkit-mask-image:none}
+.original .gatePreview .gate{left:50%;bottom:3%;width:35px}
+.original .gate span{font-size:12px}
+.gateWalk,.gateVersions,#autumnBook{font-weight:750;color:#0d5050}
+.gateWalk{display:inline-flex;gap:7px;align-items:center;font-size:clamp(14px,1.18vw,20px)}
+.gateWalk svg{width:1.25em;height:1.25em}
+.gateVersions{display:flex;align-items:center;gap:1em;margin-top:14px;font-size:14px}
+.gateVersions :is(button,a){color:inherit;font:inherit;padding:6px 0;white-space:nowrap}
+.gateVersions a:first-child{background:#ffffffb3;padding:7px 16px;border-radius:22px;color:#87441e}
+.gateVersions button{border-left:1px solid #0d505052;padding-left:1em}
+.gateVersions :is(button,a):hover,.gateWalk:hover{text-decoration:underline}
+#autumnBook:not([hidden]){display:block;padding:11px;background:#f8ebcd;color:#75421c;border-radius:12px;margin:10px 0;text-align:center;font-size:14px}
+#autumnAlbum{background:#fffaf0;padding:0;width:min(1080px,95vw);max-height:91dvh;color:#1d433d;border:none;border-radius:24px}
+#autumnAlbum .modal-head{background:#fffaf0;position:sticky;top:0;z-index:3;padding:12px 22px;border-bottom:1px solid #e9dfce}
+#autumnAlbum h2{color:#1d483d;font-size:20px}
+.autumnGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;padding:0 24px 28px}
+.autumnGrid h3{grid-column:1/-1;font-size:16px;color:#a44c27;display:flex;align-items:center;gap:12px;margin:17px 0 0}
+.autumnGrid h3:after{content:"";height:1px;background:#e1d9c6;flex:auto}
+.autumnGrid article{border-radius:14px;overflow:hidden;background:white;box-shadow:0 2px 7px #59462814}
+.autumnGrid img{width:100%;height:auto;display:block}
+.autumnGrid article:hover img{filter:brightness(1.06)}
+.autumnGrid article div{display:flex;gap:6px;align-items:center;padding:9px}
+.autumnGrid strong{font-size:14px;margin-right:auto}
+.autumnGrid article div a{padding:6px 7px;background:#f9edce;color:#794219;border-radius:9px;font-size:12px;font-weight:700}
+.autumnGrid article div a:last-child{background:#176f64;color:white}
+@media(max-width:930px){
+ .autumnGrid{grid-template-columns:repeat(2,minmax(0,1fr));padding:0 10px 18px;gap:9px}
+ .autumnGrid article div{flex-wrap:wrap;padding:7px}
+ .autumnGrid strong{width:100%}
+ .autumnGrid article div a{flex:1;text-align:center}
+}
+@media(max-width:790px){
+ .original .gatePreview{width:100%;margin:0}
+ .original .gatePreview>a:first-child{border-width:3px;border-radius:24px}
+ .original .gatePreview .gate{bottom:3px;width:21px}
+ .original .gateVersions{grid-area:5/1/6/3;justify-content:center;margin-top:15px;font-size:13px}
+ .original .gatePreview{grid-area:1/2/5/3}
+ .original .gateWalk{font-size:13px;padding-top:6px}
+ .original .kicker{letter-spacing:.1em;gap:5px}
+ .original .kicker i{width:1.1em}
+ .original{grid-template-rows:1fr auto auto auto auto auto}
+}
+#fallCurve:not([hidden]){position:absolute;right:14px;top:14px;font-size:13px;line-height:1.5;background:#184646e6;color:#fff7e3;display:flex;align-items:center;gap:5px;border-radius:30px;padding:6px 12px;cursor:pointer;z-index:2}
+#arcPreview{accent-color:#b97b34}

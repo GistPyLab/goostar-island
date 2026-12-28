@@ -46,6 +46,7 @@ class CanvasIsland {
   const f=atEye?w*.5*view.streetLens[2]:view.focal*w/state.width;
   const cx=atEye?w*.5:view.cx*w/state.width,cy=atEye?h*.525:view.cy*h/state.height;
   const near=atEye?(state.base?.12:.6):view.near,night=land.night,maps=this.maps;
+  const gate=!!land.plan?.autumn, curve=gate ? .0042 : .012;
   // Reuse storage for every triangle. Slots 3 and 4 hold clipped edge vertices.
   const a=new Float64Array(5),b=new Float64Array(5),d=new Float64Array(5);
   const X=new Float64Array(5),Y=new Float64Array(5),Z=new Float64Array(5);
@@ -96,7 +97,7 @@ class CanvasIsland {
      }else{
       const A=(dotX+dx1*U+dx2*V)*z,D=(dotY+dy1*U+dy2*V)*z,H=(dotZ+dz1*U+dz2*V)*z;
       // Match the waterfall streaks and the pools of the WebGL view.
-      if(land.plan?.river||land.plan?.gardens&&!land.plan.parade){
+      if(land.plan?.autumn||land.plan?.river||land.plan?.gardens&&!land.plan.parade){
        if(m===4){
         const glint=.33+.19*Math.sin((A+D)*21)+.127*Math.sin(A*11+H*2);
         R+=(226-R)*glint;G+=(255-G)*glint;B+=(255-B)*glint;
@@ -147,7 +148,7 @@ class CanvasIsland {
     for(let i=0,o=n;i<3;i++,o+=7){
      const x=X[i]=data[o],y=Y[i]=data[o+1],z=Z[i]=data[o+2];
      if(shadow){a[i]=(x+.72*z+18)*lightScale;b[i]=(y-.48*z+26)*lightScale;continue}
-     const dx=x-ex,dy=y-ey,dz=z-ez-(state.base&&!state.yard&&material<4.5?Math.min(26,(dx*dx+dy*dy)*.012):0),along=s*dx+c*dy;
+     const dx=x-ex,dy=y-ey,dz=z-ez-(state.base&&!state.yard&&material<(gate?5.5:4.5)?Math.min(26,(dx*dx+dy*dy)*curve):0),along=s*dx+c*dy;
      d[i]=-along*v-dz*u;
      if(d[i]<near)mask|=1<<i;
      a[i]=(c*dx-s*dy)*f;b[i]=(along*u-dz*v)*f;

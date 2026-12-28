@@ -65,11 +65,12 @@ function presets(){
  return a;
 }
 function makePlan(key,court=false,presetOnly=false){
+ const autumn=key==='autumn';
  const ridge=key==='ridge'||key==='ridge77',river=key==='river'||key==='river89';
  const parade=key==='parade'||key==='parade77',gardens=ridge||parade||key==='stroll'||key==='stroll77',stroll=gardens||key==='pocket'||key==='pocket77';
- const valley=river||key==='valley'||key==='valley89',forest=stroll||valley||key==='forest'||key==='forest89',lite=key==='ridge77'||key==='river'||key==='parade77'||key==='stroll77'||key==='pocket77'||key==='valley'||key==='hillside77'||key==='forest',hillside=forest||lite||key==='hillside';
- const boxes=forest?ForestPlan.units.filter(o=>o.kind==='farm').sort((a,b)=>a.n-b.n).map(o=>[o.x,o.y,o.w,o.h-(lite&&o.n<2?1:0)]):lite?Bloom.courtBoxes.map(([x,y,w,h],n)=>[x,y,w,n<2?h-1:h]):court?Bloom.courtBoxes:classicBoxes;
- const expanded=hillside||key==='bloom',base=initialIslands[expanded?'tafa':key],title=ridge?'沐雪长街 · 36 景':river?'开扇谷 · 水脉花街':parade?'沐雪季 36 景 · 原大庭院':gardens?'沐雪季 36 景 · 主题庭院':stroll?'沐雪季 36 景 · 紧凑版':valley?'开扇谷':forest?'森林里的立体花市':hillside?'半山花埠':expanded?'百花溪':key==='tafa'?'塔法':'禾夏对照';
+ const valley=river||key==='valley'||key==='valley89',forest=stroll||valley||key==='forest'||key==='forest89',lite=key==='ridge77'||key==='river'||key==='parade77'||key==='stroll77'||key==='pocket77'||key==='valley'||key==='hillside77'||key==='forest',hillside=autumn||forest||lite||key==='hillside';
+ const boxes=autumn?Autumn.boxes:forest?ForestPlan.units.filter(o=>o.kind==='farm').sort((a,b)=>a.n-b.n).map(o=>[o.x,o.y,o.w,o.h-(lite&&o.n<2?1:0)]):lite?Bloom.courtBoxes.map(([x,y,w,h],n)=>[x,y,w,n<2?h-1:h]):court?Bloom.courtBoxes:classicBoxes;
+ const expanded=hillside||key==='bloom',base=initialIslands[expanded?'tafa':key],title=autumn?'双瀑天门 · 照秋行':ridge?'沐雪长街 · 36 景':river?'开扇谷 · 水脉花街':parade?'沐雪季 36 景 · 原大庭院':gardens?'沐雪季 36 景 · 主题庭院':stroll?'沐雪季 36 景 · 紧凑版':valley?'开扇谷':forest?'森林里的立体花市':hillside?'半山花埠':expanded?'百花溪':key==='tafa'?'塔法':'禾夏对照';
  const original=base.map.split(',').map(c=>c[0].repeat(Number(c.slice(1)))).join('');
  const corners=new Set(base.edge);
  const store='goostar.terrace.v1.'+(stroll?Stroll.saveKey(key):key)+(court?'.court':'');
@@ -93,18 +94,18 @@ function makePlan(key,court=false,presetOnly=false){
  ['北岭水源',47,44,2.7,'高处原生水域和山体只用于观景。先保留水源、原岸和落差，再决定要不要扩建北山。'],
  ['果树小径',118,78,5.3,'从家门前顺路逛一排果树，低处留出采摘空间。树冠大小以游戏为准。']
  ];
- const baseline=expanded?Bloom.design(original,presets(),new Set(roads),zones,id,fixed,court):null;
- const blueprint=stroll?Stroll.design(zones,lite,gardens,parade,ridge):river?RiverValley.design(zones,lite):valley?Valley.design(zones,lite):forest?Forest.design(zones,lite):hillside?Hillside.design(zones,lite):baseline;
+ const baseline=expanded&&!autumn?Bloom.design(original,presets(),new Set(roads),zones,id,fixed,court):null;
+ const blueprint=autumn?Autumn.design(zones):stroll?Stroll.design(zones,lite,gardens,parade,ridge):river?RiverValley.design(zones,lite):valley?Valley.design(zones,lite):forest?Forest.design(zones,lite):hillside?Hillside.design(zones,lite):baseline;
  const planned=blueprint?.ground||original,planRoads=blueprint?.roads||roads;
  const references=[
   {id:'south',p:A,name:'A · 平台南沿外第一格',hint:'面对友邻中心，找到平台南沿正中。中线夹在两格时选偏东的一格，外侧第一整格平地算 0。'},
   {id:'pier',p:B,name:'B · 车站上岸',hint:'从车站木栈桥向北，对准中线，草地边缘第一格算 0。'},
-  ...[1,2,3,6].map(i=>({id:'z'+i,p:zones[i].slice(1,3),name:zones[i][0]+'（已定）',hint:zones[i][4]}))];
+  ...(autumn?[1,2,3,11]:[1,2,3,6]).map(i=>({id:'z'+i,p:zones[i].slice(1,3),name:zones[i][0]+'（已定）',hint:zones[i][4]}))];
  if(valley)references.push({id:'lake',p:[40,46],name:'渔湖坡顶 · P31',hint:'从南往北登上渔湖坡，按左侧坡道走。坡顶外第一整格算 0，向北 8 格到入谷阶脚，再走 3 格到白花口。'});
  const album=stroll?Stroll.list({gardens,parade,ridge}):[];
  if(stroll)references.push(...album.map(Stroll.landmark));
  const photoBase=p=>album.find(s=>s.p[0]===p[0]&&s.p[1]===p[1]);
- const defaultBase=p=>(stroll&&photoBase(p)?'s'+photoBase(p).i:null)||(valley&&Valley.inside(...p)&&!(p[0]===40&&p[1]===46)?'lake':({...(hillside?{21:'z3',25:'z3',28:'z6'}:{}),2:'z1',3:'z2',4:'z3',7:'pier',9:'pier',12:'z3'})[zones.findIndex(z=>z[1]===p[0]&&z[2]===p[1])]||'south');
+ const defaultBase=p=>autumn?(p[0]<=54&&p[1]>=87?'pier':'south'):(stroll&&photoBase(p)?'s'+photoBase(p).i:null)||(valley&&Valley.inside(...p)&&!(p[0]===40&&p[1]===46)?'lake':({...(hillside?{21:'z3',25:'z3',28:'z6'}:{}),2:'z1',3:'z2',4:'z3',7:'pier',9:'pier',12:'z3'})[zones.findIndex(z=>z[1]===p[0]&&z[2]===p[1])]||'south');
  let paths, state,personal=[],history=[],data,version=0,canSave=true;
  const baseState=()=>({loadRevision:1,units:expanded?structuredClone(blueprint.units):presets(),edits:{}});
  function load(){
@@ -202,7 +203,7 @@ function makePlan(key,court=false,presetOnly=false){
  }
  function lanes(field){
   const result=new Set(planRoads);
-  if(!court){
+  if(!court&&!autumn){
    for(let i=-1;i<=13;i++)result.add(id(field.x+i,field.y+5));
    for(let i=0;i<=11;i++)result.add(id(field.x+7,field.y+i));
   }
@@ -344,6 +345,7 @@ function makePlan(key,court=false,presetOnly=false){
   }
   const farms=state.units.filter(o=>o.kind==='farm').sort((a,b)=>a.n-b.n),[field,side]=farms;
   paths=lanes(field);
+  if(!autumn){
   zones[12][1]=farms[3].x;zones[12][2]=farms[3].y;
   const offset=(x,y)=>[x!==110&&(x<110?'西':'东')+Math.abs(x-110)+' 格',y!==93&&(y>93?'南':'北')+Math.abs(y-93)+' 格'].filter(Boolean).join('、')||'原位';
   if(forest){
@@ -354,7 +356,8 @@ function makePlan(key,court=false,presetOnly=false){
    zones[12][4]='从田口往'+offset(farms[3].x,farms[3].y)+'种丰硕，往'+offset(farms[4].x,farms[4].y)+'种奇异。每块 2 × 2，按左上角定位。';
   }else zones[3][4]='灶前向东 9 格到田口。由田口往'+offset(field.x,field.y)+'是日用田第一株。同种田从田口往'+offset(side.x,side.y)+'起，向右 6 列、向下 3 行。';
   references.find(r=>r.id==='z3').hint=zones[3][4];
-  data={river,ridge,court,parade,gardens,stroll,forest,valley,hillside,lite,expanded,earthCells,original,raw:raw.join(''),levels,cost,used:new Map(),doors:new Map(),issues:[],farms,side,units:state.units,
+  }
+  data={autumn,river,ridge,court,parade,gardens,stroll,forest,valley,hillside,lite,expanded,earthCells,original,raw:raw.join(''),levels,cost,used:new Map(),doors:new Map(),issues:[],farms,side,units:state.units,
     props:new Set(personal.map(t=>id(...t.p))),version:++version,anchors:{house:[[88,67.5,11,8,'#31746b','友邻中心']],seedling:[],stall:[],bridge:[],ramp:[],lamp:[],bench:[],stove:[],leaf:[],pine:[],sakura:[],gold:[],flowers:[]},
     gaze:forest?[72,78]:hillside?[72,77]:[72,90],camera:forest?[70,93]:hillside?[71,93]:[72,96],roads:paths,field,boxes,key,changed:Object.keys(state.edits).map(Number)};
   state.units.forEach((o,j)=>{
@@ -386,7 +389,7 @@ function makePlan(key,court=false,presetOnly=false){
    if(!walkable(x,y))fail(x,y,'路面遇到水、切角或固定区域','街道');
    else if([[1,0],[0,1]].some(([u,v])=>paths.has(id(x+u,y+v))&&get(x+u,y+v)!==get(x,y)))fail(x,y,'通道存在高差','街道');
   }
-  for(const [x,y,h] of [[52,103,'车站坡'],[73,113,'南圃坡'],[63,87,'花市桥'],[54,117,'归田板桥'],...(expanded?Bloom.links:[]),...(blueprint?.links||[])])
+  for(const [x,y,h] of autumn?blueprint.links:[[52,103,'车站坡'],[73,113,'南圃坡'],[63,87,'花市桥'],[54,117,'归田板桥'],...(expanded?Bloom.links:[]),...(blueprint?.links||[])])
    if(!['bridge','ramp'].includes(state.units[data.used.get(id(x,y))]?.kind))fail(x,y,'路段缺少桥或坡，请检查绕行路线',h);
   for(const k of Object.keys(state.edits)){
    const [x,y]=xy(+k),here=get(x,y);
@@ -580,7 +583,7 @@ function makePlan(key,court=false,presetOnly=false){
   const withNew=personal.filter(t=>id(...t.p)!==i).concat({p,k});
   return limitReason(budget(data.farms,state.units,withNew));
  }
- return {river,ridge,parade,gardens,stroll,setPiece,audit:(dx,dy)=>budget(model().farms,state.units,personal,dx,dy),court,forest,valley,hillside,lite,expanded,key,title,zones,A,B,references,defaultBase,width:W,height:H,door,model,simulate,apply,hints,extra,adaptLegacyFarm,
+ return {autumn,river,ridge,parade,gardens,stroll,setPiece,audit:(dx,dy)=>budget(model().farms,state.units,personal,dx,dy),court,forest,valley,hillside,lite,expanded,key,title,zones,A,B,references,defaultBase,width:W,height:H,door,model,simulate,apply,hints,extra,adaptLegacyFarm,
   layer:(i,canvas)=>paint(i,canvas,model()),undo(){if(history.length){state=history.pop();save()}},
   undoable:()=>history.length,saved:()=>canSave,edited:()=>model().earthCells,
   setProps(things){
@@ -601,7 +604,7 @@ function paint(index,canvas,m){
  function text(s,x,y,sz,c='#194b46'){g.fillStyle=c;g.font='bold '+sz+'px "Microsoft YaHei",sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(s,x,y)}
  function pivot(x,y,rot,fn){g.save();g.translate(x,y);g.rotate(rot*Math.PI/2);fn();g.restore()}
  if(index===0){
-  const colors=m.ridge?['#ebe3c5','#cedfac','#93b994','#538c80','#87baa0','#75a997','#619991','#558785','#426f78']:m.hillside?['#c4e5c6','#dae59d','#92c986','#40977b','#87baa0','#75a997','#619991','#558785','#426f78']:['#f4e6bc','#dce3b0','#c3dcae','#a5c9a0','#87baa0','#75a997','#619991','#558785','#426f78'];
+  const colors=m.autumn?['#e0e8ad','#c5d88e','#9abb71','#6f9f76','#588561','#507859','#47705e','#426957','#375f55']:m.ridge?['#ebe3c5','#cedfac','#93b994','#538c80','#87baa0','#75a997','#619991','#558785','#426f78']:m.hillside?['#c4e5c6','#dae59d','#92c986','#40977b','#87baa0','#75a997','#619991','#558785','#426f78']:['#f4e6bc','#dce3b0','#c3dcae','#a5c9a0','#87baa0','#75a997','#619991','#558785','#426f78'];
   const at=(x,y)=>m.raw[id(x,y)],color=(v,x,y)=>v==='X'?'#83cfd7':v==='B'?'#f8db9f':v==='W'?['#4bafc0','#329eb4','#3392ae'][Math.min(2,m.levels[id(x,y)])]:colors[+v];
   for(let y=0;y<H;y++)for(let x=0;x<W;x++){
    const v=at(x,y);
@@ -620,9 +623,9 @@ function paint(index,canvas,m){
   rect(31.6,123.5,5.8,14.5,'#b47a50');rect(26.5,133.5,16,6,'#b47a50',.3);text('车站',34,136,1.8,'#fff9dc');
  }
  if(index===1){
-  if(m.expanded&&!m.ridge&&!m.river)Bloom.paving(m,{rect,dot});
+  if(m.expanded&&!m.autumn&&!m.ridge&&!m.river)Bloom.paving(m,{rect,dot});
   // A continuous brick rim and half-width paths between beds.
-  if(!m.ridge&&!m.river)for(const inset of [0,.07])for(const j of roads){
+  if(!m.autumn&&!m.ridge&&!m.river)for(const inset of [0,.07])for(const j of roads){
    const [x,y]=xy(j),south=m.court&&x>=73&&x<=124&&y>=93&&y<=107;
    const narrow=south&&x===113&&y>93&&y<107;
    const cross=south&&((y===100&&x>113&&x<124)||(y===101&&x>73&&x<103&&x!==88));
@@ -630,8 +633,9 @@ function paint(index,canvas,m){
    const rim=south&&(x===73||x===124||x===103||y===93||y===107);
    rect(x-.5+dx,y-.5+dy,1-2*dx,1-2*dy,inset?(rim?'#efbc83':'#ffe5ac'):rim?'#b7754d':'#c59461',inset?.08:0);
   }
-  if(!m.ridge&&!m.river)for(const [x,y] of [[95,93],[107,93],[110,87],[104,81],[101,87],[83,93],[77,93],[52,110]])rect(x-.44,y-.44,.88,.88,'#9e6e52',.1);
-  if(m.ridge||m.river)StreetSurface.paint(g,m);
+  if(!m.autumn&&!m.ridge&&!m.river)for(const [x,y] of [[95,93],[107,93],[110,87],[104,81],[101,87],[83,93],[77,93],[52,110]])rect(x-.44,y-.44,.88,.88,'#9e6e52',.1);
+  if(m.ridge||m.river||m.autumn)StreetSurface.paint(g,m);
+  if(m.autumn)autumnPaving(g,m);
   if(m.gardens)GardenPaving.paint(g,m);
   for(const o of m.units)if(o.kind==='bridge'||o.kind==='ramp'){
    const [x,y]=centre(o),b=o.kind==='bridge',r=b?(o.orient?0:1):o.rot;
@@ -650,7 +654,7 @@ function paint(index,canvas,m){
    rect(x-.44,y-.44,.88,.88,o.kind==='farm'?crops[o.n]:'#718f48',.13);
    dot(x-.09,y-.07,.29,o.kind==='farm'?'#fff0a195':o.petal||['#ffe89b','#ef877f','#fff4dd','#da8aaa'][i]);
   });
-  if(m.court&&(o.n===3||o.n===4))text(o.n===3?'丰':'奇',o.x+.5,o.y+.5,1.04,'white');
+  if(m.court&&!m.autumn&&(o.n===3||o.n===4))text(o.n===3?'丰':'奇',o.x+.5,o.y+.5,1.04,'white');
   else if(o.n===3){text('丰',o.x,o.y,.72,'white');text('奇',o.x+1,o.y,.72,'white')}
  }
  if(index===3){
@@ -666,7 +670,7 @@ function paint(index,canvas,m){
   for(const [x,y] of an.stove){rect(x-1.5,y-1,3,2,'#a95e38',.2);for(const i of [-1,1])dot(x+i*.6,y,.44,'#463f36')}
  }
  if(index===4)for(const k of ['pine','gold','leaf','sakura'])for(const [x,y,w] of an[k]){
-  const r=w*.49,c={pine:'#307866',gold:'#f2b345',leaf:'#8cab4d',sakura:'#e98d90'}[k];
+  const r=w*.49,c=m.autumn&&k==='sakura'&&y>=82&&x<80?'#df542f':{pine:'#307866',gold:'#f2b345',leaf:'#8cab4d',sakura:'#e98d90'}[k];
   dot(x+.15,y+.24,r,'#4c573945');dot(x,y,r,c);
   for(let i=0;i<6;i++)dot(x+Math.cos(i*1.047)*r*.61,y+Math.sin(i*1.047)*r*.6,r*.45,c);
   dot(x-.11,y-.15,r*.68,'#fff9dc61');dot(x-.15,y-.3,r*.38,'#ffffec84');dot(x,y,.12,'#62442e');

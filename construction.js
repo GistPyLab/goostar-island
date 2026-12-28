@@ -56,7 +56,7 @@ function createConstruction(api){
   shownBudget=m;
   const {farmZones:zones,farms}=m;
   $('#loadRows').replaceChildren(...zones.map((r,i)=>loadCard(r,i,r.name)));
-  const neighbors=m.court?[[92,96,'分拣院'],[104,106,'田南西侧'],[114,106,'田南东侧']]
+  const neighbors=m.court&&!m.autumn?[[92,96,'分拣院'],[104,106,'田南西侧'],[114,106,'田南东侧']]
    .map(([x,y,name])=>[plan.area(x,y),name]).filter(([r])=>r&&!r.count):[];
   $('#nearLoads').hidden=!neighbors.length;
   if(neighbors.some(([r])=>r.left<0))$('#nearLoads').open=true;
@@ -132,7 +132,7 @@ function createConstruction(api){
   $('#confirmBuild').textContent='确认移动'+target;
   $('#confirmBuild').disabled=bad||test.unchanged;
  }
- const base=m=>m.ridge?'沐雪长街 · 36 景':m.river?'开扇谷 · 水脉花街':m.parade?'36 景 · 原大庭院':m.gardens?'36 景 · 主题庭院':m.stroll?'36 景 · 原紧凑版':m.valley?'开扇谷':m.forest?'林间花市':m.hillside?'半山花埠':m.key==='bloom'?'百花溪':m.key==='tafa'?'塔法':'禾夏对照';
+ const base=m=>m.autumn?'双瀑天门 · 照秋行':m.ridge?'沐雪长街 · 36 景':m.river?'开扇谷 · 水脉花街':m.parade?'36 景 · 原大庭院':m.gardens?'36 景 · 主题庭院':m.stroll?'36 景 · 原紧凑版':m.valley?'开扇谷':m.forest?'林间花市':m.hillside?'半山花埠':m.key==='bloom'?'百花溪':m.key==='tafa'?'塔法':'禾夏对照';
  function setMode(k,t){
   kind=k;skip=-1;near=[];idx=0;note.textContent='';
   for(const b of modes.children)b.setAttribute('aria-pressed',String(b.dataset.kind===k));
@@ -154,20 +154,21 @@ function createConstruction(api){
   $('#buildHelp').textContent={
    survey:'对照塔法初始图。格子颜色对应上方四项，同格有两种改动时左右分色。点任意格查看原高与目标高度。切换到桥梁、斜坡、建筑或地形即可编辑。',
    bridge:'点水面或低谷，自动匹配方向、跨度与两端。绿框可试放，红框需调整。点已有桥可移动或移除。',
-   ramp:plan.ridge?'山街短坡按 1 × 3 或 2 × 3 格布置，主坡预留 2 × 6 格。两端各留一格。':plan.forest?'直崖先留 2 × 6，坡口两端各留一步。实际坡短就把剩余部分铺成路。':plan.hillside?'花阶按 2 × 6 格预留，点直崖的高端或低端。原版短坡为旧图示意。':'点直崖边缘的高地或低地，自动识别上坡方向。每段只跨一层，高端嵌入崖面。',
+   ramp:plan.autumn?'石阶按 2 × 3 格预留，坡头、坡脚各空一格。在游戏里先试吸附再种树。':plan.ridge?'山街短坡按 1 × 3 或 2 × 3 格布置，主坡预留 2 × 6 格。两端各留一格。':plan.forest?'直崖先留 2 × 6，坡口两端各留一步。实际坡短就把剩余部分铺成路。':plan.hillside?'花阶按 2 × 6 格预留，点直崖的高端或低端。原版短坡为旧图示意。':'点直崖边缘的高地或低地，自动识别上坡方向。每段只跨一层，高端嵌入崖面。',
    house:'点占地的西北角，再选门向。门外浅色方框要留空。选中已有建筑可换房型、方向或位置。',
    garden:'点格只查看田块和通道，点「移动田块」开始试放。',
    ground:'点一格预览，确认后再计入工程量。抬高与削低按格层计，挖水和填水按格计。数据与初始底图比较。'
   }[k]+' 改动保存在本浏览器。';
  }
  function stats(){
+  if(plan.autumn)$('#hillBudget').textContent='试算全部 256 种区界';
   const m=plan.model(),n=m.issues.length;
   $('#checkTitle').textContent=base(m)+' · '+(n?n+' 处需复核':'未见格位冲突');
   $('#nextIssue').hidden=!n;$('#issueNote').hidden=!n;
   $('#issueNote').textContent=n?(issue>=0?(issue+1)+' / '+n+'　'+m.issues[issue].o.label+' · '+m.issues[issue].reason:'点「下一处」查看地形、通行或负荷问题。'):'';
   $('#workCounts').innerHTML=['垫高','削低','填水','挖水'].map((a,i)=>'<span style="--change:'+Bloom.legend[i]+'">'+a+'<b>'+m.cost[i]+'</b>'+(i<2?'格层':'格')+'</span>').join('');
   $('#buildNow span').textContent='施工检查 · '+(n?n+' 处需复核':m.expanded?'地形对照与工程量':'桥梁 / 斜坡 / 建筑');
-  $('#terraSummary').textContent=(m.ridge?'先接好街口、门前平台和上下坡，再试种花木。短阶按 1 或 2 × 3 格示意，长坡按 2 × 6 格预留。实机先试吸附。':m.river?'先建西溪与东泉的落口，再接河汀步道和南街。谷心保留入谷阶，直坡按 2 × 6 格预留。':m.valley?'开扇谷新增 4 段坡，预留 2 × 6 格。先试入谷阶与正瀑。下表对照塔法原貌，施工图册对照林间花市。':m.forest?'预留 15 段 2 × 6 直坡，坡顶嵌入直崖。先试两岸吸附和水口，橙线偏移可在菜园页复核。':m.hillside?'工程量与塔法初始图比。新建 9 处坡按 2 × 6 预留，原 4 桥和 6 坡沿用旧图示意位，请实机核对吸附。':m.key==='bloom'?'对照塔法初始图统计净改动。桌椅、箱子和花木为布置示意。':m.key==='tafa'?'塔法社区初始图，按平台南沿定位。未读取个人存档。':'沿用塔法布局对照禾夏。红色区域需重新选址。')+
+  $('#terraSummary').textContent=(m.autumn?'车站向北 8 格是双瀑中线，在池前试通两侧石阶，过枫桥再接广场。':m.ridge?'先接好街口、门前平台和上下坡，再试种花木。短阶按 1 或 2 × 3 格示意，长坡按 2 × 6 格预留。实机先试吸附。':m.river?'先建西溪与东泉的落口，再接河汀步道和南街。谷心保留入谷阶，直坡按 2 × 6 格预留。':m.valley?'开扇谷新增 4 段坡，预留 2 × 6 格。先试入谷阶与正瀑。下表对照塔法原貌，施工图册对照林间花市。':m.forest?'预留 15 段 2 × 6 直坡，坡顶嵌入直崖。先试两岸吸附和水口，橙线偏移可在菜园页复核。':m.hillside?'工程量与塔法初始图比。新建 9 处坡按 2 × 6 预留，原 4 桥和 6 坡沿用旧图示意位，请实机核对吸附。':m.key==='bloom'?'对照塔法初始图统计净改动。桌椅、箱子和花木为布置示意。':m.key==='tafa'?'塔法社区初始图，按平台南沿定位。未读取个人存档。':'沿用塔法布局对照禾夏。红色区域需重新选址。')+
    ' 菜园 '+m.farms.reduce((a,f)=>a+f.w*f.h,0)+' 格 · '+m.anchors.bridge.length+' 桥 '+m.anchors.ramp.length+' 坡 · 改动 '+plan.edited()+' 格。';
   $('#buildUndo').disabled=!plan.undoable();
   const peak=Math.max(0,...m.loads.values());
@@ -178,8 +179,8 @@ function createConstruction(api){
  }
  function init(p){
   plan=p;issue=-1;$('#cutInfo').hidden=!p.expanded;modes.querySelector('[data-kind=survey]').hidden=!p.expanded;
-  labels=p.court?Bloom.courtLabels:classicLabels;
-  $('#gardenEdition').hidden=!p.expanded;
+  labels=p.autumn?classicLabels:p.court?Bloom.courtLabels:classicLabels;
+  $('#gardenEdition').hidden=!p.expanded||p.autumn;
   for(const b of $('#gardenEdition').children){
    const classic=b.dataset.edition==='classic';
    b.textContent=p.hillside?(classic?'留行 · 77 格':'满种 · 89 格'):(classic?'原版 · 55 格':'四树田园 · 89 格');
@@ -190,11 +191,11 @@ function createConstruction(api){
   frameButton.hidden=!p.court;
   $('.farmHeading strong').textContent=p.hillside?'整件估算 · 各版本独立保存':p.court?'分区估算 · 点开看明细':'原版估算 · 55 格';
   $('.farmHeading span').hidden=p.court;
-  scope.replaceChildren(...(p.court?[...p.model().farms.map(f=>new Option(labels[f.n]+'田 · '+f.w+' × '+f.h,'f'+f.n)),new Option(p.lite?'全部 · 77 格':'全部 · 89 格','allPlots')]:classicOptions));
+  scope.replaceChildren(...(p.court?[...p.model().farms.map(f=>new Option(labels[f.n]+'田 · '+f.w+' × '+f.h,'f'+f.n)),new Option(p.autumn?'全部 · 55 格':p.lite?'全部 · 77 格':'全部 · 89 格','allPlots')]:classicOptions));
   if(p.expanded)setMode('survey');else setMode('bridge','teak');stats();
   const strollLink=$('.landPick a[href^="#plan/ridge"], .landPick a[href^="#plan/stroll"], .landPick a[href^="#plan/pocket"], .landPick a[href^="#plan/parade"]');
   if(strollLink)strollLink.href=p.stroll?'#plan/'+p.key:'#plan/ridge';
-  for(const a of all('.landPick a'))a.classList.toggle('on',a.hash==='#plan/'+(p.stroll?p.key:p.river?'river':p.valley?'valley':p.forest?'forest':p.hillside?'hillside':p.key));
+  for(const a of all('.landPick a'))a.classList.toggle('on',a.hash==='#plan/'+(p.autumn?'autumn':p.stroll?p.key:p.river?'river':p.valley?'valley':p.forest?'forest':p.hillside?'hillside':p.key));
   for(const a of all('.landPick a'))a.onclick=e=>{
    e.preventDefault();const dest=a.hash.slice(6);if(plan.key!==dest)api.swap(dest)
   };
@@ -408,14 +409,15 @@ function createConstruction(api){
   ['北街 · 山脚串门','从晒谷场经东侧小巷北上，折向西侧山脚小屋。正门前不种大树，给后排房屋留视线。',14,[[89,93],[101,93],[101,62],[78,62],[78,86],[70,86],[70,93],[89,93]],['晒谷场','灶前','','北街','河巷','','花摊','']]
  ];
  function showRoute(i){
-  const full=plan.expanded,choices=plan.ridge?SnowStreets.map(([title,intro,n],j)=>{const list=Stroll.ridge.slice(j*6,j*6+6),points=[],labels=[];for(const s of list){for(const [a,p] of s.path.slice(0,-1).entries()){points.push(p);labels.push(a?'':Stroll.num(s.i))}}points.push(list.at(-1).path.at(-1));labels.push('');return [title,intro,Stroll.zone(list[0]),points,labels]}):plan.forest?[routes[0],...Forest.routes,...(plan.river?RiverValley.routes:plan.valley?[Valley.route]:[])]:plan.hillside?[routes[0],...Hillside.routes]:full?[routes[0],...(plan.court?Bloom.courtRoutes:Bloom.routes),routes[1]]:routes;
+  const full=plan.expanded,choices=plan.autumn?Autumn.routes:plan.ridge?SnowStreets.map(([title,intro,n],j)=>{const list=Stroll.ridge.slice(j*6,j*6+6),points=[],labels=[];for(const s of list){for(const [a,p] of s.path.slice(0,-1).entries()){points.push(p);labels.push(a?'':Stroll.num(s.i))}}points.push(list.at(-1).path.at(-1));labels.push('');return [title,intro,Stroll.zone(list[0]),points,labels]}):plan.forest?[routes[0],...Forest.routes,...(plan.river?RiverValley.routes:plan.valley?[Valley.route]:[])]:plan.hillside?[routes[0],...Hillside.routes]:full?[routes[0],...(plan.court?Bloom.courtRoutes:Bloom.routes),routes[1]]:routes;
   const dialog=$('#walkBook'),[name,text,zone,points,labels]=choices[i],c=$('#pathView'),g=c.getContext('2d');
   if(!dialog.open)dialog.showModal();
   $('#walkHead').textContent=name;$('#walkDesc').textContent=text;
+  dialog.querySelector('h2').textContent=plan.autumn?'双瀑天门 · 照秋行':'花市后街 · 日常动线';
   const tabs=$('#walkTabs');
   if(tabs.dataset.layout!==plan.key||tabs.children.length!==choices.length){
     tabs.dataset.layout=plan.key;
-    tabs.replaceChildren(...(plan.ridge?SnowStreets.map(a=>a[0]):plan.river?[...Forest.tabs,...RiverValley.labels]:plan.valley?[...Forest.tabs,'入谷']:plan.forest?Forest.tabs:plan.hillside?Hillside.tabs:full?['去收菜','北台地','西岸','东池','南街','逛花市']:['去收菜','逛花市','串门']).map(label=>{
+    tabs.replaceChildren(...(plan.autumn?Autumn.tabs:plan.ridge?SnowStreets.map(a=>a[0]):plan.river?[...Forest.tabs,...RiverValley.labels]:plan.valley?[...Forest.tabs,'入谷']:plan.forest?Forest.tabs:plan.hillside?Hillside.tabs:full?['去收菜','北台地','西岸','东池','南街','逛花市']:['去收菜','逛花市','串门']).map(label=>{
      const b=document.createElement('button');b.textContent=label;return b;
     }));
   }
@@ -425,7 +427,7 @@ function createConstruction(api){
    const ratio=c.height/c.width,w=Math.max(r-l+22,(d-t+18)/ratio);
    return [(r+l+1-w)/2,(t+d+1-w*ratio)/2,w];
   };
-  const [x,y,w]=plan.ridge||full&&i?bounds():[[92,73,37],[25,79,66],[58,54,75]][i],s=c.width/w;
+  const [x,y,w]=plan.autumn||plan.ridge||full&&i?bounds():[[92,73,37],[25,79,66],[58,54,75]][i],s=c.width/w;
   g.fillStyle='#82cdd9';g.fillRect(0,0,c.width,c.height);
   for(const layer of api.images().slice(0,6))g.drawImage(layer,-x*s,-y*s,169*s,140*s);
   const pt=([u,v])=>[(u-x+.5)*s,(v-y+.5)*s];
@@ -441,5 +443,18 @@ function createConstruction(api){
  }
  $('#routesNow').onclick=()=>showRoute(plan?.valley?Forest.tabs.length:0);
  all('[data-view]').forEach(b=>b.onclick=()=>api.zone(+b.dataset.view));
- return {init,render,openGarden,propsChanged(){issue=-1;shown=false;stats();api.changed()},showRoute,cancelTrial,stopTrial(){if(moving){editGarden(false);note.textContent=''}},survey:()=>kind==='survey',refresh:()=>{shown=false;near=[];idx=0}};
+ function autumnAudit(){
+   const btn=$('#hillBudget'),m=plan.model(),p=plan;
+   let n=0,peak=0;
+   function step(){
+    if(plan!==p||p.model()!==m)return;
+    for(const end=n+8;n<end;n++){
+     for(const r of p.audit(n%16-8,Math.floor(n/16)-8).rows.values())peak=Math.max(peak,r.total);
+    }
+    btn.textContent=n===256?'最高 '+peak+' / '+LOAD_LIMIT+' · '+(peak>LOAD_LIMIT?'超出 ':'余量 ')+Math.abs(LOAD_LIMIT-peak):'已检查 '+n+' / 256';
+    if(n<256)requestAnimationFrame(step)
+   }
+   step()
+ }
+ return {init,render,openGarden,autumnAudit,propsChanged(){issue=-1;shown=false;stats();api.changed()},showRoute,cancelTrial,stopTrial(){if(moving){editGarden(false);note.textContent=''}},survey:()=>kind==='survey',refresh:()=>{shown=false;near=[];idx=0}};
 }

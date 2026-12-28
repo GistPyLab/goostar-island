@@ -9,7 +9,7 @@ const noise=(x,y)=>{const s=Math.sin(x*15.47+y*73.71)*3581.317;return s-Math.flo
 const water=t=>t==='F'||t==='W';
 const season=['#f3e8c8','#dbe7bf','#c2dcb8','#a4cbb2','#8fb8a8','#339bae','#f6dcae','#a08a69','#74a69a','#608f8c','#517c82','#42717b'];
 const wood=['#b6d4a2','#a7c975','#81b56b','#468860','#54886f','#2ca4aa','#ecce91','#996043','#74a69a','#608f8c','#517c82','#42717b'];
-const palettes={river:wood,river89:wood,ridge:season,ridge77:season,parade:season,parade77:season,pocket:season,pocket77:season,stroll:season,stroll77:season,valley:wood,valley89:wood,forest:wood,forest89:wood,hillside:season,hillside77:season,bloom:season,tafa:season,hexia:season,
+const palettes={autumn:['#cad999','#b7ce82','#92b46d','#678f63','#567754','#36a9af','#eecb91','#aa7149','#759879','#578671','#406f68','#326761'],river:wood,river89:wood,ridge:season,ridge77:season,parade:season,parade77:season,pocket:season,pocket77:season,stroll:season,stroll77:season,valley:wood,valley89:wood,forest:wood,forest89:wood,hillside:season,hillside77:season,bloom:season,tafa:season,hexia:season,
  market:['#e2eace','#cddfbe','#aac9af','#8ab89b','#739282','#358d98','#f3dfb9','#9d8c65'],
  whale:['#edf5f4','#d2e7ed','#a7cbd8','#89b8cd','#6893ad','#207b99','#f2dbb5','#7795a5'],
  gate:['#b6da79','#a9d370','#9cc968','#8bbb65','#74ac5e','#48b9cc','#f8db9c','#b37d52'],
@@ -20,7 +20,7 @@ const palettes={river:wood,river89:wood,ridge:season,ridge77:season,parade:seaso
 };
 class Terrain {
  constructor(key,raw,w,h){
-  this.plan=islandPlans[key]?.model();this.key=key;this.w=w;this.h=h;this.raw=raw;this.snow=key!=='gate'&&(!this.plan?.forest||this.plan?.stroll);this.night=key==='moon';
+  this.plan=islandPlans[key]?.model();this.key=key;this.w=w;this.h=h;this.raw=raw;this.snow=key!=='autumn'&&key!=='gate'&&(!this.plan?.forest||this.plan?.stroll);this.night=key==='moon';
   this.colors=palettes[key].map(rgb);
   // The original gate plan gives no water altitudes. Match the two cascades to
   // the drawn terraces for display only. Measurements never use these estimates.
@@ -30,7 +30,7 @@ class Terrain {
     if(t==='B')return -.38;
     if(!water(t))return +t*layerHeight;
     let h=this.plan?.levels[i]??0;
-    if(!this.snow&&!this.plan?.river){
+    if(key==='gate'||(!this.snow&&!this.plan?.river&&!this.plan?.autumn)){
       if(x<34&&y>=108)h=y<115?4:y<119?2:0;
       if(x>=60&&x<82&&y<=25)h=y<23?2:1;
     }
@@ -73,9 +73,17 @@ function terrainMesh(land,plot){
  const b=new Batch(),{raw,w,h,colors,night,snow}=land;
  const foam=rgb(night?'#94d1f7':'#d6fffc');
  // The sea extends beyond the view. Its surface is independent of the land texture.
- if(!plot)b.plane(-3200,-3200,6600,6600,sea-.015,rgb(night?'#163b68':'#6ecdd3'),5);
+ if(!plot){
+   const ocean=rgb(night?'#163b68':'#6ecdd3');
+   // In the station walk the sea and shore share the same curvature. A single
+   // plane at sea level would cut through the inland path and hide the valley.
+   if(land.plan?.autumn){
+     for(let y=-80;y<h+80;y+=5)for(let x=-80;x<w+80;x+=5)b.plane(x,y,5,5,sea-.015,ocean,5);
+   }
+   b.plane(-3200,-3200,6600,6600,sea-.02,ocean,5);
+ }
  // A narrow sand skirt matches the non-editable margin in the original map.
- if(!snow){
+ if(!snow&&!land.plan?.autumn){
    const shore=(x,y)=>Math.hypot(Math.max(0,-x,x-w+1),Math.max(0,-y,y-h+1))<=4+.5*Math.sin(x*.125+y*.063);
    for(let y=-5;y<h+5;y++)for(let x=-5;x<w+5;x++){
      if((x>=0&&x<w&&y>=0&&y<h)||!shore(x,y))continue;
@@ -108,7 +116,7 @@ function terrainMesh(land,plot){
       continue
     }
     const j=land.index(x+dx,y+dy);
-    const low=(!snow&&j<0)?-.42:land.at(x+dx,y+dy),adj=raw[j]||(snow?'X':'B');
+    const low=(!snow&&!land.plan?.autumn&&j<0)?-.42:land.at(x+dx,y+dy),adj=raw[j]||(snow?'X':'B');
     if(low>z+.1){intensity-=wet?.069:.047;continue}
     if(z<=low+.01)continue;
     const a=x+dx*.5+dy*.5,d=y+dy*.5-dx*.5;
@@ -117,17 +125,27 @@ function terrainMesh(land,plot){
     const fall=wet&&water(adj)&&z-low>1;
     if(fall){
       face(low,z,tone(colors[5],1.14),4);
+      if(land.plan?.autumn){
+       for(let n=0;n<3;n++){
+        const s=(n+.5)/3,depth=.13+noise(x+n,y)*.22;
+        b.ring(a-s*dy+depth*dx,d+s*dx+depth*dy,low+.014,.24,.16,.094+.1*noise(y,n),foam,7);
+        b.ring(a-s*dy+.56*dx,d+s*dx+.56*dy,low+.019,.09,.03,.04,foam,6)
+       }
+      }
       face(low,low+.34,foam,4);continue;
     }
     const color=sand?mix(colors[6],colors[7],.42):colors[7];
     const lip=sand?.13:Math.min(.32,(z-low)*.26);
-    if((land.plan?.ridge||land.plan?.river)&&z-low>1){
+    if((land.plan?.ridge||land.plan?.river||land.plan?.autumn)&&z-low>1){
       const base=mix(color,rgb(snow?'#c5a47c':'#d3905c'),.48);
       face(low,low+.26,tone(base,lit*.78),3);
       face(low+.26,z-lip-.17,tone(base,lit),3);
       face(z-lip-.17,z-lip,tone(base,lit*.84),3);
     }else face(low,z-lip,tone(color,lit),3);
-    if(land.plan?.ridge&&lip>.15){
+    if(land.plan?.autumn&&lip>.15){
+      face(z-lip,z-.09,tone(rgb('#77934b'),lit),3);
+      face(z-.09,z,tone(rgb('#bbce73'),lit),3);
+    }else if(land.plan?.ridge&&lip>.15){
       face(z-lip,z-.09,tone(rgb('#7fa27a'),lit),3);
       face(z-.09,z,tone(rgb('#fffbed'),lit),3);
     }else face(z-lip,z,tone(col,.91*lit),3);
@@ -141,7 +159,7 @@ function terrainMesh(land,plot){
  return b;
 }
 // Finish the single island maple with clustered leaves inside the same crown footprint.
-function maple(b,x,y,z,w){
+function maple(b,x,y,z,w,autumn=false){
  const r=w*.51;
  const branch=(a,d,r0,r1)=>{
    const P=(p,t,r)=>[p[0]+Math.cos(t)*r,p[1]+Math.sin(t)*r,p[2]];
@@ -157,7 +175,7 @@ function maple(b,x,y,z,w){
    b.ring(a,d,h-.84*s,.31*s,s,.66*s,tone(clr,.83),9,n);
    b.ring(a,d,h-.18*s,s,.86*s,.57*s,clr,9,n);
    b.ring(a,d,h+.39*s,.86*s,.35*s,.39*s,tone(clr,1.09),9,n);
-   if(n%4!==1)b.ring(a,d,h+.58*s,.68*s,.32*s,.3*s,'#fff8f3',8,n);
+   if(!autumn&&n%4!==1)b.ring(a,d,h+.58*s,.68*s,.32*s,.3*s,'#fff8f3',8,n);
  };
  for(let j=0;j<10;j++){
    const a=2*Math.PI*j/10+.22,u=Math.cos(a)*r,v=Math.sin(a)*r;
@@ -202,6 +220,10 @@ function scenery(b,land,name,[x,y,w,d,paint,label,rot]){
    return;
  }
  const z=land.at(x,y),rnd=noise(x,y),{snow,night}=land;
+ if(land.plan?.autumn){
+   if(name==='house'&&typeof autumnHouse==='function')return autumnHouse(b,x,y,z,w,d,paint,label);
+   if(name==='sakura'&&y>=82&&x<80)name='maple';
+ }
  if(name==='vignette'){StrollMeshes.draw(b,x,y,z,paint);return}
  const frost=night?'#b4d1fc':'#fffefa',wood='#9a5935',dark='#6b412e';
  const box=(...args)=>b.box(...args),ring=(...args)=>b.ring(...args);
@@ -220,7 +242,7 @@ function scenery(b,land,name,[x,y,w,d,paint,label,rot]){
      ring(x,y,z+2.46,.714,.282,.31,frost,9);return
    }
  }
- if(land.plan?.expanded&&Bloom.furniture(b,name,x,y,z,paint))return;
+ if(land.plan?.expanded&&Bloom.furniture(b,name,x,y,z,paint,land.plan.autumn))return;
  if(name==='house'){
    if(land.plan?.gardens&&label==='自宅')return StrollMeshes.postHouse(b,x,y,z,w,d);
    const color=rgb(paint),W=w*.94,D=d*.9,S=Math.min(w,d),H=S*.64,T=S*.43;
@@ -330,8 +352,8 @@ function scenery(b,land,name,[x,y,w,d,paint,label,rot]){
    }
  }else if(name==='ramp'){
    const [dx,dy]=[[0,1],[-1,0],[0,-1],[1,0]][paint],low=land.at(x,y);
-   const len=dx?w:d,span=len===6||land.plan?.ridge?len-1:len,n=len===6?18:land.plan?.ridge?8:10;
-   const stone=land.plan?.ridge&&len===3&&w===2;
+   const len=dx?w:d,span=len===6||land.plan?.ridge||land.plan?.autumn?len-1:len,n=len===6?18:land.plan?.ridge?8:10;
+   const stone=(land.plan?.ridge||land.plan?.autumn)&&len===3&&Math.min(w,d)===2;
    for(let i=0;i<n;i++){
      const a=(i+.5)*span/n-len/2,tread=span/n+.01;
      box(x+dx*a,y+dy*a,low-.08,dx?tread:w,dy?tread:d,.12+layerHeight*(i+1)/n,stone?(i%2?'#b9aea0':'#e6d5b9'):i%2?'#cd9259':'#e2b375');
@@ -363,7 +385,7 @@ function scenery(b,land,name,[x,y,w,d,paint,label,rot]){
    for(const side of [-1,1])ring(x+.2*side,y-.06*side,z+.15,.11,.195,h*.57,side<0?'#58913e':'#85b845',6);
    ring(x,y,z+h*.6,.27,.3,.22,paint,7);
    ring(x,y,z+h*.6+.22,.3,.155,.14,paint,7);
- }else if(name==='seedling'&&(land.plan?.stroll||land.plan?.river&&d>.7)){
+ }else if(name==='seedling'&&(land.plan?.stroll||(land.plan?.river||land.plan?.autumn)&&d>.7)){
    const H=.26+rnd*.09;
    ring(x,y,z,.18,.34,H*.74,'#54814e',6);
    ring(x,y,z+H*.74,.34,.15,.105,'#78a156',6);
@@ -390,7 +412,7 @@ function scenery(b,land,name,[x,y,w,d,paint,label,rot]){
    const s=snow?.72:1;
    box(x,y,z,4.4*s,2.4*s,1.12,wood);
    for(const i of [-1,1])box(x+i*1.94*s,y,z,.18,.18,2.65,dark);
-   for(let i=-2;i<=2;i++)box(x+i*s,y,z+2.3,s,2.96*s,.6,i%2?'#fff0c6':land.plan?.forest?(land.plan.valley&&x===34.5&&y===38?'#ed612d':x<60?'#275e54':x<70?'#2a8773':x<74?'#ed612d':x<120?'#dfa138':'#366f73'):land.plan?.gaze?(x<70?'#cc6254':x<75?'#528264':'#cf8e35'):land.key==='market'?'#70935d':'#df6843');
+   for(let i=-2;i<=2;i++)box(x+i*s,y,z+2.3,s,2.96*s,.6,i%2?'#fff0c6':land.plan?.autumn?(x<50?'#b14b30':x<65?'#298677':x<72?'#de8f27':'#934557'):land.plan?.forest?(land.plan.valley&&x===34.5&&y===38?'#ed612d':x<60?'#275e54':x<70?'#2a8773':x<74?'#ed612d':x<120?'#dfa138':'#366f73'):land.plan?.gaze?(x<70?'#cc6254':x<75?'#528264':'#cf8e35'):land.key==='market'?'#70935d':'#df6843');
    if(land.plan?.forest&&x===47.5&&y===84){for(let j=0;j<10;j++)box(x-1.42+j*.31,y+.45,z+1.12,.24,.58,.45+.18*(j%3),['#cd5f38','#e3c05a','#387a6c'][j%3]);}
    else if(land.key==='market'||land.plan?.gaze){
      for(let j=-2;j<=2;j++){
@@ -399,7 +421,17 @@ function scenery(b,land,name,[x,y,w,d,paint,label,rot]){
      }
    }
  }else if(name==='maple'&&land.plan){
-   maple(b,x,y,z,w);
+   const start=b.data.length;
+   maple(b,x,y,z,w,land.plan.autumn);
+   if(land.plan.autumn)for(let i=start+2;i<b.data.length;i+=7)b.data[i]=z+(b.data[i]-z)*.79;
+ }else if(name==='lamp'&&land.plan?.autumn){
+   ring(x,y,z,.35,.27,.23,'#827761',8);
+   box(x,y,z+.22,.16,.16,.94,'#69412a');
+   box(x,y,z+1.1,.65,.65,.09,'#713b23');
+   box(x,y,z+1.17,.48,.48,.56,'#ffdb84',-1);
+   for(const a of [-1,1])for(const d of [-1,1])box(x+.254*a,y+.254*d,z+1.16,.055,.055,.59,'#824322');
+   ring(x,y,z+1.72,.6,.21,.24,'#285b55',4,Math.PI/4);
+   ring(x,y,z+1.96,.103,.04,.13,'#cc8932',6);
  }else if(name==='lamp'&&land.plan&&y===72){
    ring(x,y,z,.54,.42,.35,'#62717a',8);
    ring(x,y,z+.35,.44,.33,.12,frost);
@@ -426,7 +458,7 @@ function scenery(b,land,name,[x,y,w,d,paint,label,rot]){
      box(x-1.5*Math.cos(a),y,z+1.7+1.56*Math.sin(a),r*2,.88,r*2,'#ffca59',-1);
    }
  }else if(name==='bench'){
-   const north=land.plan?.valley&&land.plan.units.some(b=>b.kind==='bench'&&b.face==='N'&&b.x+1===x&&b.y===y);
+   const north=(land.plan?.valley||land.plan?.autumn)&&land.plan.units.some(b=>b.kind==='bench'&&b.face==='N'&&b.x+1===x&&b.y===y);
    box(x,y,z+.62,3.35,1.2,.23,wood);box(x,y+(north?.54:-.54),z+.71,3.35,.22,1,dark);
    for(const i of [-1,1])box(x+i,y,z,.26,.93,.66,dark);
  }else if(name==='flowers'&&land.plan?.gaze){
@@ -440,12 +472,23 @@ function scenery(b,land,name,[x,y,w,d,paint,label,rot]){
      const n=name==='bamboo'?4:3;
      for(let j=0;j<n;j++){
        const t=z+H*(.65+j*.64),r=R*(1-j*.175),h=H*1.52;
-       const green=name==='bamboo'?'#54a578':name==='pine'?'#388662':'#196b5d';
+       const green=land.plan?.autumn?(rnd>.55?'#337b61':'#206857'):name==='bamboo'?'#54a578':name==='pine'?'#388662':'#196b5d';
        ring(x,y,t,r,0,h,tone(rgb(green),.91+j*.09),8,rnd);
        if(snow)ring(x,y,t+h*.37,r*.73,0,h*.69,frost,8,rnd);
      }
    }else{
      const col=tone(rgb(({maple:'#ef5526',sakura:'#ff9bb1',leaf:'#77b143',gold:'#ffb12c',rose:snow?'#eb545f':'#f88495'})[name]||'#85bd4b'),.95+rnd*.12);
+     if(land.plan?.autumn){
+       const ink=name==='maple'?rgb('#dc5429'):name==='gold'?rgb('#f6aa26'):col;
+       for(let i=0;i<5;i++){
+        const a=rnd+i*1.2566,u=x+Math.sin(a)*R*.51,v=y+Math.cos(a)*R*.51,h=z+H*(.83+.15*Math.sin(2*a));
+        ring(u,v,h,.27*R,.58*R,.39*H,tone(ink,.78+i*.032),7,a);
+        ring(u,v,h+.39*H,.58*R,.37*R,.54*H,tone(ink,.91+i*.03),7,a)
+       }
+       ring(x,y,z+H*1.39,.86*R,.7*R,.66*H,ink,9);
+       ring(x,y,z+H*2.05,.7*R,.32*R,.28*H,mix(ink,rgb('#fff6ac'),.24),9);
+       return;
+     }
      ring(x,y,z+H*.66,R*.63,R,H*.65,tone(col,.87),9,rnd);
      ring(x,y,z+H*1.31,R,R*.83,H*.76,col,9,rnd);
      ring(x,y,z+H*2.07,R*.83,R*.44,H*.46,tone(col,1.085),9,rnd);
@@ -494,7 +537,10 @@ void main(){
     // The unmodified pier uses a horizontal camera. Courtyards have independent framing.
     vec3 v=position-eye;
     float along=dot(v.xy,vec2(lens.y,-lens.x));
-    if(strollCam.z>.5 && strollCam.z<1.5 && material<4.5) v.z-=min(26.,dot(v.xy,v.xy)*.012);
+    if(strollCam.z>.5 && strollCam.z<1.5){
+      bool gate=strollCam.z>1.15;
+      if(material<4.5 || (gate && material<5.5)) v.z-=min(26.,dot(v.xy,v.xy)*(gate ? .0042 : .012));
+    }
     float depth=along*strollCam.y-v.z*strollCam.x;
     float top=v.z*strollCam.y+along*strollCam.x;
     float near=strollCam.z>.5?.12:.6, far=310.;
@@ -793,7 +839,7 @@ return class IslandView extends IslandLens{
     this.streetLens=[Math.cos(yaw),Math.sin(yaw),1/tanX,width/(height*tanX)];
   }
   const slope=state.slope||0;
-  this.look=[Math.sin(slope),Math.cos(slope),state.yard?2:state.base?1:0,state.evening?1:0];
+  this.look=[Math.sin(slope),Math.cos(slope),state.yard?2:state.base?(this.land.plan?.autumn?1.25:1):0,state.evening?1:0];
   if(this.software){this.software.render(this,layers,flags,state);return}
   if(eye){
     g.uniform4f(u.strollCam,...this.look);

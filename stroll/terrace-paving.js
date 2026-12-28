@@ -422,7 +422,7 @@ const StreetSurface=(()=>{
    }
   };
   if(m.ridge)for(const s of Stroll.list(m))track(s.path);
-  else for(const path of RiverValley.routes)track(path[3]);
+  else for(const path of m.autumn?Autumn.routes:RiverValley.routes)track(path[3]);
   const dry=t=>t>='0'&&t<='8',snow=m.ridge;
   const step=k=>dry(raw[k])&&!m.used.has(k)&&!(k%169>=79&&k%169<99&&Math.floor(k/169)>=64&&Math.floor(k/169)<91);
   const dab=(x,y,w,h,c)=>{g.beginPath();g.ellipse(x,y,w,h,0,0,7);g.fillStyle=c;g.fill()};

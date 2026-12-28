@@ -16,35 +16,42 @@
 <script src="snow/snow.js?v=whale1" defer></script>
 <script src="anchors.js?v=island3" defer></script>
 <script src="terrain.js?v=persp1" defer></script>
-<script src="bloom.js?v=load1" defer></script>
-<script src="terrace.js?v=pass36" defer></script>
+<script src="bloom.js?v=fall1" defer></script>
+<script src="terrace.js?v=fall1" defer></script>
 <script src="hillside/data.js?v=1" defer></script>
 <script src="hillside/preset.js?v=1" defer></script>
 <script src="forest/layout.js?v=fan1" defer></script>
 <script src="valley/layout.js?v=fan1" defer></script>
-<script src="valley/river.js?v=pass36" defer></script>
-<script src="stroll/ridge.js?v=pass36" defer></script>
-<script src="stroll/terrace-paving.js?v=pass36" defer></script>
-<script src="stroll/scenes.js?v=pass36" defer></script>
-<script src="stroll/grounds.js?v=pass36" defer></script>
-<script src="stroll/parade.js?v=pass36" defer></script>
-<script src="stroll/courts.js?v=pass36" defer></script>
-<script src="stroll/paving.js?v=pass36" defer></script>
-<script src="stroll/layout.js?v=pass36" defer></script>
-<script src="stroll/camera.js?v=pass36" defer></script>
-<script src="stroll/models.js?v=pass36" defer></script>
-<script src="stroll/ui.js?v=pass36" defer></script>
-<script src="construction.js?v=pass36" defer></script>
+<script src="valley/river.js?v=fall1" defer></script>
+<script src="autumn/head.js?v=fall1" defer></script>
+<script src="autumn/east.js?v=fall1" defer></script>
+<script src="autumn/south.js?v=fall1" defer></script>
+<script src="autumn/plan.js?v=fall1" defer></script>
+<script src="autumn/paving.js?v=fall1" defer></script>
+<script src="autumn/cottages.js?v=fall1" defer></script>
+<script src="stroll/ridge.js?v=fall1" defer></script>
+<script src="stroll/terrace-paving.js?v=fall1" defer></script>
+<script src="stroll/scenes.js?v=fall1" defer></script>
+<script src="stroll/grounds.js?v=fall1" defer></script>
+<script src="stroll/parade.js?v=fall1" defer></script>
+<script src="stroll/courts.js?v=fall1" defer></script>
+<script src="stroll/paving.js?v=fall1" defer></script>
+<script src="stroll/layout.js?v=fall1" defer></script>
+<script src="stroll/camera.js?v=fall1" defer></script>
+<script src="stroll/models.js?v=fall1" defer></script>
+<script src="stroll/ui.js?v=fall1" defer></script>
+<script src="construction.js?v=fall1" defer></script>
 <script src="projection.js?v=persp1" defer></script>
-<script src="software.js?v=pass36" defer></script>
-<script src="oblique.js?v=pass36" defer></script>
+<script src="software.js?v=fall1" defer></script>
+<script src="oblique.js?v=fall1" defer></script>
 <script src="locator.js?v=persp1" defer></script>
-<script src="pier.js?v=pass36" defer></script>
+<script src="pier.js?v=fall1" defer></script>
 <script src="flowers.js?v=petals1" defer></script>
 <script src="guides.js?v=petals1" defer></script>
-<script src="app.js?v=pass36" defer></script>
+<script src="app.js?v=fall1" defer></script>
+<link rel="stylesheet" href="autumn/entry.css?v=fall1">
 <link rel="stylesheet" href="forest/entry.css?v=fan1">
-<link rel="stylesheet" href="stroll/entry.css?v=pass36">
+<link rel="stylesheet" href="stroll/entry.css?v=fall1">
 </head>
 <body>
 <svg style="display:none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -92,11 +99,12 @@
  <h1 class="sr-only">星布谷地 · 全部星球布局</h1>
  <div class="collection">
   <article class="original">
-   <div class="kicker"><i></i>山水田园<i></i></div>
+   <div class="kicker"><i></i>塔法 · 照秋行<i></i></div>
    <h2><img src="assets/ui/title.svg" alt="双瀑天门"></h2>
-   <div class="gatePreview"><a href="#plan" aria-label="进入双瀑天门交互布置"><img src="assets/island/overview.webp" alt="双瀑天门全岛地图" fetchpriority="high"></a>
-   <a class="gate" href="#plan/1" aria-label="定位西南入口双瀑天门"><span>双瀑入口</span><svg viewBox="0 0 54 65" aria-hidden="true"><path d="M51 26.8C51 42 35 56 27 63 18 56 3 42 3 26.8a24 24 0 1 1 48 0Z" fill="#ed7042" stroke="#fffae6" stroke-width="4"/><path d="M20 39V16c6-5 10 4 18-.2v14c-7 4-12-5-18 0" stroke-linecap="round" stroke-linejoin="round" fill="#fff7df" stroke="#fff7df" stroke-width="2.2"/></svg></a></div>
-   <div class="wideActions"><a href="#plan" class="action"><svg><use href="#map"/></svg>进入交互布置</a><button data-gallery="0"><svg><use href="#camera"/></svg>九景图鉴</button></div>
+   <div class="gatePreview"><a href="#plan/autumn" aria-label="进入双瀑天门照秋行交互布置"><img src="autumn/island.webp" alt="照秋行，西南双瀑与湖心樱洲" width="960" height="706" fetchpriority="high"></a>
+   <a class="gate" href="#plan/autumn/1/3d" aria-label="定位西南入口双瀑天门"><span>双瀑入口</span><svg viewBox="0 0 54 65" aria-hidden="true"><path d="M51 26.8C51 42 35 56 27 63 18 56 3 42 3 26.8a24 24 0 1 1 48 0Z" fill="#ed7042" stroke="#fffae6" stroke-width="4"/><path d="M20 39V16c6-5 10 4 18-.2v14c-7 4-12-5-18 0" stroke-linecap="round" stroke-linejoin="round" fill="#fff7df" stroke="#fff7df" stroke-width="2.2"/></svg></a></div>
+   <div class="wideActions autumnLinks"><a href="#plan/autumn/1/3d" class="action"><svg><use href="#map"/></svg>进入交互布置</a><a class="gateWalk" href="#plan/autumn/1/eye"><svg><use href="#camera"/></svg>平视穿天门</a></div>
+   <div class="gateVersions"><a href="#plan/autumn/album">照秋十五景</a><a href="#plan">原版布局</a><button data-gallery="0">原九景</button></div>
    <a class="fg-banner" href="#guide/flowers">
     <span class="fg-bunch" aria-hidden="true"></span>
     <span><small>星球攻略</small><b>杂交花图鉴</b></span>
@@ -308,11 +316,12 @@
     <section id="strollPanel" aria-label="沐雪季36景" hidden></section>
     <button id="startHere"><svg><use href="#sight"/></svg><span>从地标找第一格<small id="guideTeaser"></small></span><svg><use href="#chev"/></svg></button>
     <div id="terraTools" hidden>
-     <div class="landPick"><a href="#plan/ridge">沐雪 36 景</a><a href="#plan/river">水脉花街</a><a href="#plan/valley">开扇谷</a><a href="#plan/forest">林间花市</a><a href="#plan/hillside">半山花埠</a><a href="#plan/bloom">百花溪</a><a href="#plan/tafa">塔法原貌</a><a href="#plan/hexia">禾夏对照</a></div>
+     <div class="landPick"><a href="#plan/autumn">双瀑天门</a><a href="#plan/ridge">沐雪 36 景</a><a href="#plan/river">水脉花街</a><a href="#plan/valley">开扇谷</a><a href="#plan/forest">林间花市</a><a href="#plan/hillside">半山花埠</a><a href="#plan/bloom">百花溪</a><a href="#plan/tafa">塔法原貌</a><a href="#plan/hexia">禾夏对照</a></div>
      <div id="hillTools" hidden>
       <button id="hillWalk"><svg><use href="#camera"/></svg><span>沿街走 · 六处平视与对照</span><svg><use href="#chev"/></svg></button>
       <a href="#plan/hillside/5/start" id="hillStart">从 A 找正阶</a><button id="hillDelta">看挖填图</button>
      </div>
+     <a id="autumnBook" href="#plan/autumn/album" hidden>照秋十五景　·　平视与全景　›</a>
      <div id="districts" hidden>
       <div class="districtHead"><b>全岛分区</b><button id="districtSwitch" aria-pressed="true">显示地名</button><button id="districtFit">回全岛</button></div>
       <div id="districtList"></div>
@@ -502,6 +511,7 @@
  </div>
  <div id="pierFrame" tabindex="-1" autofocus role="group" aria-label="候船亭三维透视预览，左右拖动可移动机位">
   <output id="pierPosition" for="pierSlide" aria-live="off"></output>
+  <label id="fallCurve" hidden><input type="checkbox" id="arcPreview" checked> 弧面预览</label>
   <button id="pierReveal" aria-pressed="false">移开隔板</button>
  </div>
  <div class="pier-controls">
@@ -522,6 +532,7 @@
   <p>模型模拟视差，实际遮挡请在游戏内核对。</p>
  </footer>
 </dialog>
+<dialog id="autumnAlbum" aria-labelledby="autumnTitle"><div class="modal-head"><h2 id="autumnTitle">双瀑天门 · 照秋十五景</h2><button type="button" aria-label="关闭" class="dismiss"><svg><use href="#close"/></svg></button></div><div class="autumnGrid"></div></dialog>
 <dialog id="gallery" aria-labelledby="galleryTitle">
  <div class="modal-head"><h2 id="galleryTitle"><svg><use href="#camera"/></svg>九景图鉴</h2><div class="g-options"><button id="concept" class="on">氛围图</button><button id="model">模型视角</button></div><button class="dismiss" aria-label="关闭图鉴"><svg><use href="#close"/></svg></button></div>
  <div id="landscape"><div class="art" role="img" id="scenic"></div><button id="prev" aria-label="上一景"><svg><use href="#chev"/></svg></button><button id="next" aria-label="下一景"><svg><use href="#chev"/></svg></button></div>

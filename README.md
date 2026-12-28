@@ -2,6 +2,14 @@
 
 [全部布局](https://gistpylab.github.io/goostar-island/)　·　[花市后街 · 百花溪](https://gistpylab.github.io/goostar-island/#plan/bloom)　·　[花市后街 · 塔法](https://gistpylab.github.io/goostar-island/#plan/tafa)　·　[花市后街原版](https://gistpylab.github.io/goostar-island/#plan/market)　·　[等鲸眨眼](https://gistpylab.github.io/goostar-island/#plan/whale)　·　[双瀑天门](https://gistpylab.github.io/goostar-island/#plan)　·　[梅隐雪泉乡](https://gistpylab.github.io/goostar-island/#plan/plum)　·　[六芒萤雪谷](https://gistpylab.github.io/goostar-island/#plan/crystal)　·　[抱抱熊拼布镇](https://gistpylab.github.io/goostar-island/#plan/bear)　·　[弦月灯港](https://gistpylab.github.io/goostar-island/#plan/moon)
 
+## 双瀑天门 · 照秋行
+
+[平视穿门](https://gistpylab.github.io/goostar-island/#plan/autumn/1/eye) · [照秋十五景](https://gistpylab.github.io/goostar-island/#plan/autumn/album) · [全岛布置](https://gistpylab.github.io/goostar-island/#plan/autumn) · [从车站找起点](https://gistpylab.github.io/goostar-island/#plan/autumn/1/start) · [原版双瀑天门](https://gistpylab.github.io/goostar-island/#plan)
+
+- 按塔法底图保留海岸、车站和中心设施。西南车站出口 B 沿三格宽的石路往北，走 8 格到两潭之间，走满 22 格到照秋池。上西阶进松林茶径，上东阶到枫桥水市。平视可拖动进度或自动往返，弧面只模拟远景遮挡。
+- 15 处景观和 9 条游线共用可编辑的地形。西北用金色花带勾出梯田，东侧 10 户分居三层。55 格菜园分置四块田，家门、田口与灶台围成 42 格的短环路。秋色树冠和石面花纹为配色示意，可换成阔叶树配暖色花、普通浅色铺地。
+- 用 `node tests/autumn.test.cjs` 检查步行连通、桥坡、机位、负荷和存档隔离。默认分区最高 7,400，16 × 16 分区的 256 种整格偏移中最高 8,975 / 10,000。模型含农田、花木和家具。负荷、树距、落水边界与桥坡吸附须以游戏内放置结果为准。
+
 ## 花市后街 · 两条沿坡游线
 
 [沐雪长街全岛图](https://gistpylab.github.io/goostar-island/#plan/ridge) · [六段山街和 36 院](https://gistpylab.github.io/goostar-island/#plan/ridge/album) · [开扇谷 · 水脉花街](https://gistpylab.github.io/goostar-island/#plan/river/30/3d) · [双袖潭平视](https://gistpylab.github.io/goostar-island/#plan/river/30/eye)
